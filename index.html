@@ -399,9 +399,9 @@ document.addEventListener('close',e=>{if(e.target.id!=='dlg')return;const q=rtQ;
 let me=null,authMsg='';
 /* ---------- 本機 AI 後端（server/server.js）：金鑰只在後端 ---------- */
 let AI_URL='';try{AI_URL=localStorage.getItem('tlw-ats-ai')||''}catch(e){}
-if(!AI_URL)AI_URL=/^(localhost|127\.0\.0\.1)$/.test(location.hostname)?location.origin:'http://localhost:8787';
+const AI_CANDS=AI_URL?[AI_URL]:[location.origin,'http://localhost:8787'];
 let aiInfo={ok:false};
-async function aiCheck(){try{const r=await fetch(AI_URL+'/api/ai/status');aiInfo=r.ok?await r.json():{ok:false}}catch(e){aiInfo={ok:false}}}
+async function aiCheck(){for(const u of AI_CANDS){try{const r=await fetch(u+'/api/ai/status');if(r.ok){const j=await r.json();if(j&&j.ok){AI_URL=u;aiInfo=j;return}}}catch(e){}}aiInfo={ok:false}}
 async function aiCall(path,body){const {data}=await sb.auth.getSession();const tok=data.session?.access_token;if(!tok)throw new Error('登入已過期，請重新登入');
   let r;try{r=await fetch(AI_URL+path,{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+tok},body:JSON.stringify(body)})}catch(e){throw new Error('連不到本機 AI 後端（'+AI_URL+'）')}
   const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||('AI 後端回 '+r.status));return j}
@@ -496,10 +496,6 @@ async function buildBackup(){if(!window.ExcelJS)throw new Error('Excel 元件沒
   s3.addRow(['電話班依系統排班（每半小時一格）合併成連續班次；訊息班依「發送登記」每人每天一列。']);s3.addRow(['日期','當班人員','班別','預定開始','預定結束','實際工時','寄發邀約（封）','電話訪談數\n（當日／自動）','班次狀態','每小時寄發','備註']);
   s3.getRow(3).font={bold:true};s3.getRow(3).alignment={wrapText:true};[12,12,10,10,10,10,14,14,10,10,36].forEach((w,i)=>s3.getColumn(i+1).width=w);
   shiftRows().forEach(r=>{const row=s3.addRow(r);const n=+r[6],h=+r[5];if(n&&h)row.getCell(10).value=Math.round(n/h*10)/10});
-  const sc=wb.addWorksheet('電訪腳本');sc.addRow(['電訪腳本']);sc.getCell('A1').font={bold:true,size:14};sc.addRow(['由系統「電訪頁」的腳本與題庫設定匯出。']);sc.addRow([]);
-  sc.addRow(['階段','#','必問','問題／話術','追問／提醒','記到哪一欄']).font={bold:true};[14,5,6,70,50,16].forEach((w,i)=>sc.getColumn(i+1).width=w);
-  const types=Object.keys(S.scripts||{});const same=types.length>1&&types.every(t=>JSON.stringify(S.scripts[t])===JSON.stringify(S.scripts[types[0]]));
-  (same?[types[0]]:types).forEach(t=>{(S.scripts[t]||[]).map(id=>S.bank.find(b=>b.id===id)).filter(Boolean).forEach((q,i)=>{const r=sc.addRow([i?'':(same?'全職／兼職':t),i+1,'',q.q,q.hint||'',q.key]);r.alignment={wrapText:true,vertical:'top'}})});
   const tp=wb.addWorksheet('訊息範本');tp.addRow(['訊息範本']);tp.getCell('A1').font={bold:true,size:14};tp.addRow(['依情境找到對應的一列，複製「訊息內容」後把 [ ] 換成實際資料。']);tp.addRow([]);
   tp.addRow(['情境','什麼時候用','誰發','訊息內容','發完之後']).font={bold:true};[16,22,10,70,50].forEach((w,i)=>tp.getColumn(i+1).width=w);
   (S.templates||[]).forEach(t=>{const r=tp.addRow([t.name,t.when||'',t.who||'',t.text,t.after||'']);r.alignment={wrapText:true,vertical:'top'}});
@@ -517,7 +513,7 @@ async function readBackup(f){if(!window.ExcelJS)throw new Error('Excel 元件沒
     if(t==='_meta'){try{meta=JSON.parse(parts.join(''))}catch(e){}return}if(!out[t])return;const d=JSON.parse(parts.join(''));out[t].push(COLL[t].unwrap?COLL[t].unwrap(id,d):d)});
   if(!meta||meta.app!=='tlw-ats')throw new Error('備份檔格式不符');return {meta,out}}
 function openRestore(){restoreData=null;
-  modal('備份',`<p class="small mute" style="margin:0">備份檔與「特力屋管家招募工作台」同格式（候選人紀錄、訊息婉拒清單、排班與當班回報、電訪腳本、訊息範本），可直接用 Excel 或 Google 試算表開啟。</p>
+  modal('備份',`<p class="small mute" style="margin:0">備份檔與「特力屋管家招募工作台」同格式（候選人紀錄、訊息婉拒清單、排班與當班回報、訊息範本），可直接用 Excel 或 Google 試算表開啟。</p>
   <div><button type="button" class="p" data-a="bkdl" style="min-height:44px">下載備份檔（.xlsx）</button></div>
   ${isHR()?`<hr style="border:0;border-top:1px solid var(--line);width:100%;margin:4px 0"><h3>從備份檔還原</h3><label>選擇備份檔<input type="file" id="f-rs" accept=".xlsx"></label><div id="rs-prev" class="small mute">尚未選擇檔案</div>
   <label class="inl"><input type="checkbox" name="wipe" id="f-rsw"> 完全回到備份當時（刪除備份之後新增的資料）</label>`:''}`,
@@ -549,7 +545,7 @@ const reasonBody=(list,extra='')=>`<label>原因<select name="reason" id="f-reas
 function shell(active,body){
   const pend=S.cands.filter(c=>c.review?.state==='pending').length;
   const unread=S.msgs.filter(m=>!m.read).length;
-  const items=isDir()?[['dash','整體概況'],['msgs','訊息',unread]]:isMsg()?[['home','首頁'],['calls','電訪行事曆'],['sent','發送登記'],['list','候選人']]:isHR()?[['home','首頁'],['calls','電訪行事曆'],['phone','電訪頁'],['list','候選人']]:[['review','已完成電訪',pend],['calendar','面試行事曆'],['list','候選人']];
+  const items=isDir()?[['dash','整體概況'],['msgs','訊息',unread]]:isMsg()?[['home','首頁'],['helper','104 訊息助手'],['calls','電訪行事曆'],['sent','發送登記'],['list','候選人']]:isHR()?[['home','首頁'],['calls','電訪行事曆'],['phone','電訪頁'],['list','候選人']]:[['review','已完成電訪',pend],['calendar','面試行事曆'],['list','候選人']];
   return `<div class="app"><aside class="side"><div class="logo">特力屋ATS <small class="st">｜${STORE}</small></div>
   <nav>${items.map(([h,l,n])=>`<a href="#${h}" class="${active===h?'on':''}">${l}${n?`<b>${n}</b>`:''}</a>`).join('')}</nav></aside><div class="mainwrap"><header class="top"><div class="me"><span id="sync" class="sync ${syncState}" title="${esc(syncErr)}">${syncLabel()}</span><span>${esc(me.name)}｜${ROLE_N[me.role]}${isHR()&&!isMsg()&&dutyList(Date.now()).includes(me.id)?'｜<b>值班中</b>':''}</span>${isHR()?`<div class="seg" role="group" aria-label="班別"><button data-a="setshift" data-v="phone" class="${isMsg()?'':'on'}">電話班</button><button data-a="setshift" data-v="msg" class="${isMsg()?'on':''}">訊息班</button></div><button data-a="goroster" class="${active==='roster'?'p':''}">排班</button>`:''}${isDir()?'':'<button data-a="dirwrite">寫給總監</button><button data-a="backup">備份</button>'}<button data-a="logout">登出</button></div></header><main>${body}</main></div></div>`}
 
@@ -580,7 +576,8 @@ function home(){
   S.cands.filter(c=>c.handoff&&c.handoff.to===me.id&&!c.handoff.ack).forEach(c=>T.push([0,'r','交接給我',c,`${UN(c.handoff.from)}：${c.handoff.note}`]));
   mine.filter(c=>c.callback&&c.callback<=now+4*H&&(isMsg()?c.stage==='invite':c.stage==='phone')).forEach(c=>T.push([c.callback<=now?1:2,c.callback<=now?'r':'a',c.callback<=now?'回撥已到期':'即將回撥',c,fmt(c.callback)]));
   if(!isMsg())S.cands.filter(c=>c.callAppt&&c.callAppt.confirmed!==false&&!c.callAppt.done&&c.callAppt.hr===me.id&&c.stage!=='reject'&&c.callAppt.at<dayStart(now)+D).forEach(c=>T.push([c.callAppt.at<=now?0:1,c.callAppt.at<=now?'r':'a',c.callAppt.at<=now?'電訪時間已到':'今日電訪',c,fmt(c.callAppt.at)+(c.callAppt.note?'｜'+c.callAppt.note:''),'#phone-'+c.id]));
-  if(isMsg())mine.filter(c=>c.stage==='invite'&&!c.callAppt).forEach(c=>T.push([2,'','待約電訪',c,'對方回覆後登記電訪預約']));
+  if(isMsg())mine.filter(c=>c.stage==='invite'&&!c.callAppt&&!c.recontact).forEach(c=>T.push([2,'','待約電訪',c,'對方回覆後登記電訪預約']));
+  if(isMsg())S.cands.filter(c=>c.recontact&&c.stage==='invite'&&(c.owner===me.id||!c.owner)&&c.recontact<=now+7*D).forEach(c=>T.push([c.recontact<=now?0:3,c.recontact<=now?'r':'a',c.recontact<=now?'到期請聯絡':'即將再聯絡',c,fmtD(c.recontact)+(c.recontactNote?'｜'+c.recontactNote:'')]));
   mine.filter(c=>c.review?.state==='followup').forEach(c=>T.push([1,'r','店長補問',c,c.review.ask]));
   mine.filter(c=>c.stage==='onboard'&&!c.onboard?.done&&!docsDone(c)).forEach(c=>T.push([4,'','報到文件未齊',c,`${DOCS.filter(d=>c.onboard.docs[d]).length}/${DOCS.length}｜到職 ${fmtD(c.onboard.start)}`]));
   T.sort((a,b)=>a[0]-b[0]);
@@ -768,7 +765,7 @@ function detail(id){const c=byId(id);if(!c)return shell('list','<p>找不到此�
   <section class="card"><div class="row"><h1>${esc(c.name)}</h1><span class="pill">${c.jobType}｜${JOB}</span><span class="pill">來源 ${c.source}</span><span class="sp"></span>
    ${c.owner?`<span class="small">負責：<b>${esc(UN(c.owner))}</b></span>`:'<span class="pill a">待認領</span>'}
    ${!c.owner?`<button class="p" data-a="claim">認領</button>`:c.stage!=='reject'?`<button data-a="handoff">交班</button>`:''}${c.stage!=='reject'&&c.stage!=='screen'?`<button data-a="reject">淘汰</button>`:''}</div>
-   <div class="steps">${steps}</div>
+   <div class="steps">${steps}</div>${recontactBar(c)}
    <details class="more" ${matchMedia('(min-width:901px)').matches?'open':''}><summary>基本資料與狀態</summary>
    <div class="row" style="margin-top:12px"><label class="small mute" style="flex:1 1 180px">狀態（可自訂）<select id="f-status">${[...new Set([c.status,...S.statuses])].map(x=>`<option ${x===c.status?'selected':''}>${esc(x)}</option>`).join('')}</select></label>
 </div>
@@ -907,10 +904,37 @@ async function offerPage(){const app=document.getElementById('app'),tok=decodeUR
       const {error}=await cl.rpc('answer_offer',{tok,pick:t||0,note:r});if(error){document.getElementById('oe').textContent='送出失敗，請稍後再試';return}draw(true)})};
   draw(false)}
 
+/* ===== 104 訊息助手、暫緩聯絡 ===== */
+let hlp={msg:'',name:'',res:null,busy:false,err:'',slots:[]};
+const INTENT={agree:['願意電訪','gr'],pick:['已選時段','gr'],other_time:['想改時間','a'],later:['之後才能聯絡','a'],decline:['婉拒','r'],question:['有問題','a'],unclear:['無法判斷','a']};
+function freeSlots(){const out=[],now=Date.now(),t0=dayStart(now);
+  for(let d=0;d<8&&out.length<4;d++){const day=t0+d*D,cand=[];
+    for(let q=0;q<24;q++){const t=day+9*H+q*30*60e3;if(t<=now+H)continue;const L=dutyList(t);const booked=S.cands.filter(c=>c.callAppt&&!c.callAppt.done&&c.callAppt.at===t).length;if(L.length>booked)cand.push(t)}
+    if(!cand.length)continue;out.push(cand[0]);const late=cand.find(t=>t>=cand[0]+4*H);if(late&&out.length<4)out.push(late)}
+  return out.slice(0,4).map(t=>({t,label:`${fmtD(t).slice(5)}（週${WK[wdOf(t)]}）${fmt(t).slice(6)}`}))}
+function helperResult(r){const it=INTENT[r.intent]||INTENT.unclear;
+  return `<div class="row"><span class="pill ${it[1]}">${it[0]}</span><span class="small mute">${esc(r.reason)}</span></div>
+  ${r.needHuman?'<div class="banner" style="margin-top:10px"><b>這則 AI 沒有把握，請人工回覆。</b>可以直接在 104 回覆，或轉給負責的 HR。</div>'
+   :`<label style="margin-top:10px">罐頭回覆（可修改，再貼回 104）<textarea id="f-hr" rows="7">${esc(r.reply)}</textarea></label>
+   <div class="acts"><button class="p" data-a="hlpcopy">複製回覆</button>${r.intent==='later'&&r.recontactDate?`<button data-a="hlplater">設為暫緩聯絡（${esc(r.recontactDate)}）</button>`:''}${r.intent==='pick'||r.intent==='agree'?'<a class="btn" href="#calls">到電訪行事曆登記預約</a>':''}</div>
+   ${r.pickedSlot?`<p class="small mute" style="margin:6px 0 0">對方選的時段：${esc(r.pickedSlot)}。回覆後請到電訪行事曆登記。</p>`:''}`}`}
+function helperPage(){const sl=freeSlots(),r=hlp.res;
+  return shell('helper',`<div class="hdr"><h1>104 訊息助手</h1><span class="sp"></span><span class="small mute">${aiInfo.ok?(aiInfo.configured===false?'<b>AI 後端尚未設定金鑰</b>':'AI 已連線'):'<b>AI 尚未連線</b>'}</span></div>
+  <div class="grid2"><section class="card"><h2>貼上應徵者在 104 的訊息</h2>
+   <label>應徵者姓名（選填，設暫緩聯絡時建檔用）<input id="f-hn" value="${esc(hlp.name)}"></label>
+   <label>訊息內容<textarea id="f-hm" rows="8" placeholder="從 104 站內信複製對方的回覆，貼在這裡">${esc(hlp.msg)}</textarea></label>
+   <p class="small mute" style="margin:8px 0 0">可約時段（依「排班」有人上班自動帶入）：${sl.length?sl.map(s=>esc(s.label)).join('、'):'目前沒有可約時段，請先到「排班」登記。'}</p>
+   ${hlp.err?`<p style="color:var(--ald);font-weight:700;margin:8px 0 0">${esc(hlp.err)}</p>`:''}
+   <div class="acts"><button class="p" data-a="hlpgo" ${hlp.busy?'disabled':''}>${hlp.busy?'分析中…':'分析並產生回覆'}</button></div></section>
+  <section class="card"><h2>建議處理</h2>${r?helperResult(r):'<p class="mute">分析結果會顯示在這裡。</p>'}</section></div>`)}
+function recontactBar(c){if(c.stage==='reject')return '';
+  if(c.recontact)return `<div class="banner" style="margin-top:10px"><b>暫緩聯絡：</b>預計 ${fmtD(c.recontact)} 再聯絡${c.recontactNote?'｜'+esc(c.recontactNote):''} <button class="s" data-a="rcset" data-id="${c.id}">改日期</button> <button class="s" data-a="rcdone" data-id="${c.id}">已聯絡，清除</button></div>`;
+  return c.stage==='invite'?`<div class="row" style="margin-top:8px"><button class="s" data-a="rcset" data-id="${c.id}">設為暫緩聯絡（對方之後才能聯絡）</button></div>`:''}
+
 function render(){if(/^#offer=/.test(location.hash))return;const app=document.getElementById('app');
   if(!me){app.innerHTML=login();return}
   let h=location.hash.slice(1)||'home';const route=h.split('-')[0];
-  const allow=isDir()?['dash','msgs']:isMsg()?['home','calls','sent','roster','list','cand']:isMgr()?['review','calendar','list','cand']:['home','list','calls','roster','phone','cand'];
+  const allow=isDir()?['dash','msgs']:isMsg()?['home','helper','calls','sent','roster','list','cand']:isMgr()?['review','calendar','list','cand']:['home','list','calls','roster','phone','cand'];
   if(!allow.includes(route)){h=land();history.replaceState(null,'','#'+h)}
   let html;
   if(h.startsWith('cand-'))html=detail(h.slice(5));
@@ -921,6 +945,7 @@ function render(){if(/^#offer=/.test(location.hash))return;const app=document.ge
   else if(h==='calls'&&isHR())html=calls();
   else if(h.startsWith('phone')&&isHR()&&!isMsg())html=phonePage(h.slice(6));
   else if(h==='review')html=review();
+  else if(h==='helper'&&isMsg())html=helperPage();
   else if(h==='dash'&&isDir())html=dash();
   else if(h==='msgs'&&isDir())html=msgsPage();
   else html=home();
@@ -967,6 +992,18 @@ document.addEventListener('click',e=>{
    'm-pass'(){const k=byId(b.dataset.id);modal('通過 '+k.name,`<label>給 HR 的備註<textarea name="note" id="f-pn" placeholder="選填"></textarea></label><h3 style="margin:10px 0 0">面談安排</h3>`+offerFields(k),f=>{
      const any=[1,2,3,4,5].some(i=>f['s'+i]);if(any){if(makeOffer(k,f)===false)return false}else if(f.store)k.interview={at:0,store:f.store};
      Object.assign(k.review,{state:'pass',decidedAt:Date.now(),note:f.note||k.review.note});setStage(k,'interview');k.status=k.slotOffer&&any?'待應徵者選時間':'待排面試';log(k,'審核通過'+(f.note?'：'+f.note:''));toast(any?'已通過，請複製通知訊息給應徵者':'已通過，可在候選人頁提供面試時段');location.hash='cand-'+k.id},'通過')},
+   async hlpgo(){const msg=val('f-hm').trim();hlp.name=val('f-hn').trim();hlp.msg=msg;if(!msg)return toast('請先貼上對方的訊息');
+     if(!aiInfo.ok){await aiCheck();if(!aiInfo.ok){hlp.err='AI 還沒連線，請管理者設定 AI 後端';return render()}}
+     hlp.busy=true;hlp.err='';hlp.res=null;render();const sl=freeSlots();
+     try{hlp.res=await aiCall('/api/ai/reply',{message:msg,name:hlp.name,slots:sl.map(s=>({label:s.label}))});hlp.slots=sl}catch(e){hlp.err='AI 失敗：'+e.message}
+     hlp.busy=false;render()},
+   hlpcopy(){navigator.clipboard.writeText(val('f-hr')).then(()=>toast('已複製，貼到 104 回覆即可'),()=>toast('無法自動複製，請手動選取'))},
+   hlplater(){const name=hlp.name||val('f-hn').trim();if(!name)return toast('請先填應徵者姓名');const d=hlp.res.recontactDate,note=hlp.msg.slice(0,80);let k=S.cands.find(x=>x.name===name&&x.stage!=='reject');
+     if(k){k.recontact=parseDate(d);k.recontactNote=note;k.status='暫緩聯絡';log(k,'暫緩聯絡，預計 '+d+' 再聯絡')}
+     else{k=mk({id:uid('c'),name,source:'104 主動邀約',via:'104 訊息邀約',owner:me.id});k.recontact=parseDate(d);k.recontactNote=note;k.status='暫緩聯絡';k.timeline.unshift({t:Date.now(),by:me.name,text:'建檔：暫緩聯絡，預計 '+d+' 再聯絡'});S.cands.unshift(k)}
+     save();toast('已設定，到期會出現在首頁待辦');hlp={msg:'',name:'',res:null,err:'',busy:false,slots:[]};render()},
+   rcset(){const k=byId(b.dataset.id);modal('暫緩聯絡｜'+k.name,`<label>預計再聯絡日<input type="date" name="rc" required value="${k.recontact?toLocalDate(k.recontact):''}"></label><label>備註<input name="rn" value="${esc(k.recontactNote||'')}" placeholder="例：過年後再聯絡"></label>`,f=>{if(!f.rc){toast('請選日期');return false}k.recontact=parseDate(f.rc);k.recontactNote=f.rn||'';k.status='暫緩聯絡';log(k,'暫緩聯絡，預計 '+f.rc+' 再聯絡'+(f.rn?'：'+f.rn:''));toast('已設定')},'儲存')},
+   rcdone(){const k=byId(b.dataset.id);k.recontact=0;k.recontactNote='';k.status='待聯繫';log(k,'已再次聯絡，取消暫緩');save();render()},
    async aicheck(){await aiCheck();render();toast(aiInfo.ok?'已連到 AI 後端':'還是連不到，請確認後端已啟動')},
    async aifill(){const tr=val('f-tr').trim();if(!tr)return toast('請先貼上或選擇逐字稿');const qs=script(c);b.disabled=true;toast('AI 處理中…');
      try{const r=await aiCall('/api/ai/fill',{transcript:tr,questions:qs.map(q=>({id:q.id,q:q.key+'：'+q.q.split('\n')[0],opts:q.opts||undefined}))});readAnswers(c);let n=0;
@@ -994,11 +1031,13 @@ document.addEventListener('click',e=>{
     <label>來源<select name="src"><option>104 主動邀約</option><option>104 應徵</option><option>手動建檔</option></select></label><label>首次接觸方式<select name="via">${opts(VIAS)}</select></label>
     <label>TA 族群<select name="ta">${opts(TAS,'','（未分類）')}</select></label><label>104 人選識別碼（選填）<input name="id104"></label></div>
     <label>背景細項<input name="bg" placeholder="例：專櫃、房仲、系統櫃銷售"></label><label>聯繫日期<input type="date" name="cd" value="${toLocalDate(Date.now())}"></label>
-    <label>登記為<select name="kind" id="f-kind"><option value="invite">邀約中（已傳訊息，等對方回覆）</option><option value="decl">訊息婉拒（首次回覆即婉拒）</option></select></label>
+    <label>登記為<select name="kind" id="f-kind"><option value="invite">邀約中（已傳訊息，等對方回覆）</option><option value="decl">訊息婉拒（首次回覆即婉拒）</option><option value="later">暫緩聯絡（對方之後才能聯絡，例如過年後）</option></select></label>
+    <div id="laterw" style="display:none;gap:8px"><label>預計再聯絡日<input type="date" name="rc"></label><label>備註<input name="rn" placeholder="例：過年後再聯絡"></label></div>
     <div id="declw" style="display:none;gap:8px"><label>首次回覆日<input type="date" name="fr" value="${toLocalDate(Date.now())}"></label><label>婉拒原因分類<select name="cat">${opts(DECL_CAT,'','（請選擇）')}</select></label><label>婉拒原因說明<textarea name="dn"></textarea></label></div>`,f=>{
      if(!f.name.trim()){toast('請填姓名');return false}
      const k=mk({id:uid('c'),name:f.name.trim(),phone:f.phone.trim(),jobType:f.jt,source:f.src,via:f.via,ta:f.ta,bg:f.bg.trim(),id104:f.id104.trim(),contactAt:f.cd?parseDate(f.cd):Date.now(),owner:me.id});
      if(f.kind==='decl'){k.firstReply=f.fr?parseDate(f.fr):Date.now();k.prevStage='invite';k.stage='reject';k.status='已結案';k.reject={reason:'訊息婉拒',note:f.dn||'',cat:f.cat||'',hrCat:''};k.timeline.unshift({t:Date.now(),by:me.name,text:'建檔：首次回覆即婉拒'+(f.cat?'（'+f.cat+'）':'')})}
+     else if(f.kind==='later'){if(!f.rc){toast('請選預計再聯絡日');return false}k.recontact=parseDate(f.rc);k.recontactNote=f.rn||'';k.status='暫緩聯絡';k.timeline.unshift({t:Date.now(),by:me.name,text:'建檔：暫緩聯絡，預計 '+f.rc+' 再聯絡'+(f.rn?'：'+f.rn:'')})}
      else k.timeline.unshift({t:Date.now(),by:me.name,text:'建檔（'+f.src+'）'});
      S.cands.unshift(k);toast('已新增 '+k.name)},'新增')},
    poolview(){view.scope='pool';save()},
@@ -1060,7 +1099,7 @@ document.addEventListener('change',e=>{const t=e.target;const c=cur();
   if(t.id==='f-who'){document.getElementById('f-acctw').style.display=t.value?'none':'';return}
   if(t.id==='f-trf'){const f=t.files[0];if(f)f.text().then(x=>{document.getElementById('f-tr').value=x});return}
   if(t.id==='f-rs'){restoreFile(t.files[0]);return}
-  if(t.id==='f-kind'){document.getElementById('declw').style.display=t.value==='decl'?'grid':'none';return}
+  if(t.id==='f-kind'){document.getElementById('declw').style.display=t.value==='decl'?'grid':'none';document.getElementById('laterw').style.display=t.value==='later'?'grid':'none';return}
   if(t.dataset.f&&c){c[t.dataset.f]=t.value;save();if(t.dataset.f==='jobType')render();return}
   if(t.dataset.fd&&c){c[t.dataset.fd]=t.value?parseDate(t.value):null;save();return}
   if(t.dataset.pick&&c){const a=c.call.answers[t.dataset.pick]||(c.call.answers[t.dataset.pick]={text:'',pick:''});a.pick=t.value;save();return}

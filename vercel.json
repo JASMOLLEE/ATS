@@ -1,0 +1,1 @@
+{ "functions": { "api/ai/[action].js": { "maxDuration": 60 } } }
