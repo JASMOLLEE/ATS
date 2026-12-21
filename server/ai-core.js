@@ -15,7 +15,7 @@ function req(url,{method='GET',headers={},body,insecure=false,timeout=120000}={}
 
 async function llm(system,user,maxTokens=2048){
   if(!CFG.key)throw Object.assign(new Error(PROVIDER==='anthropic'?'後端沒有設定 ANTHROPIC_API_KEY':'後端沒有設定 LLM_API_KEY'),{code:503});
-  const body=JSON.stringify({model:CFG.model,max_tokens:maxTokens,temperature:0,system,messages:[{role:'user',content:user}]});
+  const body=JSON.stringify({model:CFG.model,max_tokens:maxTokens,system,messages:[{role:'user',content:user}]});
   const r=await req(CFG.base.replace(/\/+$/,'')+'/v1/messages',{method:'POST',insecure:CFG.insecure,body,headers:{'content-type':'application/json','anthropic-version':'2023-06-01','x-api-key':CFG.key,'authorization':'Bearer '+CFG.key,'content-length':Buffer.byteLength(body)}});
   if(r.status===404&&PROVIDER==='lab')throw Object.assign(new Error('lab 回 404：金鑰錯誤或已失效（此伺服器不會區分），請向管理員確認'),{code:502});
   if(r.status>=300){let m=r.text.slice(0,200);try{m=JSON.parse(r.text).error?.message||m}catch(e){}throw Object.assign(new Error(`模型服務回 ${r.status}：${m}`),{code:502})}
