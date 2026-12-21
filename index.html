@@ -220,7 +220,7 @@ dialog label.inl{flex-direction:row;align-items:center;gap:8px;color:var(--ink);
 .sync{font-size:12px;padding:2px 8px;border-radius:10px;background:var(--chip);color:var(--grn);white-space:nowrap}.sync.saving{color:var(--amber)}.sync.err{color:var(--ald);background:var(--albg)}
 .fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
 main{max-width:none}
-.login{min-height:100vh}.login .who{background:#fff}.login .who>*{max-width:460px;width:100%}
+.login{min-height:100vh}.login .who>*{max-width:460px;width:100%}
 @media(min-width:901px){.kpi.k5{grid-template-columns:repeat(5,minmax(0,1fr))!important}.kpi.k5 div:last-child:nth-child(odd){grid-column:auto!important}}
 @media(min-width:1200px){.kpi{gap:16px}.kpi div{padding:18px 22px}.kpi b{font-size:38px}.dash{gap:20px}.grid2{gap:20px}}
 </style>
@@ -293,7 +293,7 @@ const SUPABASE_ANON_KEY='sb_publishable_GSB6d1t23ZY_ijBbN09Qbw_-ASj5uKc';
 /* ======================================================================================================== */
 const CKEY='tlw-ats-sb', UKEY='tlw-ats-me', SKEY='tlw-ats-shift', VKEY='tlw-ats-view';
 const H=3600e3, D=24*H;
-const STAGES=[['invite','邀約'],['phone','電訪'],['interview','面試'],['offer','錄取'],['onboard','報到'],['reject','淘汰']];
+const STAGES=[['invite','邀約'],['phone','電訪'],['interview','面試'],['offer','錄取'],['onboard','報到'],['later','後續聯絡'],['reject','淘汰']];
 const SL=Object.fromEntries(STAGES);
 const FLOW=STAGES.slice(0,5).map(s=>s[0]);
 {const m=location.hash.match(/^#imp=(.+)$/);if(m){try{sessionStorage.setItem('tlw-imp',m[1])}catch(e){}history.replaceState(null,'',location.pathname+'#import')}}
@@ -307,7 +307,7 @@ const phoneHR=()=>USERS.filter(u=>u.role==='hr'&&u.base==='phone');
 const dkey=t=>toLocalDate(t);
 const slotIdx=t=>{const d=new Date(t),m=(d.getHours()-9)*60+d.getMinutes();return m<0||m>=720?-1:Math.floor(m/30)};
 const slotTxt=q=>{const m=540+q*30;return String(m/60|0).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};
-const dutyList=(t,st)=>{const si=slotIdx(t);if(si<0)return [];const k=dkey(t),s=st||S;return (s.duty||[]).filter(x=>x.d===k&&x.s===si).map(x=>x.u)};
+const dutyList=(t,st)=>{const si=slotIdx(t);if(si<0)return [];const k=dkey(t),s=st||S;return (s.duty||[]).filter(x=>x.d===k&&x.s===si&&!x.g).map(x=>x.u)};
 const pickDuty=(t,st)=>{const L=dutyList(t,st);if(!L.length)return null;const s=st||S,k=dkey(t);const load=u=>(s.cands||[]).filter(c=>c.callAppt&&!c.callAppt.done&&c.callAppt.hr===u&&dkey(c.callAppt.at)===k).length;return L.slice().sort((a,b)=>load(a)-load(b))[0]};
 const weekMon=()=>{const t=dayStart(Date.now());return t-wdOf(t)*D+weekOff*7*D};
 /* 下拉選項：與「特力屋管家招募工作台」Excel 一致 */
@@ -347,7 +347,7 @@ const emptyState=()=>({cands:[],duty:[],outreach:[],offers:[],msgs:[],bank:DEF_B
 let S=emptyState();
 let loaded=false,syncState='',syncErr='';
 const KV=['bank','scripts','statuses','templates'];
-const dutyId=x=>`${x.u}|${x.d}|${x.s}`;
+const dutyId=x=>`${x.u}|${x.d}|${x.s}${x.g?'|'+x.g:''}`;
 const COLL={candidates:{get:()=>S.cands,set:v=>S.cands=v,id:x=>x.id},duty:{get:()=>S.duty,set:v=>S.duty=v,id:dutyId},outreach:{get:()=>S.outreach,set:v=>S.outreach=v,id:x=>x.id},offers:{get:()=>S.offers,set:v=>S.offers=v,id:x=>x.id},msgs:{get:()=>S.msgs,set:v=>S.msgs=v,id:x=>x.id},
   app_kv:{get:()=>KV.map(k=>({id:k,v:S[k]})),set:v=>v.forEach(x=>{if(KV.includes(x.id))S[x.id]=x.v}),id:x=>x.id,wrap:x=>x.v,unwrap:(id,d)=>({id,v:d})}};
 const synced={};for(const t in COLL)synced[t]=new Map();
@@ -452,6 +452,7 @@ function callStatus(c){const a=c.callAppt,r=c.reject;
   if(c.status==='未接待回撥')return '未接通';
   return '約時間'}
 function nextAct(c){const r=c.review,st=c.stage;
+  if(st==='later')return '後續聯絡'+(c.later?.date?'（'+fmtD(c.later.date)+'）':'');
   if(st==='reject')return c.reject?.reason==='電訪後不推薦'||c.reject?.reason==='店長未通過'?'結案':'婉拒';
   if(r?.state==='pass'||['interview','offer','onboard'].includes(st))return '推薦安排門市面談';
   if(r?.state==='pending'||r?.state==='followup')return '請特力屋評估是否邀約面談';return ''}
@@ -546,9 +547,9 @@ const reasonBody=(list,extra='')=>`<label>原因<select name="reason" id="f-reas
 function shell(active,body){
   const pend=S.cands.filter(c=>c.review?.state==='pending').length;
   const unread=S.msgs.filter(m=>!m.read).length;
-  const items=isDir()?[['dash','整體概況'],['msgs','訊息',unread]]:isMsg()?[['home','首頁'],['helper','104 訊息助手'],['import','104 一鍵帶入'],['calls','電訪行事曆'],['sent','發送登記'],['list','候選人']]:isHR()?[['home','首頁'],['calls','電訪行事曆'],['phone','電訪頁'],['list','候選人']]:[['review','已完成電訪',pend],['calendar','面試行事曆'],['list','候選人']];
+  const items=isDir()?[['dash','整體概況']]:isMsg()?[['home','首頁'],['helper','104 訊息助手'],['import','104 一鍵帶入'],['calls','電訪行事曆'],['sent','發送登記'],['list','候選人']]:isHR()?[['home','首頁'],['calls','電訪行事曆'],['phone','電訪頁'],['list','候選人']]:[['review','已完成電訪',pend],['calendar','面試行事曆'],['msgs','訊息',unread],['list','候選人']];
   return `<div class="app"><aside class="side"><div class="logo">特力屋ATS <small class="st">｜${STORE}</small></div>
-  <nav>${items.map(([h,l,n])=>`<a href="#${h}" class="${active===h?'on':''}">${l}${n?`<b>${n}</b>`:''}</a>`).join('')}</nav></aside><div class="mainwrap"><header class="top"><div class="me"><span id="sync" class="sync ${syncState}" title="${esc(syncErr)}">${syncLabel()}</span><span>${esc(me.name)}｜${ROLE_N[me.role]}${isHR()&&!isMsg()&&dutyList(Date.now()).includes(me.id)?'｜<b>值班中</b>':''}</span>${isHR()?`<div class="seg" role="group" aria-label="班別"><button data-a="setshift" data-v="phone" class="${isMsg()?'':'on'}">電話班</button><button data-a="setshift" data-v="msg" class="${isMsg()?'on':''}">訊息班</button></div><button data-a="goroster" class="${active==='roster'?'p':''}">排班</button>`:''}${isDir()?'':'<button data-a="dirwrite">寫給總監</button><button data-a="backup">備份</button>'}<button data-a="logout">登出</button></div></header><main>${body}</main></div></div>`}
+  <nav>${items.map(([h,l,n])=>`<a href="#${h}" class="${active===h?'on':''}">${l}${n?`<b>${n}</b>`:''}</a>`).join('')}</nav></aside><div class="mainwrap"><header class="top"><div class="me"><span id="sync" class="sync ${syncState}" title="${esc(syncErr)}">${syncLabel()}</span><span>${esc(me.name)}｜${ROLE_N[me.role]}${isHR()&&!isMsg()&&dutyList(Date.now()).includes(me.id)?'｜<b>值班中</b>':''}</span>${isHR()?`<div class="seg" role="group" aria-label="班別"><button data-a="setshift" data-v="phone" class="${isMsg()?'':'on'}">電話班</button><button data-a="setshift" data-v="msg" class="${isMsg()?'on':''}">訊息班</button></div><button data-a="goroster" class="${active==='roster'?'p':''}">排班</button>`:''}${isDir()?'':(isHR()?'<button data-a="dirwrite">寫給主管</button>':'')+'<button data-a="backup">備份</button>'}<button data-a="logout">登出</button></div></header><main>${body}</main></div></div>`}
 
 /* ---------- login ---------- */
 function login(){const need=!cfg.url||!cfg.key;
@@ -579,6 +580,7 @@ function home(){
   if(!isMsg())S.cands.filter(c=>c.callAppt&&c.callAppt.confirmed!==false&&!c.callAppt.done&&c.callAppt.hr===me.id&&c.stage!=='reject'&&c.callAppt.at<dayStart(now)+D).forEach(c=>T.push([c.callAppt.at<=now?0:1,c.callAppt.at<=now?'r':'a',c.callAppt.at<=now?'電訪時間已到':'今日電訪',c,fmt(c.callAppt.at)+(c.callAppt.note?'｜'+c.callAppt.note:''),'#phone-'+c.id]));
   if(isMsg())mine.filter(c=>c.stage==='invite'&&!c.callAppt&&!c.recontact).forEach(c=>T.push([2,'','待約電訪',c,'對方回覆後登記電訪預約']));
   if(isMsg())S.cands.filter(c=>c.recontact&&c.stage==='invite'&&(c.owner===me.id||!c.owner)&&c.recontact<=now+7*D).forEach(c=>T.push([c.recontact<=now?0:3,c.recontact<=now?'r':'a',c.recontact<=now?'到期請聯絡':'即將再聯絡',c,fmtD(c.recontact)+(c.recontactNote?'｜'+c.recontactNote:'')]));
+  mine.filter(c=>c.stage==='later'&&c.later?.date&&c.later.date<=now+7*D).forEach(c=>T.push([c.later.date<=now?0:3,c.later.date<=now?'r':'a','後續聯絡到期',c,fmtD(c.later.date)+(c.later.tag?'｜'+c.later.tag:'')]));
   mine.filter(c=>c.review?.state==='followup').forEach(c=>T.push([1,'r','店長補問',c,c.review.ask]));
   mine.filter(c=>c.stage==='onboard'&&!c.onboard?.done&&!docsDone(c)).forEach(c=>T.push([4,'','報到文件未齊',c,`${DOCS.filter(d=>c.onboard.docs[d]).length}/${DOCS.length}｜到職 ${fmtD(c.onboard.start)}`]));
   T.sort((a,b)=>a[0]-b[0]);
@@ -676,14 +678,14 @@ function openBook(t,cid,note){const cs=S.cands.filter(c=>c.stage==='invite'&&!c.
    const r=doBook(c,t2,f.hr,(f.note||'').trim(),!!f.conf,readInfo());if(r){toast(r);return false}},'登記並交給電話班')}
 
 /* ---------- roster ---------- */
-function roster(){const today=dayStart(Date.now());const mon=weekMon();const ph=!isMsg();const now=Date.now();
+function roster(){const today=dayStart(Date.now());const mon=weekMon();const ph=isHR();const mm=isMsg();const now=Date.now();
   const days=[...Array(7)].map((_,i)=>mon+i*D);let empty=0,myN=0;
   const head='<div class="h"></div>'+days.map((d,i)=>`<div class="h ${d===today?'t':''}">週${WK[i]} ${new Date(d).getMonth()+1}/${new Date(d).getDate()}${ph&&d>=today?`<div class="blk">${SHIFTS.map((x,b)=>`<button class="s" data-a="dutyblk" data-d="${dkey(d+12*H)}" data-b="${b}" title="${x[0]} ${x[1]}:00–${x[2]}:00 整段">${x[0][0]}</button>`).join('')}</div>`:''}</div>`).join('');
-  const rows=[...Array(24)].map((_,q)=>`<div class="tm">${slotTxt(q)}</div>`+days.map(d=>{const k=dkey(d+12*H),L=S.duty.filter(o=>o.d===k&&o.s===q).map(o=>o.u),on=L.includes(me.id),ts=d+9*H+q*H/2,past=ts+H/2<=now;if(!L.length&&!past)empty++;if(on)myN++;
+  const rows=[...Array(24)].map((_,q)=>`<div class="tm">${slotTxt(q)}</div>`+days.map(d=>{const k=dkey(d+12*H),L=S.duty.filter(o=>o.d===k&&o.s===q&&!o.g===!mm).map(o=>o.u),on=L.includes(me.id),ts=d+9*H+q*H/2,past=ts+H/2<=now;if(!L.length&&!past)empty++;if(on)myN++;
     return `<div class="rc ${L.length?'':'none'} ${on?'mine':''} ${past?'past':''}" ${ph&&!past?`data-a="duty" data-d="${k}" data-s="${q}" title="${slotTxt(q)}｜點擊${on?'取消':'登記'}上班"`:''}>${L.map(u=>`<i class="ini ${u===me.id?'me':''}">${esc(UN(u))}</i>`).join('')}</div>`}).join('')).join('');
-  return shell('roster',`<div class="hdr"><h1>電話班排班</h1><span class="sp"></span>${ph?`<button data-a="copyweek">複製上週我的班</button><button data-a="clearweek">清除本週我的班</button>`:''}<span class="seg"><button data-a="wk" data-v="-1">← 上週</button><button data-a="wk" data-v="0">本週</button><button data-a="wk" data-v="1">下週 →</button></span></div>
-  <p class="small mute">${fmtD(mon)} – ${fmtD(mon+6*D)}｜每格半小時（9:00–21:00）。${ph?'點格子登記／取消自己的上班時間，欄頭「早班／午班／晚班」可整段一次登記。':'訊息班只能查看。'}標籤是上班的人（我自己是橘色），斜線＝沒人上班。電訪行事曆只開放有人上班的時段。</p>
-  <div class="kpi"><div><span class="mute small">本週我的時數</span><b>${ph?myN/2:'—'}</b></div><div><span class="mute small">本週無人時段</span><b>${empty}</b></div><div><span class="mute small">今日上班人數</span><b>${new Set(S.duty.filter(o=>o.d===dkey(Date.now())).map(o=>o.u)).size}</b></div><div><span class="mute small">電話班人數</span><b>${phoneHR().length}</b></div></div>
+  return shell('roster',`<div class="hdr"><h1>${mm?'訊息班':'電話班'}排班</h1><span class="sp"></span>${ph?`<button data-a="copyweek">複製上週我的班</button><button data-a="clearweek">清除本週我的班</button>`:''}<span class="seg"><button data-a="wk" data-v="-1">← 上週</button><button data-a="wk" data-v="0">本週</button><button data-a="wk" data-v="1">下週 →</button></span></div>
+  <p class="small mute">${fmtD(mon)} – ${fmtD(mon+6*D)}｜每格半小時（9:00–21:00）。${ph?`目前是「${mm?'訊息班':'電話班'}」排班，點格子登記／取消自己的上班時間，欄頭「早／午／晚」可整段登記，再按一次即取消。${mm?'訊息班排班不會被指派電訪。':''}`:''}標籤是上班的人（我自己是橘色），斜線＝沒人上班。電訪行事曆只開放有人上班的時段。</p>
+  <div class="kpi"><div><span class="mute small">本週我的時數</span><b>${ph?myN/2:'—'}</b></div><div><span class="mute small">本週無人時段</span><b>${empty}</b></div><div><span class="mute small">今日上班人數</span><b>${new Set(S.duty.filter(o=>o.d===dkey(Date.now())&&!o.g===!mm).map(o=>o.u)).size}</b></div><div><span class="mute small">電話班人數</span><b>${phoneHR().length}</b></div></div>
   <div style="overflow-x:auto"><div class="cal rost">${head}${rows}</div></div>`)}
 
 /* ---------- outreach (message shift) ---------- */
@@ -755,6 +757,7 @@ function stagePanel(c){const s=c.stage;
    <div class="row" style="margin:10px 0"><label class="small mute" style="flex:1 1 200px">到職日<input type="date" id="f-start" value="${toLocalDate(o.start)}" ${o.done?'disabled':''}></label>${o.done?'':'<button data-a="setstart" style="align-self:end">更新到職日</button>'}</div>
    <div class="docs">${DOCS.map((d,i)=>`<label><input type="checkbox" data-doc="${i}" ${o.docs[d]?'checked':''} ${o.done?'disabled':''}> ${d}</label>`).join('')}</div>
    ${o.done?'':`<div class="row" style="margin-top:10px"><button data-a="reject">未報到</button><span class="sp"></span><button class="p" data-a="done" ${n===DOCS.length?'':'disabled'}>完成報到</button></div>`}</section>${o.done?'':contactPanel(c)}`}
+  if(s==='later'){const l=c.later||{};return `<section class="card"><div class="row"><h2>後續聯絡</h2><span class="sp"></span><span class="pill ${l.mgr==='keep'?'gr':l.mgr==='drop'?'r':'a'}">${l.mgr==='keep'?'主管：保留追蹤':l.mgr==='drop'?'主管：不再追蹤':'待主管決定'}</span></div><p>預計可再聯絡／到職：<b>${l.date?fmtD(l.date):'未定'}</b>${l.tag?` <span class="pill">${esc(l.tag)}</span>`:''}<br>${esc(l.note||'')}<br><span class="small mute">原階段：${SL[c.prevStage]||'—'}</span></p><div class="row"><button data-a="setlater">改日期／備註</button><span class="sp"></span><button class="p" data-a="laterback">已聯絡，回到流程</button></div></section>`}
   if(s==='reject')return `<section class="card"><h2>已淘汰</h2><p>原因：<b>${esc(c.reject.reason)}</b>${c.reject.note?'｜'+esc(c.reject.note):''}<br><span class="small mute">淘汰前階段：${SL[c.prevStage]||'—'}</span></p><button data-a="revive">重新啟用</button></section>`;
   return ''}
 function detail(id){const c=byId(id);if(!c)return shell('list','<p>找不到此候選人。<a href="#list">回列表</a></p>');
@@ -765,7 +768,7 @@ function detail(id){const c=byId(id);if(!c)return shell('list','<p>找不到此�
   <div class="det"><div>${ho}
   <section class="card"><div class="row"><h1>${esc(c.name)}</h1><span class="pill">${c.jobType}｜${JOB}</span><span class="pill">來源 ${c.source}</span><span class="sp"></span>
    ${c.owner?`<span class="small">負責：<b>${esc(UN(c.owner))}</b></span>`:'<span class="pill a">待認領</span>'}
-   ${!c.owner?`<button class="p" data-a="claim">認領</button>`:c.stage!=='reject'?`<button data-a="handoff">交班</button>`:''}${c.stage!=='reject'&&c.stage!=='screen'?`<button data-a="reject">淘汰</button>`:''}</div>
+   ${!c.owner?`<button class="p" data-a="claim">認領</button>`:c.stage!=='reject'?`<button data-a="handoff">交班</button>`:''}${c.stage!=='reject'&&c.stage!=='later'&&c.stage!=='screen'?`<button data-a="setlater">設為後續聯絡</button>`:''}${c.stage!=='reject'&&c.stage!=='screen'?`<button data-a="reject">淘汰</button>`:''}</div>
    <div class="steps">${steps}</div>${recontactBar(c)}
    <details class="more" ${matchMedia('(min-width:901px)').matches?'open':''}><summary>基本資料與狀態</summary>
    <div class="row" style="margin-top:12px"><label class="small mute" style="flex:1 1 180px">狀態（可自訂）<select id="f-status">${[...new Set([c.status,...S.statuses])].map(x=>`<option ${x===c.status?'selected':''}>${esc(x)}</option>`).join('')}</select></label>
@@ -786,14 +789,14 @@ function rvCard(c,full,rank){const r=c.review,s=c.summary,g=grade(c);const st={p
  ${full?'':`<a class="small" href="#cand-${c.id}">看完整進度</a>`}</article>`}
 function review(){const all=S.cands.filter(c=>c.summary&&c.review);const tab=view.mt||'pending';
   const cnt=k=>k==='all'?all.length:all.filter(c=>c.review.state===k).length;
-  const L=all.filter(c=>tab==='all'||c.review.state===tab).sort((a,b)=>grade(a).localeCompare(grade(b))||b.summary.fit-a.summary.fit||a.review.sentAt-b.review.sentAt);
+  const laterL=S.cands.filter(c=>c.stage==='later');const L=tab==='later'?laterL:all.filter(c=>tab==='all'||c.review.state===tab).sort((a,b)=>grade(a).localeCompare(grade(b))||b.summary.fit-a.summary.fit||a.review.sentAt-b.review.sentAt);
   const st=outStats();
   return shell('review',`<div class="hdr"><h1>已完成電訪名單</h1><span class="sp"></span><span class="small mute">依評級、匹配度排序</span></div>
   <div class="kpi"><div><span class="mute small">近 7 天發送</span><b>${st.w7}</b></div><div><span class="mute small">約到電訪</span><b>${st.appts}</b></div><div><span class="mute small">已完成電訪</span><b>${all.length}</b></div><div><span class="mute small">待審核</span><b>${cnt('pending')}</b></div></div>
   <details class="card" ${matchMedia('(min-width:901px)').matches?'open':''} style="margin-bottom:14px"><summary style="cursor:pointer"><b style="font-size:19px">訊息班發送概況（近 7 天）</b></summary><p class="small mute" style="margin:8px 0 10px">主動邀約 ${st.inv} 人｜回覆應徵 ${st.rep} 人｜約到電訪 ${st.appts} 人（約成率 ${st.rate}%）</p>${outBars(st)}</details>
-  <div class="seg" style="max-width:100%;overflow-x:auto;margin-bottom:10px">${[['pending','待審核'],['followup','補問中'],['pass','已通過'],['fail','不通過'],['all','全部']].map(([k,l])=>`<button data-a="mtab" data-v="${k}" class="${tab===k?'on':''}">${l} ${cnt(k)}</button>`).join('')}</div>
+  <div class="seg" style="max-width:100%;overflow-x:auto;margin-bottom:10px">${[['pending','待審核'],['followup','補問中'],['pass','已通過'],['fail','不通過'],['later','後續聯絡'],['all','全部']].map(([k,l])=>`<button data-a="mtab" data-v="${k}" class="${tab===k?'on':''}">${l} ${k==='later'?laterL.length:cnt(k)}</button>`).join('')}</div>
   
-  <div class="rv">${L.map((c,i)=>rvCard(c,false,i+1)).join('')||'<p class="mute">這個分類目前沒有人。</p>'}</div>`)}
+  <div class="rv">${tab==='later'?L.map(c=>`<article class="card"><div class="row"><h2><a href="#cand-${c.id}">${esc(c.name)}</a></h2></div>${laterCard(c)}</article>`).join(''):L.map((c,i)=>rvCard(c,false,i+1)).join('')}${L.length?'':'<p class="mute">這個分類目前沒有人。</p>'}</div>`)}
 function mgrDetail(c){const body=c.review?rvCard(c,true):`<article class="card"><h2>${esc(c.name)}</h2><p class="small mute" style="margin:4px 0">${c.jobType}｜${esc(c.ta||'未分類')}｜負責 HR：${esc(UN(c.owner))}</p><p>目前：<b>${SL[c.stage]}</b>｜${esc(c.status)}</p><p class="mute" style="margin:0">尚未完成電訪，完成後會出現在「已完成電訪」名單。</p></article>`;
   return shell('list',`<p style="margin:0 0 10px"><a href="#list">← 候選人列表</a></p><div class="grid2"><div class="rv" style="grid-template-columns:minmax(0,1fr)">${body}${mgCards(c)}</div>
  <section class="card"><h2>進度</h2><p>目前階段：<b>${SL[c.stage]}</b>${c.interview?.at?`｜面試 ${fmt(c.interview.at)}`:''}</p><ul class="tl">${c.timeline.slice(0,8).map(e=>`<li><span class="small mute">${fmt(e.t)}｜${esc(e.by)}</span><br>${esc(e.text)}</li>`).join('')}</ul></section></div>`)}
@@ -850,7 +853,8 @@ function applyOffers(){if(!isMgr())return false;let ch=false;
     else log(c,'應徵者回覆需調整時間','應徵者');
     if(o.reply)log(c,'應徵者留言：'+o.reply,'應徵者')}
   return ch}
-function mgCards(c){if(!isMgr())return '';const o=S.offers.find(x=>x.id===c.slotOffer),mg=c.mg||{},g=(id,l,inner)=>`<label>${l}${inner}</label>`;
+function laterCard(c){const l=c.later;if(c.stage!=='later'||!l)return '';return `<section class="card"><div class="row"><h2>後續聯絡</h2><span class="sp"></span><span class="pill ${l.mgr==='keep'?'gr':l.mgr==='drop'?'r':'a'}">${l.mgr==='keep'?'保留追蹤':l.mgr==='drop'?'不再追蹤':'待決定'}</span></div><p class="small" style="margin:6px 0">預計 <b>${l.date?fmtD(l.date):'未定'}</b> 可再聯絡／上班${l.tag?` <span class="pill">${esc(l.tag)}</span>`:''}<br>${esc(l.note||'')}</p><div class="acts"><button class="p" data-a="mglater" data-id="${c.id}" data-v="keep">保留後續追蹤</button><button data-a="mglater" data-id="${c.id}" data-v="drop">不再追蹤</button><button data-a="mgtag" data-id="${c.id}">改標籤</button></div></section>`}
+function mgCards(c){if(!isMgr())return '';if(c.stage==='later')return laterCard(c);const o=S.offers.find(x=>x.id===c.slotOffer),mg=c.mg||{},g=(id,l,inner)=>`<label>${l}${inner}</label>`;
   const passed=c.review?.state==='pass'||['interview','offer','onboard'].includes(c.stage);
   let oc;
   if(o){const mail=c.email?`mailto:${c.email}?subject=${encodeURIComponent('特力屋面試時間邀請')}&body=${encodeURIComponent(offMsg(c,o))}`:'';
@@ -888,7 +892,7 @@ function dash(){const A=S.cands,now=Date.now(),cnt=fn=>A.filter(fn).length,st=ou
 function msgsPage(){const L=S.msgs.slice().sort((a,b)=>b.at-a.at),un=L.filter(m=>!m.read).length;
   return shell('msgs',`<div class="hdr"><h1>訊息</h1><span class="sp"></span><span class="pill ${un?'a':''}">未讀 ${un}</span></div>${L.map(m=>`<article class="card" style="margin-bottom:10px"><div class="row"><b>${esc(m.from)}</b><span class="small mute">${esc(m.role)}｜${fmt(m.at)}</span><span class="sp"></span>${m.read?'<span class="small mute">已讀</span>':`<button class="s" data-a="dirread" data-id="${m.id}">標示已讀</button>`}</div><p style="margin:6px 0 0;white-space:pre-wrap">${esc(m.text)}</p></article>`).join('')||'<p class="mute">目前沒有訊息。</p>'}`)}
 async function offerPage(){const app=document.getElementById('app'),tok=decodeURIComponent(location.hash.slice(7));
-  const W=b=>{app.innerHTML=`<div style="max-width:520px;margin:0 auto;padding:24px 16px;color:#333"><div style="color:#EC6C00;font-weight:800;font-size:22px;margin-bottom:14px">特力屋ATS</div>${b}</div>`};
+  const W=b=>{app.innerHTML=`<div style="max-width:520px;margin:0 auto;padding:24px 16px;color:#333;background:#fff;min-height:100vh"><div style="color:#EC6C00;font-weight:800;font-size:22px;margin-bottom:14px">特力屋ATS</div>${b}</div>`};
   const key=cfg.key,url=cfg.url;if(!key||!url||!window.supabase){W('<h2>此連結目前無法使用</h2><p>請聯絡特力屋招募窗口。</p>');return}
   const cl=window.supabase.createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}});
   const draw=async(done)=>{const {data,error}=await cl.rpc('get_offer',{tok});
@@ -968,7 +972,7 @@ function impMake(x,d,decl){let e=impFind(x);const by=me.name;
 function render(){if(/^#offer=/.test(location.hash))return;const app=document.getElementById('app');
   if(!me){app.innerHTML=login();return}
   let h=location.hash.slice(1)||'home';const route=h.split('-')[0];
-  const allow=isDir()?['dash','msgs']:isMsg()?['home','helper','calls','sent','roster','list','cand']:isMgr()?['review','calendar','list','cand']:['home','list','calls','roster','phone','cand'];
+  const allow=isDir()?['dash']:isMgr()?['review','calendar','list','cand','msgs']:isMsg()?['home','helper','calls','sent','roster','list','cand']:isMgr()?['review','calendar','list','cand']:['home','list','calls','roster','phone','cand'];
   if(isHR())allow.push('import');
   if(!allow.includes(route)){h=land();history.replaceState(null,'','#'+h)}
   let html;
@@ -983,7 +987,7 @@ function render(){if(/^#offer=/.test(location.hash))return;const app=document.ge
   else if(h==='import'&&isHR())html=importPage();
   else if(h==='helper'&&isMsg())html=helperPage();
   else if(h==='dash'&&isDir())html=dash();
-  else if(h==='msgs'&&isDir())html=msgsPage();
+  else if(h==='msgs'&&isMgr())html=msgsPage();
   else html=home();
   app.innerHTML=html;
   const set=(id,v)=>{const e=document.getElementById(id);if(e)e.value=v};
@@ -1017,7 +1021,11 @@ document.addEventListener('click',e=>{
   const sl=e.target.closest('[data-slot]');if(sl&&!e.target.closest('a')){openBook(+sl.dataset.slot);return}
   const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;const c=cur();
   const A={
-   dirwrite(){modal('寫給總監',`<label>內容<textarea name="text" rows="5" required></textarea></label>`,f=>{if(!f.text.trim()){toast('請輸入內容');return false}S.msgs.unshift({id:uid('m'),at:Date.now(),from:me.name,role:ROLE_N[me.role],text:f.text.trim(),read:false});toast('已送給總監')},'送出')},
+   dirwrite(){modal('寫給主管',`<label>內容<textarea name="text" rows="5" required></textarea></label>`,f=>{if(!f.text.trim()){toast('請輸入內容');return false}S.msgs.unshift({id:uid('m'),at:Date.now(),from:me.name,role:ROLE_N[me.role],text:f.text.trim(),read:false});toast('已送給主管')},'送出')},
+   setlater(){const l=c.later||{};modal('後續聯絡｜'+c.name,`<label>預計可再聯絡／可上班日<input type="date" name="d" value="${l.date?toLocalDate(l.date):''}" required></label><label>標籤（例：過年後可上班）<input name="tag" value="${esc(l.tag||'')}" placeholder="例：過年後可上班"></label><label>備註<textarea name="note" rows="3" placeholder="對方說明、何時再聯絡">${esc(l.note||'')}</textarea></label>`,f=>{if(!f.d){toast('請選日期');return false}const was=c.stage;if(was!=='later')c.prevStage=was;c.later=Object.assign({},c.later,{date:parseDate(f.d),tag:f.tag.trim(),note:f.note.trim(),by:me.name,mgr:c.later?.mgr||''});setStage(c,'later');c.status='後續聯絡';log(c,`設為後續聯絡：${fmtD(c.later.date)}${c.later.tag?'｜'+c.later.tag:''}`);save();render();toast('已設為後續聯絡')},'儲存')},
+   laterback(){const p=c.prevStage&&c.prevStage!=='later'?c.prevStage:'invite';setStage(c,p);c.status='已聯絡，續追';log(c,'後續聯絡完成，回到「'+SL[p]+'」');save();render()},
+   mglater(){const k=byId(b.dataset.id);if(!k||!k.later)return;k.later.mgr=b.dataset.v;log(k,'主管決定：'+(b.dataset.v==='keep'?'保留後續追蹤':'不再追蹤'));save();render()},
+   mgtag(){const k=byId(b.dataset.id);if(!k||!k.later)return;modal('標籤｜'+k.name,`<label>標籤<input name="tag" value="${esc(k.later.tag||'')}" placeholder="例：2 月可上班"></label>`,f=>{k.later.tag=f.tag.trim();save();render()},'儲存')},
    dirread(){const m=S.msgs.find(x=>x.id===b.dataset.id);if(m){m.read=true;save();render()}},
    offnew(){const k=byId(b.dataset.id),o=S.offers.find(x=>x.id===k.slotOffer);modal('提供面試時段｜'+k.name,offerFields(k,o),f=>{if(makeOffer(k,f)===false)return false;toast('已建立，請複製通知訊息或用 Email 寄出')},'建立')},
    offcopy(){const k=byId(b.dataset.id),o=S.offers.find(x=>x.id===k.slotOffer);if(!o)return;navigator.clipboard.writeText(offMsg(k,o)).then(()=>toast('已複製，可貼到 104 站內信、LINE 或 Email'),()=>toast('無法自動複製，請手動選取連結'))},
@@ -1118,12 +1126,12 @@ document.addEventListener('click',e=>{
    delq(){const id=b.dataset.q;S.bank=S.bank.filter(x=>x.id!==id);for(const t in S.scripts)S.scripts[t]=S.scripts[t].filter(x=>x!==id);save();render()},
    addst(){const v=val('f-st').trim();if(!v||S.statuses.includes(v))return;S.statuses.push(v);save();render()},
    delst(){S.statuses.splice(+b.dataset.i,1);save();render()},
-   duty(){const d=b.dataset.d,sh=+b.dataset.s;if(+new Date(d+'T00:00:00')<dayStart(Date.now()))return toast('已過去的日期不能修改');const i=S.duty.findIndex(x=>x.u===me.id&&x.d===d&&x.s===sh);
-     if(i>=0){const busy=dutyBusy(me.id,d,sh);if(busy.length)return toast(`這個班已有電訪預約（${busy.map(k=>k.name).join('、')}），請先改派再取消`);S.duty.splice(i,1)}else S.duty.push({u:me.id,d,s:sh});save();render()},
-   copyweek(){const mon=weekMon();let n=0;for(let i=0;i<7;i++){const t=mon+i*D;if(t<dayStart(Date.now()))continue;const k=dkey(t+12*H),k0=dkey(t-7*D+12*H);for(let q=0;q<24;q++)if(S.duty.some(x=>x.u===me.id&&x.d===k0&&x.s===q)&&!S.duty.some(x=>x.u===me.id&&x.d===k&&x.s===q)){S.duty.push({u:me.id,d:k,s:q});n++}}save();render();toast(n?`已複製上週 ${n/2} 小時`:'沒有可複製的班（上週沒登記，或今天以後都已登記）')},
-   clearweek(){const mon=weekMon();let n=0,skip=0;for(let i=0;i<7;i++){const t=mon+i*D;if(t<dayStart(Date.now()))continue;const k=dkey(t+12*H);for(let q=0;q<24;q++){const j=S.duty.findIndex(x=>x.u===me.id&&x.d===k&&x.s===q);if(j<0)continue;if(dutyBusy(me.id,k,q).length){skip++;continue}S.duty.splice(j,1);n++}}save();render();toast(`已清除 ${n/2} 小時${skip?`，${skip} 個半小時已有電訪預約，保留`:''}`)},
-   dutyblk(){const d=b.dataset.d,bi=+b.dataset.b;if(+new Date(d+'T00:00:00')<dayStart(Date.now()))return;const ss=[...Array(8)].map((_,q)=>bi*8+q),has=q=>S.duty.findIndex(x=>x.u===me.id&&x.d===d&&x.s===q);
-     if(ss.every(q=>has(q)>=0)){let sk=0;ss.forEach(q=>{if(dutyBusy(me.id,d,q).length){sk++;return}S.duty.splice(has(q),1)});toast(sk?`有 ${sk} 個半小時已有電訪預約，保留`:'已取消'+SHIFTS[bi][0])}else{ss.forEach(q=>{if(has(q)<0)S.duty.push({u:me.id,d,s:q})});toast('已登記'+SHIFTS[bi][0])}save();render()},
+   duty(){const d=b.dataset.d,sh=+b.dataset.s;if(+new Date(d+'T00:00:00')<dayStart(Date.now()))return toast('已過去的日期不能修改');const i=S.duty.findIndex(x=>x.u===me.id&&x.d===d&&x.s===sh&&!x.g===!isMsg());
+     if(i>=0){const busy=isMsg()?[]:dutyBusy(me.id,d,sh);if(busy.length)return toast(`這個班已有電訪預約（${busy.map(k=>k.name).join('、')}），請先改派再取消`);S.duty.splice(i,1)}else S.duty.push(Object.assign({u:me.id,d,s:sh},(isMsg()?{g:'m'}:{})));save();render()},
+   copyweek(){const mon=weekMon();let n=0;for(let i=0;i<7;i++){const t=mon+i*D;if(t<dayStart(Date.now()))continue;const k=dkey(t+12*H),k0=dkey(t-7*D+12*H);for(let q=0;q<24;q++)if(S.duty.some(x=>x.u===me.id&&x.d===k0&&x.s===q&&!x.g===!isMsg())&&!S.duty.some(x=>x.u===me.id&&x.d===k&&x.s===q&&!x.g===!isMsg())){S.duty.push(Object.assign({u:me.id,d:k,s:q},(isMsg()?{g:'m'}:{})));n++}}save();render();toast(n?`已複製上週 ${n/2} 小時`:'沒有可複製的班（上週沒登記，或今天以後都已登記）')},
+   clearweek(){const mon=weekMon();let n=0,skip=0;for(let i=0;i<7;i++){const t=mon+i*D;if(t<dayStart(Date.now()))continue;const k=dkey(t+12*H);for(let q=0;q<24;q++){const j=S.duty.findIndex(x=>x.u===me.id&&x.d===k&&x.s===q&&!x.g===!isMsg());if(j<0)continue;if(!isMsg()&&dutyBusy(me.id,k,q).length){skip++;continue}S.duty.splice(j,1);n++}}save();render();toast(`已清除 ${n/2} 小時${skip?`，${skip} 個半小時已有電訪預約，保留`:''}`)},
+   dutyblk(){const d=b.dataset.d,bi=+b.dataset.b;if(+new Date(d+'T00:00:00')<dayStart(Date.now()))return;const ss=[...Array(8)].map((_,q)=>bi*8+q),has=q=>S.duty.findIndex(x=>x.u===me.id&&x.d===d&&x.s===q&&!x.g===!isMsg());
+     if(ss.every(q=>has(q)>=0)){let sk=0;ss.forEach(q=>{if(!isMsg()&&dutyBusy(me.id,d,q).length){sk++;return}S.duty.splice(has(q),1)});toast(sk?`有 ${sk} 個半小時已有電訪預約，保留`:'已取消'+SHIFTS[bi][0])}else{ss.forEach(q=>{if(has(q)<0)S.duty.push(Object.assign({u:me.id,d,s:q},(isMsg()?{g:'m'}:{})))});toast('已登記'+SHIFTS[bi][0])}save();render()},
    setshift(){me.shift=b.dataset.v;try{localStorage.setItem(SKEY,me.shift)}catch(e){}view.ch=defCh();save();render()},
    goroster(){location.hash='roster'},
    addsent(){const d=val('f-sd'),n=Math.floor(+val('f-sn'));if(!d||d>toLocalDate(Date.now()))return toast('日期不可空白或晚於今天');if(!(n>=1&&n<=500))return toast('人數請填 1–500');S.outreach.push({id:uid('o'),d,u:me.id,n,kind:val('f-sk'),note:val('f-snote').trim()});save();render();toast(`已登記 ${n} 人`)},
