@@ -60,3 +60,8 @@ Vercel → Project → Settings → Environment Variables 新增 `ANTHROPIC_API_
 
 ## 通話錄音轉逐字稿（選填）
 在 Vercel 環境變數新增 `STT_API_KEY`（OpenAI 金鑰，用 Whisper 轉中文），Redeploy。電訪頁選錄音檔後，瀏覽器會先轉成 16kHz 單聲道、每 75 秒切一段傳到 `/api/ai/transcribe`，轉完的逐字稿直接交給 AI 填入各題。音檔與逐字稿都不會存進資料庫。
+
+## 管理員與版本還原
+1. Supabase SQL Editor 先執行 `admin.sql`（新增管理員角色與 `snapshots` 版本表），再重跑 `seed_users.sql`（會建立 `管理員` 帳號，通關碼同 `ats2026`）。
+2. 管理員登入後有「版本還原」頁：系統在有人修改資料前會自動存檔（間隔至少 30 分鐘，保留 60 份），也可手動建立還原點；還原前會自動再存一份目前資料。
+3. 主管與管理員都有「操作紀錄」頁（彙整各候選人時間軸：時間、操作人、內容，可篩選與搜尋）。

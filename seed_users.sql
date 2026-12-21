@@ -1,5 +1,5 @@
 -- 特力屋ATS｜預設測試帳號（Supabase SQL Editor 貼上整份 → Run，可重複執行）
--- 7 個帳號（主管 Ally、實習生 5 位、總監）共用通關碼：ats2026（正式使用前請改掉：Authentication → Users 改密碼，或重跑這份把下面的 pw 換掉）
+-- 8 個帳號（主管 Ally、實習生 5 位、總監、管理員）；請先執行 admin.sql 再跑這份。共用通關碼：ats2026（正式使用前請改掉：Authentication → Users 改密碼，或重跑這份把下面的 pw 換掉）
 do $$
 declare
   pw text := 'ats2026';
@@ -13,7 +13,8 @@ begin
     ('hr3@ats.example.com',  '張睿恩', 'hr', 'phone'),
     ('hr4@ats.example.com',  '李沂薫', 'hr', 'msg'),
     ('hr5@ats.example.com',  '李妍儒', 'hr', 'msg'),
-    ('dir@ats.example.com',  '總監', 'dir', 'phone')
+    ('dir@ats.example.com',  '總監', 'dir', 'phone'),
+    ('admin@ats.example.com','管理員', 'adm', 'phone')
   ) as t(email, name, role, base) loop
     select id into uid from auth.users where email = r.email;
     if uid is null then
