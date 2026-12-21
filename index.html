@@ -428,7 +428,8 @@ async function boot(){
   if(/^#offer=/.test(location.hash)){offerPage();return}
   if(!cfg.url||!cfg.key||!window.supabase){render();return}
   sb=window.supabase.createClient(cfg.url,cfg.key,{auth:{persistSession:true,autoRefreshToken:true}});
-  const {data}=await sb.auth.getSession();if(data.session)await enter(data.session.user);else{try{const r=await sb.rpc('login_roster');if(!r.error&&Array.isArray(r.data))loginList=r.data}catch(e){}render()}
+  const TO=(p,ms)=>Promise.race([p,new Promise((_,j)=>setTimeout(()=>j(new Error('連線逾時')),ms))]);let data={session:null};try{data=(await TO(sb.auth.getSession(),8000)).data}catch(e){authMsg='連不上 Supabase（'+(e.message||e)+'）。請確認專案沒有被暫停（Supabase 後台 Restore project）、網址與 anon key 正確。';try{await sb.auth.signOut({scope:'local'})}catch(_){}}
+  if(data.session)await enter(data.session.user);else{try{const r=await TO(sb.rpc('login_roster'),8000);if(!r.error&&Array.isArray(r.data))loginList=r.data;else if(r.error&&!authMsg)authMsg='讀不到名單：'+r.error.message+'。請在 Supabase 執行 schema.sql / admin.sql / seed_users.sql。'}catch(e){if(!authMsg)authMsg='連不上 Supabase（'+(e.message||e)+'）。請確認專案沒有被暫停、網址與 anon key 正確。'}render()}
   sb.auth.onAuthStateChange((ev,s)=>{if(ev==='SIGNED_OUT'){me=null;loaded=false;render()}});}
 async function enter(user){
   try{document.getElementById('app').innerHTML='<p style="padding:24px">載入資料中…</p>';await loadAll()}
