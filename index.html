@@ -221,6 +221,7 @@ dialog label.inl{flex-direction:row;align-items:center;gap:8px;color:var(--ink);
 .fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
 main{max-width:none}
 .cal .slot.bk::after{content:none}.cal .slot.bk{cursor:default}
+.det{grid-template-columns:minmax(0,1fr)!important;max-width:1100px}.ph{grid-template-columns:minmax(0,1fr)!important}
 .login{min-height:100vh}.login .who>*{max-width:460px;width:100%}
 @media(min-width:901px){.kpi.k5{grid-template-columns:repeat(5,minmax(0,1fr))!important}.kpi.k5 div:last-child:nth-child(odd){grid-column:auto!important}}
 @media(min-width:1200px){.kpi{gap:16px}.kpi div{padding:18px 22px}.kpi b{font-size:38px}.dash{gap:20px}.grid2{gap:20px}}
@@ -643,13 +644,12 @@ let callMine=false;
 function calls(){const today=dayStart(Date.now());const mon=weekMon();const msg=isMsg();
   const ev=S.cands.filter(c=>c.callAppt&&c.stage!=='reject'&&(!callMine||c.callAppt.hr===me.id));
   const up=ev.filter(c=>!c.callAppt.done).sort((a,b)=>a.callAppt.at-b.callAppt.at).slice(0,8);
-  const agenda=`<section class="card" style="margin-bottom:16px"><h2>接下來的電訪</h2><ul class="todo">${up.map(c=>{const a=c.callAppt,tent=a.confirmed===false;return `<li><b>${fmt(a.at)}</b>${msg?`<span>${esc(c.name)}</span>`:`<a href="#cand-${c.id}">${esc(c.name)}</a>`}<span class="pill ${tent?'':a.hr===me.id?'gr':''}">${tent?'暫定｜':''}→ ${esc(UN(a.hr))}</span>${a.note?`<span class="mute small">${esc(a.note)}</span>`:''}${msg&&tent?`<button class="s" data-a="apconfirm" data-id="${c.id}">對方已確認</button>`:''}${msg?`<button class="s g" data-a="apcancel" data-id="${c.id}">取消</button>`:''}</li>`}).join('')||'<li class="mute">目前沒有待撥打的預約</li>'}</ul></section>`;
+  const agenda=`<details class="card" style="margin-bottom:16px"><summary style="cursor:pointer"><b style="font-size:19px">接下來的電訪（${up.length}）</b></summary><ul class="todo" style="margin-top:10px">${up.map(c=>{const a=c.callAppt,tent=a.confirmed===false;return `<li><b>${fmt(a.at)}</b>${msg?`<span>${esc(c.name)}</span>`:`<a href="#cand-${c.id}">${esc(c.name)}</a>`}<span class="pill ${tent?'':a.hr===me.id?'gr':''}">${tent?'暫定｜':''}→ ${esc(UN(a.hr))}</span>${a.note?`<span class="mute small">${esc(a.note)}</span>`:''}${msg&&tent?`<button class="s" data-a="apconfirm" data-id="${c.id}">對方已確認</button>`:''}${msg?`<button class="s g" data-a="apcancel" data-id="${c.id}">取消</button>`:''}</li>`}).join('')||'<li class="mute">目前沒有待撥打的預約</li>'}</ul></details>`;
   const cell=(d,h)=>{const L1=dutyList(d+h*H),L2=dutyList(d+h*H+H/2),U=[...new Set([...L1,...L2])];
     const who=msg&&U.length?`<span class="who">${U.map(u=>{const full=L1.includes(u)&&L2.includes(u);return `<i class="ini ${u===me.id?'me':''} ${full?'':'part'}" title="${esc(UN(u))}${full?'':'（只有半小時）'}">${esc(UN(u))}</i>`}).join('')}</span>`:'';
     return who+ev.filter(c=>c.callAppt.at>=d+h*H&&c.callAppt.at<d+(h+1)*H).map(c=>{const a=c.callAppt,inner=`${a.confirmed===false?'暫定 ':''}${fmt(a.at).slice(6)} ${esc(c.name)}<br><span class="small">→ ${esc(UN(a.hr))}</span>`,cl=`ev ${a.done?'x':''} ${a.confirmed===false&&!a.done?'tent':''} ${!msg&&a.hr===me.id&&a.confirmed!==false&&!a.done?'mine':''} ${!msg&&a.hr!==me.id&&!a.done&&a.confirmed!==false?'other':''}`,st='';return msg?`<span class="${cl}" style="${st};cursor:pointer" data-a="editappt" data-id="${c.id}" title="點擊修改">${inner}</span>`:`<a class="${cl}" href="#cand-${c.id}" style="${st}">${inner}</a>`}).join('')};
   const slot=ts=>{if(!msg)return ' class="slot ro"';if(ev.some(c=>c.callAppt.at>=ts&&c.callAppt.at<ts+H))return ' class="slot on bk"';const a=dutyList(ts),b2=dutyList(ts+H/2),L=[...new Set([...a,...b2])],t0=a.length?ts:ts+H/2;return L.length&&ts+H>Date.now()?` class="slot on${L.includes(me.id)?' mine':''}${msg?'':' ro'}"${msg?` data-slot="${t0}"`:''} title="上班：${esc(L.map(UN).join('、'))}${msg?'｜點擊登記電訪':''}"`:` class="slot off" data-off="1" title="這個時段沒有電話班上班"`};
-  return shell('calls',`<div class="hdr"><h1>電訪行事曆</h1><span class="sp"></span>${msg?'<button class="p" data-a="newbook">＋ 登記電訪</button>':''}${msg?'':`<span class="seg"><button data-a="cmine" data-v="0" class="${callMine?'':'on'}">全部</button><button data-a="cmine" data-v="1" class="${callMine?'on':''}">只看我要打的</button></span>`}<span class="seg"><button data-a="wk" data-v="-1">← 上週</button><button data-a="wk" data-v="0">本週</button><button data-a="wk" data-v="1">下週 →</button></span></div>
-  <p class="small mute">${fmtD(mon)} – ${fmtD(mon+6*D)}｜${msg?'<span class="key on"></span>有人上班（標籤＝上班的人，可點擊登記）；<span class="key off"></span>沒人上班，不能登記。':'<span class="lg mine"></span>我要打的電訪　<span class="lg oth"></span>其他電話班的電訪　<span class="lg don"></span>已撥打　<span class="lg tnt"></span>暫定（尚未確認，先不撥）'}</p>
+  return shell('calls',`<div class="hdr"><h1>電訪行事曆</h1><span class="sp"></span>${msg?'<button class="p" data-a="newbook">一鍵約電訪時間</button>':''}${msg?'':`<span class="seg"><button data-a="cmine" data-v="0" class="${callMine?'':'on'}">全部</button><button data-a="cmine" data-v="1" class="${callMine?'on':''}">只看我要打的</button></span>`}<span class="seg"><button data-a="wk" data-v="-1">← 上週</button><button data-a="wk" data-v="0">本週</button><button data-a="wk" data-v="1">下週 →</button></span></div>
   ${agenda}${weekGrid(mon,[...Array(12)].map((_,i)=>9+i),cell,today,slot)}`)}
 
 function bookErr(c,t,sel){if(!t||isNaN(t))return '請選擇電訪時間';if(t<Date.now()-5*60e3)return '不能登記已過去的時間';const si=slotIdx(t);if(si<0)return '電訪時段為 9:00–21:00';const L=dutyList(t);
@@ -664,7 +664,7 @@ function doBook(c,t,sel,note,conf,info){const err=bookErr(c,t,sel);if(err)return
 function openBook(t,cid,note){const cs=S.cands.filter(c=>c.stage==='invite'&&!c.callAppt).sort((a,b)=>(b.owner===me.id)-(a.owner===me.id));if(cid&&!cs.find(x=>x.id===cid)){const x=byId(cid);if(x)cs.unshift(x)}
   modal('登記電訪',`<label>電訪人<select name="cid" id="f-cid">${cs.map(c=>`<option value="${c.id}" ${c.id===cid?'selected':''}>${esc(c.name)}（${SL[c.stage]}｜${c.jobType}｜${c.owner?esc(UN(c.owner)):'待認領'}）</option>`).join('')}<option value="new">＋ 新增電訪人（手動建檔）</option></select></label>
   <div id="newc" style="display:${cs.length?'none':'grid'};gap:8px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)"><label>姓名<input name="nn" id="f-nn" placeholder="例：王大明"></label><label>電話<input name="np" id="f-np" inputmode="tel" placeholder="0912-555-000"></label><label>職缺類型<select name="nt" id="f-nt"><option>全職</option><option>兼職</option></select></label><label>TA 族群<select name="nta" id="f-nta">${opts(TAS,'','（未分類）')}</select></label></div>
-  <label>電訪時間<input type="datetime-local" name="t" id="f-bt" step="900" value="${toLocalInput(t)}"></label>
+  <label>電訪時間（電話班有上班的時段）<select name="t" id="f-bt">${slotOpts(t)}</select></label>
   <label>撥打人<select name="hr" id="f-bthr">${dutyOpts(t)}</select></label>
   <p class="small" id="bkduty2" style="margin:0">${dutyTxt(t)}</p>
   <label class="inl"><input type="checkbox" name="conf" id="f-btc" checked> 對方已在 104 確認這個時間（沒勾＝暫定）</label>
@@ -728,7 +728,7 @@ const aiBox=()=>`<div class="aibox"><p class="small" style="margin:0 0 6px"><b>A
 const fld=(k,l,v,ph)=>`<label class="small mute">${l}<input data-f="${k}" value="${esc(v||'')}" placeholder="${esc(ph||'')}"></label>`;
 const fldD=(k,l,v)=>`<label class="small mute">${l}<input type="date" data-fd="${k}" value="${v?toLocalDate(v):''}"></label>`;
 const fldS=(k,l,v,L,blank)=>`<label class="small mute">${l}<select data-f="${k}">${opts(L,v,blank)}</select></label>`;
-const basicForm=c=>`<div class="fgrid" style="margin-top:12px">${fld('phone','電話',c.phone)}${fld('id104','104 人選識別碼',c.id104,'同名人選辨識用')}${fldS('jobType','職缺類型',c.jobType,['全職','兼職'])}${fldS('ta','TA 族群',c.ta,TAS,'（未分類）')}${fld('bg','背景細項',c.bg,'例：專櫃、房仲、系統櫃銷售')}${fld('resume','履歷連結',c.resume)}${fld('card','電訪圖卡連結',c.card,'完成電訪後才做')}${fldS('via','首次接觸方式',c.via,VIAS)}${fldD('contactAt','聯繫日期',c.contactAt)}${fldD('firstReply','首次回覆日',c.firstReply)}${fldS('stay90','到職滿 90 天是否在職',c.stay90,['是','否'],'（未滿 90 天）')}</div>
+const basicForm=c=>`<div class="fgrid" style="margin-top:12px">${fld('phone','電話',c.phone)}${fld('id104','104 人選識別碼',c.id104,'同名人選辨識用')}${fldS('jobType','職缺類型',c.jobType,['全職','兼職'])}${fldS('ta','TA 族群',c.ta,TAS,'（未分類）')}${fld('bg','背景細項',c.bg,'例：專櫃、房仲、系統櫃銷售')}${fld('resume','履歷連結（104 或 Google 雲端）',c.resume)}${fld('card','電訪圖卡連結（Google 雲端）',c.card,'貼上 Google 雲端連結')}${fldD('contactAt','聯繫日期',c.contactAt)}${fldD('firstReply','首次回覆日',c.firstReply)}${fldS('stay90','到職滿 90 天是否在職',c.stay90,['是','否'],'（未滿 90 天）')}</div>
 <label class="small mute" style="display:block;margin-top:8px">電訪前提醒（電話班打之前先看）<textarea data-f="pre">${esc(c.pre||'')}</textarea></label><label class="small mute" style="display:block;margin-top:8px">備註<textarea data-f="note">${esc(c.note||'')}</textarea></label>`;
 function sumPanel(c){const s=c.summary;if(!s)return '';const r=c.review;const editable=!r||r.state==='followup';
   return `<section class="card"><div class="row"><h2>重點摘要（給店長）</h2><span class="sp"></span>${r?`<span class="pill ${r.state==='pending'?'a':r.state==='pass'?'gr':'r'}">${{pending:'審核中',pass:'店長通過',fail:'店長不通過',followup:'店長補問'}[r.state]}</span>`:''}</div>
@@ -775,8 +775,7 @@ function detail(id){const c=byId(id);if(!c)return shell('list','<p>找不到此�
    <div class="row" style="margin-top:12px"><label class="small mute" style="flex:1 1 180px">狀態（可自訂）<select id="f-status">${[...new Set([c.status,...S.statuses])].map(x=>`<option ${x===c.status?'selected':''}>${esc(x)}</option>`).join('')}</select></label>
 </div>
    ${basicForm(c)}</details></section>
-  ${stagePanel(c)}</div>
-  <aside><section class="card"><h2>時間軸</h2><p class="small mute" style="margin:4px 0 12px">全部互動與操作人紀錄</p><ul class="tl">${c.timeline.map(e=>`<li><span class="small mute">${fmt(e.t)}｜${esc(e.by)}</span><br>${esc(e.text)}</li>`).join('')}</ul></section></aside></div>`)}
+  ${stagePanel(c)}</div></div>`)}
 
 /* ---------- manager ---------- */
 function rvCard(c,full,rank){const r=c.review,s=c.summary,g=grade(c);const st={pending:['待審核','a'],pass:['已通過','gr'],fail:['不通過','r'],followup:['補問中','o']}[r.state];
@@ -827,10 +826,9 @@ function phonePage(sel){
   const L=S.cands.filter(c=>c.stage==='phone').sort((a,b)=>((b.callAppt?.hr===me.id)-(a.callAppt?.hr===me.id))||((a.callAppt?.at||9e15)-(b.callAppt?.at||9e15)));
   const c=byId(sel)&&byId(sel).stage==='phone'?byId(sel):L[0];phoneSel=c?c.id:null;
   const row=x=>{const a=x.callAppt,n=Object.values(x.call.answers||{}).filter(v=>v.text).length;return `<a class="ir ${c&&x.id===c.id?'on':''}" href="#phone-${x.id}"><span class="row" style="gap:6px"><b>${esc(x.name)}</b><span class="sp"></span>${x.review?'<span class="pill gr">已送店長</span>':a?.done?'<span class="pill gr">已撥打</span>':a?(a.confirmed===false?'<span class="pill">暫定</span>':'<span class="pill a">待撥打</span>'):'<span class="pill">未預約</span>'}</span><span class="l2">${a?fmt(a.at)+'｜→ '+esc(UN(a.hr)):'尚未登記電訪'}${n?`｜已填 ${n} 題`:''}</span></a>`};
-  return shell('phone',`<div class="hdr"><h1>電訪頁</h1><span class="sp"></span><label class="small mute" style="display:flex;gap:8px;align-items:center">一次選多個錄音檔對應<input type="file" id="f-bulk" accept="audio/*" multiple style="width:auto"></label></div>
-  <p class="small mute">錄音檔檔名含候選人姓名（例：陳怡君_電訪.m4a）就會自動對應並記下檔名。電話內容請在右側逐題填寫，填完按「整理成重點摘要」，再送店長。</p>
-  <div class="ph"><section class="phl"><h3 style="margin:0 0 8px">電訪名單 ${L.length}</h3>${L.map(row).join('')||'<p class="mute">目前沒有進入電訪階段的候選人。</p>'}</section>
-  <div class="phr">${c?`<section class="card"><div class="row"><h2>${esc(c.name)}</h2><span class="small mute">${c.jobType}｜${esc(c.ta||'')}${c.callAppt?'｜'+fmt(c.callAppt.at):''}</span><span class="sp"></span><a href="#cand-${c.id}">完整資料</a></div>${c.pre||c.resume?`<div style="background:var(--redbg);border-radius:8px;padding:8px 12px;margin-top:8px"><b>電訪前提醒</b><div style="white-space:pre-wrap;margin-top:4px">${esc(c.pre||'')}</div>${c.resume?`<div class="small"><a href="${esc(c.resume)}" target="_blank" rel="noopener noreferrer">開啟履歷</a></div>`:''}</div>`:''}</section>${callPanel(c)}${c.summary?sumPanel(c):''}`:'<section class="card mute">左側沒有人可電訪。</section>'}</div></div>
+  return shell('phone',`<div class="hdr"><h1>電訪頁</h1><span class="sp"></span></div>
+  <div class="ph"><section class="card" style="margin-bottom:12px"><label>電訪名單（${L.length}）<select id="f-phsel">${L.map(x=>{const a=x.callAppt;return `<option value="${x.id}" ${c&&x.id===c.id?'selected':''}>${esc(x.name)}｜${x.review?'已送店長':a?.done?'已撥打':a?(a.confirmed===false?'暫定':'待撥打'):'未預約'}｜${a?fmt(a.at)+' → '+esc(UN(a.hr)):'尚未登記電訪'}</option>`}).join('')||'<option value="">目前沒有進入電訪階段的候選人</option>'}</select></label></section>
+  <div class="phr">${c?`<section class="card"><div class="row"><h2>${esc(c.name)}</h2><span class="small mute">${c.jobType}｜${esc(c.ta||'')}${c.callAppt?'｜'+fmt(c.callAppt.at):''}</span><span class="sp"></span><a href="#cand-${c.id}">完整資料</a></div>${c.pre||c.resume?`<div style="background:var(--redbg);border-radius:8px;padding:8px 12px;margin-top:8px"><b>電訪前提醒</b><div style="white-space:pre-wrap;margin-top:4px">${esc(c.pre||'')}</div>${c.resume?`<div class="small"><a href="${esc(c.resume)}" target="_blank" rel="noopener noreferrer">開啟履歷</a></div>`:''}</div>`:''}</section>${callPanel(c)}${c.summary?sumPanel(c):''}`:'<section class="card mute">目前沒有人可電訪。</section>'}</div></div>
   <details class="more" id="setdet" ${view.setOpen?'open':''} style="margin-top:16px"><summary>腳本與題庫設定</summary>${settingsInner()}</details>`)}
 /* ---------- render & routing ---------- */
 /* ===== 面談邀約、主管欄位、總監 ===== */
@@ -913,6 +911,10 @@ async function offerPage(){const app=document.getElementById('app'),tok=decodeUR
 /* ===== 104 訊息助手、暫緩聯絡 ===== */
 let hlp={msg:'',name:'',res:null,busy:false,err:'',slots:[]};
 const INTENT={agree:['願意電訪','gr'],pick:['已選時段','gr'],other_time:['想改時間','a'],later:['之後才能聯絡','a'],decline:['婉拒','r'],question:['有問題','a'],unclear:['無法判斷','a']};
+function slotOpts(sel){const now=Date.now(),t0=dayStart(now),out=[];
+  for(let d=0;d<14;d++)for(let q=0;q<24;q++){const t=t0+d*D+9*H+q*H/2;if(t<now-5*60e3)continue;const L=dutyList(t);if(!L.length)continue;const bk=S.cands.filter(c=>c.callAppt&&!c.callAppt.done&&c.callAppt.at===t).length;if(bk>=L.length&&t!==sel)continue;out.push(t)}
+  if(sel&&!out.includes(sel)&&!isNaN(sel)&&dutyList(sel).length)out.unshift(sel);
+  return out.length?out.map(t=>`<option value="${toLocalInput(t)}" ${t===sel?'selected':''}>${fmtD(t).slice(5)}（週${WK[wdOf(t)]}）${fmt(t).slice(6)}｜${dutyList(t).map(UN).join('、')||'無人上班'}</option>`).join(''):'<option value="">（近兩週沒有電話班登記上班）</option>'}
 function freeSlots(){const out=[],now=Date.now(),t0=dayStart(now);
   for(let d=0;d<8&&out.length<4;d++){const day=t0+d*D,cand=[];
     for(let q=0;q<24;q++){const t=day+9*H+q*30*60e3;if(t<=now+H)continue;const L=dutyList(t);const booked=S.cands.filter(c=>c.callAppt&&!c.callAppt.done&&c.callAppt.at===t).length;if(L.length>booked)cand.push(t)}
@@ -942,14 +944,15 @@ function recontactBar(c){if(c.stage==='reject')return '';
 const BM_SRC=function(){var q=function(r,s){return r.querySelector(s)},t=function(e){return e?e.textContent.trim().replace(/\s+/g,' '):''},O=location.origin,APP='__APP__';
   function one(c){var a=q(c,'h2[data-qa-id="cardBasicData"] .userInfo-wrap a.name')||q(c,'.userInfo-wrap a.name')||q(c,'a[href*="SearchResumeMaster"]'),h=a?a.href:'',m=h.match(/[?&]idno=([0-9a-zA-Z_-]+)/i),id=m?m[1]:'',
     ar=t(q(c,'li[data-qa-id="cardPreferArea"]')).replace(/^希望工作地\s*[：:]\s*/,''),ex=q(c,'[data-qa-id="cardRecentExp"], [data-qa-id="cardJobExp"], [data-qa-id*="Exp"]')||q(c,'.experience-item, .work-exp');
-    return {name:t(a),id104:id,resumeUrl:id?O+'/search/SearchResumeMaster?idno='+id:h.split('?')[0],recentExperience:t(ex).slice(0,80),preferredArea:ar}}
+    var ph=((c.innerText||'').match(/09\d{2}[-\s]?\d{3}[-\s]?\d{3}/)||[''])[0].replace(/\D/g,'');
+    return {name:t(a),phone:ph,id104:id,resumeUrl:id?O+'/search/SearchResumeMaster?idno='+id:h.split('?')[0],recentExperience:t(ex).slice(0,80),preferredArea:ar}}
   var rows=[].slice.call(document.querySelectorAll('tr')),M='',L2=[],now=new Date(),dk=now.getFullYear()+'/'+('0'+(now.getMonth()+1)).slice(-2)+'/'+('0'+now.getDate()).slice(-2);
   rows.forEach(function(r){var tx=r.innerText||'',tm=tx.match(/(\d{4})\/(\d{2})\/(\d{2})\s+(\d{2}):(\d{2})/);
     if(0){}
     else{var cs=[].slice.call(r.querySelectorAll('td')).map(function(c){return c.innerText.trim().replace(/\s+/g,' ')}),pi=-1;cs.forEach(function(c,k){if(/^(有意願|無意願|面試同意|面試未回覆|未回覆|不確定)/.test(c)&&pi<0)pi=k});
-      if(pi>=1){M='resp';L2.push({name:cs[pi-1],progress:cs[pi],snippet:(cs[pi+1]||'').slice(0,60)})}}});
+      if(pi>=1){M='resp';if(/^(有意願|面試同意)/.test(cs[pi]))L2.push({name:cs[pi-1],progress:cs[pi],snippet:(cs[pi+1]||'').slice(0,60),phone:((tx.match(/09\d{2}[-\s]?\d{3}[-\s]?\d{3}/)||[''])[0]).replace(/\D/g,'')})}}});
   if(!M){var bt=document.body.innerText||'',am,re2=/([^\s，。:：]{2,8})\s*在\s*(\d{1,2}:\d{2})\s*已(接受|拒絕|婉拒)/g;while((am=re2.exec(bt)))L2.push({name:am[1],state:am[3]==='接受'?'接受':'拒絕',at:am[2]});if(L2.length)M='accept'}
-  if(M){if(!L2.length){alert('找不到可帶入的訊息。');return}
+  if(M){if(!L2.length){alert(M==='resp'?'這一頁沒有「有意願」或「面試同意」的人。':'找不到可帶入的訊息。');return}
     var j2=JSON.stringify({v:1,m:M,list:L2.slice(0,100)}),b2=btoa(unescape(encodeURIComponent(j2))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
     if(!window.open(APP+'#imp='+b2,'_blank'))alert('瀏覽器擋住了彈出視窗，請允許後再按一次。');return}
     var L=[].slice.call(document.querySelectorAll('[data-qa-id="resumeCard"], .resume-info.user-info')).map(one).filter(function(x){return x.name||x.id104});
@@ -987,8 +990,7 @@ const impData=()=>{try{const s=sessionStorage.getItem('tlw-imp');if(!s)return nu
 const impFind=x=>S.cands.find(c=>(x.id104&&c.id104===x.id104)||c.name===x.name);
 function importPage(){const d=impData();
   const setup=`<section class="card"><h2>一次設定：把「帶入特力屋ATS」加進書籤列</h2><ol style="margin:6px 0 0;padding-left:20px;line-height:1.9"><li>按 Ctrl+Shift+B（Mac 是 ⌘+Shift+B）顯示書籤列。</li><li>把下面橘色按鈕用滑鼠<b>拖到書籤列</b>。</li><li>到 104 的搜尋結果頁或履歷頁，<b>點一下書籤</b>，就會在這個系統開啟確認頁。</li></ol>
-   <p style="margin:12px 0 4px"><a class="btn p" id="bm" href="${esc(bmHref())}" style="display:inline-block;padding:10px 18px;background:#EC6C00;color:#fff;border-radius:8px;text-decoration:none;font-weight:700" onclick="alert('請用拖曳的，把這個按鈕拖到書籤列。');return false">＋ 帶入特力屋ATS</a></p>
-   <p class="small mute" style="margin:6px 0 0">只會抓姓名、104 識別碼、履歷連結、最近經歷、希望工作地，不會抓年齡與性別。不需要把 104 帳密交給任何人。</p></section>`;
+   <p style="margin:12px 0 4px"><a class="btn p" id="bm" href="${esc(bmHref())}" style="display:inline-block;padding:10px 18px;background:#EC6C00;color:#fff;border-radius:8px;text-decoration:none;font-weight:700" onclick="alert('請用拖曳的，把這個按鈕拖到書籤列。');return false">＋ 帶入特力屋ATS</a></p></section>`;
   const setup2=`<section class="card"><h2>詢問意願：一鍵填入聯絡內容</h2><ol style="margin:6px 0 0;padding-left:20px;line-height:1.9"><li>把下面按鈕拖到書籤列（同上，只做一次）。</li><li>在 104 對人選按「邀約」→「詢問意願」，視窗開啟後<b>點一下書籤</b>，聯絡內容會自動填好（姓名取自收件者）。</li><li>確認內容後，由你自己按 104 的「確認」送出。</li></ol>
    <p style="margin:12px 0 4px"><a class="btn p" href="${esc(bm2Href())}" style="display:inline-block;padding:10px 18px;background:#EC6C00;color:#fff;border-radius:8px;text-decoration:none;font-weight:700" onclick="alert('請用拖曳的，把這個按鈕拖到書籤列。');return false">＋ 填入邀約訊息</a></p>
    <label class="small mute">邀約訊息範本（{姓名} 會換成收件者；改完按儲存後，需重新拖一次書籤）<textarea id="f-invtpl" rows="9">${esc(invTpl())}</textarea></label><div class="acts"><button data-a="invtplsave">儲存範本</button><button data-a="invtplreset">還原預設</button></div></section>`;
@@ -1002,12 +1004,13 @@ function importPage(){const d=impData();
 function impMake(x,d,decl){let e=impFind(x);const by=me.name;
   if(d.m==='accept'){if(!e)return null;const ca=e.callAppt;if(x.state==='接受'){if(ca&&ca.confirmed===false){ca.confirmed=true;if(e.status==='電訪暫定')e.status='已約電訪';log(e,'104：對方已接受邀約，電訪時間確認 '+fmt(ca.at))}else if(!ca){e.intent='yes';if(e.status!=='已約電訪')e.status='有意願，待約電訪';log(e,'104：對方已接受邀約，待登記電訪')}}else{log(e,'104：對方拒絕邀約');if(ca&&ca.confirmed===false)e.status='對方拒絕，請聯絡改時間'}return e}
   if(d.m==='resp'){const yes=/^(有意願|面試同意)/.test(x.progress||'');
-    if(!e){if(!yes&&!decl)return null;e=mk({id:uid('c'),name:x.name,source:'104 應徵',owner:me.id,contactAt:Date.now()});e.timeline.unshift({t:Date.now(),by,text:'104 聯絡訊息帶入：'+(x.progress||'')});S.cands.unshift(e)}
+    if(!e){if(!yes&&!decl)return null;e=mk({id:uid('c'),name:x.name,phone:x.phone||'',source:'104 應徵',owner:me.id,contactAt:Date.now()});e.timeline.unshift({t:Date.now(),by,text:'104 聯絡訊息帶入：'+(x.progress||'')});S.cands.unshift(e)}
     if(decl){if(e.stage!=='reject'){e.prevStage=e.stage;e.stage='reject';e.firstReply=e.firstReply||Date.now();e.status='已結案';e.reject={reason:'訊息婉拒',note:x.snippet||'',cat:'',hrCat:''};log(e,'104 聯絡訊息：對方無意願，標記訊息婉拒')}return e}
     if(/^面試同意/.test(x.progress||'')&&e.callAppt&&e.callAppt.confirmed===false){e.callAppt.confirmed=true;if(e.status==='電訪暫定')e.status='已約電訪';log(e,'104 聯絡訊息：面試同意，電訪時間確認 '+fmt(e.callAppt.at))}
     if(yes&&e.stage==='invite'&&!e.callAppt){e.intent='yes';e.firstReply=e.firstReply||Date.now();e.status='有意願，待約電訪';log(e,'104 聯絡訊息：對方「'+x.progress+'」，可登記電訪')}return e}
+  if(e&&x.phone&&(!e.phone||e.phone==='未填'))e.phone=x.phone;
   if(e){if(x.resumeUrl&&!e.resume)e.resume=x.resumeUrl;if(x.id104&&!e.id104)e.id104=x.id104;if(decl&&e.stage!=='reject'){e.prevStage=e.stage;e.stage='reject';e.firstReply=e.firstReply||Date.now();e.status='已結案';e.reject={reason:'訊息婉拒',note:'',cat:'',hrCat:''};log(e,'104 一鍵帶入：標記訊息婉拒')}return e}
-  const reply=d.m==='reply';e=mk({id:uid('c'),name:x.name,id104:x.id104||'',resume:x.resumeUrl||'',bg:x.recentExperience||'',note:x.preferredArea?'希望工作地：'+x.preferredArea:'',source:reply?'104 應徵':'104 主動邀約',owner:me.id});
+  const reply=d.m==='reply';e=mk({id:uid('c'),name:x.name,phone:x.phone||'',id104:x.id104||'',resume:x.resumeUrl||'',bg:x.recentExperience||'',note:x.preferredArea?'希望工作地：'+x.preferredArea:'',source:reply?'104 應徵':'104 主動邀約',owner:me.id});
   if(reply)e.firstReply=Date.now();
   if(decl){e.prevStage='invite';e.stage='reject';e.firstReply=e.firstReply||Date.now();e.status='已結案';e.reject={reason:'訊息婉拒',note:'',cat:'',hrCat:''};e.timeline.unshift({t:Date.now(),by,text:'104 一鍵帶入：訊息婉拒'})}
   else e.timeline.unshift({t:Date.now(),by,text:'104 一鍵帶入建檔'});
@@ -1125,7 +1128,7 @@ document.addEventListener('click',e=>{
    bkdl(){downloadBackup()},
    newcand(){modal('新增候選人',`<label>姓名<input name="name" id="f-cn" required></label>
     <div class="grid2" style="gap:8px"><label>電話<input name="phone" inputmode="tel"></label><label>職缺類型<select name="jt"><option>全職</option><option>兼職</option></select></label>
-    <label>來源<select name="src"><option>104 主動邀約</option><option>104 應徵</option><option>手動建檔</option></select></label><label>首次接觸方式<select name="via">${opts(VIAS)}</select></label>
+    <label>來源<select name="src"><option>104 主動邀約</option><option>104 應徵</option><option>手動建檔</option></select></label>
     <label>TA 族群<select name="ta">${opts(TAS,'','（未分類）')}</select></label><label>104 人選識別碼（選填）<input name="id104"></label></div>
     <label>背景細項<input name="bg" placeholder="例：專櫃、房仲、系統櫃銷售"></label><label>聯繫日期<input type="date" name="cd" value="${toLocalDate(Date.now())}"></label>
     <label>登記為<select name="kind" id="f-kind"><option value="invite">邀約中（已傳訊息，等對方回覆）</option><option value="decl">訊息婉拒（首次回覆即婉拒）</option><option value="later">暫緩聯絡（對方之後才能聯絡，例如過年後）</option></select></label>
@@ -1205,7 +1208,7 @@ document.addEventListener('change',e=>{const t=e.target;const c=cur();
   if(t.id==='f-recf'&&c&&t.files){const f=t.files[0];if(f){c.call.rec=f.name;log(c,'記下錄音檔 '+f.name);save();render()}return}
   if(t.dataset.doc!==undefined&&c){const d=DOCS[+t.dataset.doc];c.onboard.docs[d]=t.checked;log(c,(t.checked?'勾選文件：':'取消文件：')+d);save();render();return}
   if(t.id==='f-cid'){document.getElementById('newc').style.display=t.value==='new'?'grid':'none';return}
-  if(t.id==='f-bulk'){if(t.files.length)bulkVoice(t.files);return}
+  if(t.id==='f-phsel'){if(t.value)location.hash='#phone-'+t.value;return}
   if(t.id==='f-bt'){const el=document.getElementById('bkduty2'),sh=document.getElementById('f-bthr');if(el&&t.value){const ts=+new Date(t.value);el.innerHTML=dutyTxt(ts);if(sh)sh.innerHTML=dutyOpts(ts,sh.value)}return}
   if(t.id==='f-bk'){const el=document.getElementById('bkduty'),sh=document.getElementById('f-bkhr');if(el&&t.value){const ts=+new Date(t.value);el.innerHTML=dutyTxt(ts);if(sh)sh.innerHTML=dutyOpts(ts,sh.value)}return}
   if(t.dataset.scr){const arr=S.scripts[t.dataset.scr];if(t.checked)arr.push(t.dataset.q);else S.scripts[t.dataset.scr]=arr.filter(x=>x!==t.dataset.q);save();render()}
