@@ -720,7 +720,7 @@ function sent(){const st=outStats();const mineL=(S.outreach||[]).slice().sort((a
   </div></div>`)}
 
 /* ---------- candidate detail ---------- */
-const script=c=>(S.scripts[c.jobType]||[]).map(id=>S.bank.find(b=>b.id===id)).filter(Boolean);
+const script=c=>{const L=(S.scripts[c.jobType]||[]).map(id=>S.bank.find(b=>b.id===id)).filter(Boolean);return [...L.filter(q=>q.key==='工作條件備註'),...L.filter(q=>q.key!=='工作條件備註')]};
 function contactPanel(c){
   return `<section class="card"><h2>撥打記錄與回撥</h2>
    <div class="row" style="margin-top:10px"><button data-a="callres" data-v="接通">記錄：已接通</button><button data-a="callres" data-v="未接">記錄：未接</button></div>
@@ -736,8 +736,8 @@ function callPanel(c){const qs=script(c);const A=c.call.answers;const filled=qs.
 const aiBox=()=>{const on=aiInfo.ok&&aiInfo.configured;
   const why=!aiInfo.ok?'找不到 AI 服務（/api/ai）。請確認 Vercel 已部署最新版並 Redeploy；本機使用則要先啟動 server。':!aiInfo.configured?'AI 服務已連上，但後端還沒有金鑰。請到 Vercel → Settings → Environment Variables 新增 ANTHROPIC_API_KEY，存檔後 Redeploy。':'';
   return `<div class="aibox"><p class="small" style="margin:0 0 6px"><b>AI 依逐字稿填答</b>${aiInfo.ok?`　<span class="pill ${aiInfo.configured?'gr':'a'}">${aiInfo.configured?esc(aiInfo.provider+'｜'+aiInfo.model):'後端未設定金鑰'}</span>`:'　<span class="pill a">AI 服務未連線</span>'}</p>
-  ${on?'<p class="small mute" style="margin:0 0 6px">上傳逐字稿檔（.txt／.srt／.vtt）或直接貼上，選好檔案後按「AI 填入各題」，AI 會填進下面各題；信心低於 75% 的題目會標黃，請核對。逐字稿不會存進資料庫。</p>':`<div class="banner" style="margin:0 0 8px"><b>目前不能使用「AI 填入各題」：</b>${why}</div>`}
-  <textarea id="f-tr" rows="4" placeholder="貼上逐字稿" ${on?'':'disabled'}></textarea><div class="row" style="margin-top:6px"><input type="file" id="f-trf" accept=".txt,.srt,.vtt,text/plain" style="flex:1 1 180px" ${on?'':'disabled'}><button class="p" data-a="aifill" ${on?'':'disabled title="'+esc(why)+'"'}>AI 填入各題</button><button class="s" data-a="aicheck">重新檢查連線</button></div></div>`};
+  ${on?'':`<div class="banner" style="margin:0 0 8px"><b>目前不能使用「AI 填入各題」：</b>${why}</div>`}
+  <textarea id="f-tr" rows="4" placeholder="貼上逐字稿" ${on?'':'disabled'}></textarea><div class="row" style="margin-top:6px"><input type="file" id="f-trf" accept=".txt,.srt,.vtt,text/plain" style="flex:1 1 180px" ${on?'':'disabled'}><button class="p" data-a="aifill" ${on?'':'disabled title="'+esc(why)+'"'}>AI 填入各題</button><span class="small mute">.txt／.srt／.vtt</span></div></div>`};
 const fld=(k,l,v,ph)=>`<label class="small mute">${l}<input data-f="${k}" value="${esc(v||'')}" placeholder="${esc(ph||'')}"></label>`;
 const fldD=(k,l,v)=>`<label class="small mute">${l}<input type="date" data-fd="${k}" value="${v?toLocalDate(v):''}"></label>`;
 const fldS=(k,l,v,L,blank)=>`<label class="small mute">${l}<select data-f="${k}">${opts(L,v,blank)}</select></label>`;
@@ -841,7 +841,7 @@ function phonePage(sel){
   const row=x=>{const a=x.callAppt,n=Object.values(x.call.answers||{}).filter(v=>v.text).length;return `<a class="ir ${c&&x.id===c.id?'on':''}" href="#phone-${x.id}"><span class="row" style="gap:6px"><b>${esc(x.name)}</b><span class="sp"></span>${x.review?'<span class="pill gr">已送主管</span>':a?.done?'<span class="pill gr">已撥打</span>':a?(a.confirmed===false?'<span class="pill">暫定</span>':'<span class="pill a">待撥打</span>'):'<span class="pill">未預約</span>'}</span><span class="l2">${a?fmt(a.at)+'｜→ '+esc(UN(a.hr)):'尚未登記電訪'}${n?`｜已填 ${n} 題`:''}</span></a>`};
   return shell('phone',`<div class="hdr"><h1>電訪頁</h1><span class="sp"></span></div>
   <div class="ph"><section class="card" style="margin-bottom:12px"><label>電訪名單（${L.length}）<select id="f-phsel">${L.map(x=>{const a=x.callAppt;return `<option value="${x.id}" ${c&&x.id===c.id?'selected':''}>${esc(x.name)}｜${a?.done?'已撥打':a?(a.confirmed===false?'暫定':'待撥打'):'未預約'}｜${a?fmt(a.at)+' → '+esc(UN(a.hr)):'尚未登記電訪'}</option>`}).join('')||'<option value="">目前沒有進入電訪階段的候選人</option>'}</select></label></section>
-  <div class="phr">${c?`<section class="card"><div class="row"><h2>${esc(c.name)}</h2><span class="small mute">${c.jobType}｜${esc(c.ta||'')}${c.callAppt?'｜'+fmt(c.callAppt.at):''}</span><span class="sp"></span><a href="#cand-${c.id}">完整資料</a></div>${c.pre||c.resume?`<div style="background:var(--redbg);border-radius:8px;padding:8px 12px;margin-top:8px"><b>電訪前提醒</b><div style="white-space:pre-wrap;margin-top:4px">${esc(c.pre||'')}</div>${c.resume?`<div class="small"><a href="${esc(c.resume)}" target="_blank" rel="noopener noreferrer">開啟履歷</a></div>`:''}</div>`:''}</section>${callPanel(c)}${c.summary?sumPanel(c):''}`:'<section class="card mute">目前沒有人可電訪。</section>'}</div></div>
+  <div class="phr">${c?`<section class="card"><div class="row"><h2>${esc(c.name)}</h2><span class="small mute">${c.jobType}｜${esc(c.ta||'')}${c.callAppt?'｜'+fmt(c.callAppt.at):''}</span></div>${c.pre||c.resume?`<div style="background:var(--redbg);border-radius:8px;padding:8px 12px;margin-top:8px"><b>電訪前提醒</b><div style="white-space:pre-wrap;margin-top:4px">${esc(c.pre||'')}</div>${c.resume?`<div class="small"><a href="${esc(c.resume)}" target="_blank" rel="noopener noreferrer">開啟履歷</a></div>`:''}</div>`:''}</section>${callPanel(c)}${c.summary?sumPanel(c):''}`:'<section class="card mute">目前沒有人可電訪。</section>'}</div></div>
   <details class="more" id="setdet" ${view.setOpen?'open':''} style="margin-top:16px"><summary>腳本與題庫設定</summary>${settingsInner()}</details>`)}
 /* ---------- render & routing ---------- */
 /* ===== 面談邀約、主管欄位、總監 ===== */
