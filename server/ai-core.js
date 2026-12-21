@@ -8,18 +8,21 @@ const CFG=PROVIDER==='anthropic'
   :{base:E.ANTHROPIC_BASE_URL||'https://140.136.149.56',key:E.LLM_API_KEY,model:E.LLM_MODEL||'qwen3.8-27b',insecure:E.LLM_INSECURE_TLS==='1'};
 const SB_URL=(E.SUPABASE_URL||(ON_VERCEL?'https://cvgsdmljfytzywkogxxi.supabase.co':'')).replace(/\/+$/,''),SB_KEY=E.SUPABASE_ANON_KEY||(ON_VERCEL?'sb_publishable_GSB6d1t23ZY_ijBbN09Qbw_-ASj5uKc':'');
 
-function req(url,{method='GET',headers={},body,insecure=false,timeout=120000}={}){return new Promise((res,rej)=>{
+function req(url,{method='GET',headers={},body,insecure=false,timeout=ON_VERCEL?25000:120000}={}){return new Promise((res,rej)=>{
   const u=new URL(url),lib=u.protocol==='https:'?https:http;
   const r=lib.request(u,{method,headers,rejectUnauthorized:!insecure,timeout},x=>{let s='';x.setEncoding('utf8');x.on('data',d=>s+=d);x.on('end',()=>res({status:x.statusCode,text:s}))});
   r.on('timeout',()=>r.destroy(new Error('逾時')));r.on('error',rej);if(body)r.write(body);r.end()})}
 
 async function llm(system,user,maxTokens=2048){
+  let last;for(let i=0;i<3;i++){try{return await llm1(system,user,maxTokens)}catch(e){last=e;const retry=e.retry||/逾時|ECONNRESET|socket hang up|ETIMEDOUT|EAI_AGAIN/.test(e.message);if(!retry||i===2)throw e;await new Promise(r=>setTimeout(r,800*(i+1)))}}throw last}
+async function llm1(system,user,maxTokens=2048){
   if(!CFG.key)throw Object.assign(new Error(PROVIDER==='anthropic'?'後端沒有設定 ANTHROPIC_API_KEY':'後端沒有設定 LLM_API_KEY'),{code:503});
   const body=JSON.stringify({model:CFG.model,max_tokens:maxTokens,system,messages:[{role:'user',content:user}]});
   const r=await req(CFG.base.replace(/\/+$/,'')+'/v1/messages',{method:'POST',insecure:CFG.insecure,body,headers:{'content-type':'application/json','anthropic-version':'2023-06-01','x-api-key':CFG.key,'authorization':'Bearer '+CFG.key,'content-length':Buffer.byteLength(body)}});
   if(r.status===404&&PROVIDER==='lab')throw Object.assign(new Error('lab 回 404：金鑰錯誤或已失效（此伺服器不會區分），請向管理員確認'),{code:502});
-  if(r.status>=300){let m=r.text.slice(0,200);try{m=JSON.parse(r.text).error?.message||m}catch(e){}throw Object.assign(new Error(`模型服務回 ${r.status}：${m}`),{code:502})}
+  if(r.status>=300){let m=r.text.slice(0,200);try{m=JSON.parse(r.text).error?.message||m}catch(e){}throw Object.assign(new Error(`模型服務回 ${r.status}：${m}`),{code:502,retry:r.status===429||r.status>=500})}
   const j=JSON.parse(r.text);return (j.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('')}
+async function llmJson(sys,user,max){let last;for(let i=0;i<2;i++){try{return parseJson(await llm(sys,user,max))}catch(e){last=e;if(!(e instanceof SyntaxError)&&e.message!=='模型沒有回傳 JSON')throw e}}throw Object.assign(new Error('AI 回傳格式不正確，請再按一次'),{code:502})}
 function parseJson(t){t=String(t).replace(/<think>[\s\S]*?<\/think>/g,'').trim();const m=t.match(/```(?:json)?\s*([\s\S]*?)```/);if(m)t=m[1].trim();
   const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a<0||b<a)throw Object.assign(new Error('模型沒有回傳 JSON'),{code:502});return JSON.parse(t.slice(a,b+1))}
 
@@ -27,13 +30,13 @@ const RULES='規則：只能依提供的內容，沒提到就留空，不可臆�
 async function aiFill({transcript,questions}){
   const sys='你是特力屋「管家」招募的電訪記錄助理。根據電訪逐字稿，把對方的回答整理到各題欄位。text 是精簡摘錄（保留數字、地名、時間、公司名）；若題目有 opts，pick 必須剛好是 opts 其中之一，聽不出來就給空字串；conf 是 0 到 1 的信心。'+RULES+'\n輸出格式：{"answers":{"<題目id>":{"text":"","pick":"","conf":0.9}}}';
   const qs=questions.map(q=>({id:q.id,題目:String(q.q).slice(0,600),...(q.opts?{opts:q.opts}:{})}));
-  const out=parseJson(await llm(sys,JSON.stringify({逐字稿:String(transcript).slice(0,60000),questions:qs}),4096));
+  const out=(await llmJson(sys,JSON.stringify({逐字稿:String(transcript).slice(0,60000),questions:qs}),4096));
   const ans={};for(const q of questions){const a=out.answers?.[q.id];if(!a)continue;let pick=String(a.pick||'');if(q.opts&&!q.opts.includes(pick))pick='';if(!q.opts)pick='';
     const conf=Math.max(0,Math.min(1,+a.conf||0));const text=String(a.text||'').slice(0,2000);if(text||pick)ans[q.id]={text,pick,conf}}
   return {answers:ans}}
 async function aiSummary({answers}){
   const sys='你是特力屋「管家」招募的初篩助理，把電訪記錄整理成給店長看的重點。初判標準：推薦＝對職務有興趣；有客戶接觸、需求了解、商品／服務介紹或銷售經驗；可接受外勤、業績目標及輪班；交通、地點、薪資與到職時間大致可配合。待確認＝背景有潛力但部分條件待確認；沒有直接銷售經驗但有良好客戶服務能力；地點、交通、薪資或到職時間尚未確認。不推薦＝明確不接受業績目標、外勤到府或輪班；交通無法配合；薪資期待差距過大；聽完介紹後沒有意願。'+RULES+'\n輸出格式：{"points":["重點，最多 6 點，每點 30 字內"],"rec":"推薦|待確認|不推薦","fit":0到100的整數匹配度,"comment":"初判原因，一兩句","todo":"需要問主管或回覆候選人的事，沒有就空字串"}';
-  const out=parseJson(await llm(sys,JSON.stringify({電訪記錄:answers.map(a=>({題目:a.key,回答:[a.pick,a.text].filter(Boolean).join('｜')}))}),1536));
+  const out=(await llmJson(sys,JSON.stringify({電訪記錄:answers.map(a=>({題目:a.key,回答:[a.pick,a.text].filter(Boolean).join('｜')}))}),1536));
   const rec=['推薦','待確認','不推薦'].includes(out.rec)?out.rec:'待確認';
   return {points:(Array.isArray(out.points)?out.points:[]).map(String).slice(0,8),rec,fit:Math.max(0,Math.min(100,Math.round(+out.fit)||({推薦:80,待確認:65,不推薦:40}[rec]))),comment:String(out.comment||''),todo:String(out.todo||'')}}
 
@@ -43,7 +46,7 @@ async function aiReply({message,slots,name}){
    +'回覆規則：語氣親切簡短；agree 時列出提供的時段請對方選一個；pick 時確認該時段並說會準時來電；later 時表示會在對方說的時間再聯絡；decline 時簡短感謝；question 或 unclear 或 other_time 時 needHuman 設 true、reply 留空。只能使用提供的時段，不可自己編時間或承諾薪資、福利。pickedSlot 必須是提供時段的 label 其中之一，否則留空。later 時 recontactDate 填 YYYY-MM-DD（無法確定就留空並 needHuman 設 true）。'+RULES
    +'輸出格式：{"intent":"","reply":"","pickedSlot":"","recontactDate":"","needHuman":false,"reason":"一句話說明判斷依據"}';
   const labels=(slots||[]).map(s=>String(s.label));
-  const out=parseJson(await llm(sys,JSON.stringify({今天:new Date().toISOString().slice(0,10),應徵者:String(name||'').slice(0,40),應徵者訊息:String(message).slice(0,4000),可約時段:labels}),1024));
+  const out=(await llmJson(sys,JSON.stringify({今天:new Date().toISOString().slice(0,10),應徵者:String(name||'').slice(0,40),應徵者訊息:String(message).slice(0,4000),可約時段:labels}),1024));
   const intent=['agree','pick','other_time','later','decline','question','unclear'].includes(out.intent)?out.intent:'unclear';
   let picked=String(out.pickedSlot||'');if(!labels.includes(picked))picked='';
   let rd=String(out.recontactDate||'');if(!/^\d{4}-\d{2}-\d{2}$/.test(rd))rd='';
