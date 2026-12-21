@@ -122,6 +122,14 @@ revoke all on public.profiles from anon;
 grant select on public.profiles to authenticated;
 -- 角色只能由管理者在後台修改（Table Editor 或下方 SQL），網頁端不能自己改。
 
+-- 登入畫面的「選人」名單（未登入也能讀名字與登入用 Email；密碼＝團隊通關碼，由管理者統一設定）
+create or replace function public.login_roster() returns table(name text, role text, email text)
+language sql stable security definer set search_path = public, auth as $$
+  select p.name, p.role, u.email::text from public.profiles p join auth.users u on u.id = p.id where p.active order by p.role, p.name
+$$;
+revoke all on function public.login_roster() from public;
+grant execute on function public.login_roster() to anon, authenticated;
+
 -- 4. 即時同步：其他人改資料時畫面自動更新
 do $$
 declare t text;

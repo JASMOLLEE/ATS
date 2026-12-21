@@ -292,7 +292,7 @@ const H=3600e3, D=24*H;
 const STAGES=[['invite','邀約'],['phone','電訪'],['interview','面試'],['offer','錄取'],['onboard','報到'],['reject','淘汰']];
 const SL=Object.fromEntries(STAGES);
 const FLOW=STAGES.slice(0,5).map(s=>s[0]);
-let USERS=[];
+let USERS=[],loginList=[];
 const UN=id=>USERS.find(u=>u.id===id)?.name||(id?'（已停用）':'待認領');
 const STORE='特力屋管家招募', JOB='特力屋管家';
 const SHIFTS=[['早班',9,13],['午班',13,17],['晚班',17,21]];
@@ -409,7 +409,7 @@ async function boot(){
   if(/^#offer=/.test(location.hash)){offerPage();return}
   if(!cfg.url||!cfg.key||!window.supabase){render();return}
   sb=window.supabase.createClient(cfg.url,cfg.key,{auth:{persistSession:true,autoRefreshToken:true}});
-  const {data}=await sb.auth.getSession();if(data.session)await enter(data.session.user);else render();
+  const {data}=await sb.auth.getSession();if(data.session)await enter(data.session.user);else{try{const r=await sb.rpc('login_roster');if(!r.error&&Array.isArray(r.data))loginList=r.data}catch(e){}render()}
   sb.auth.onAuthStateChange((ev,s)=>{if(ev==='SIGNED_OUT'){me=null;loaded=false;render()}});}
 async function enter(user){
   try{document.getElementById('app').innerHTML='<p style="padding:24px">載入資料中…</p>';await loadAll()}
@@ -559,7 +559,8 @@ function login(){const need=!cfg.url||!cfg.key;
  ${need?`<p class="mute small" style="margin:0">第一次使用：填入 Supabase 專案網址與 anon（publishable）key，只會存在這台瀏覽器。也可以直接寫進檔案開頭的 SUPABASE_URL／SUPABASE_ANON_KEY。</p>
  <label>專案網址<input id="f-url" placeholder="https://xxxx.supabase.co" value="${esc(cfg.url)}"></label><label>anon key<input id="f-key" value="${esc(cfg.key)}"></label>
  <p id="lerr" role="alert" style="color:var(--ald);margin:0;font-weight:700"></p><button class="p" data-a="savecfg" style="min-height:44px">儲存並繼續</button>`
- :`<label>Email<input id="f-acct" type="email" autocomplete="username"></label><label>密碼<input id="f-pw" type="password" autocomplete="current-password"></label>
+ :`${loginList.length?`<label>我是<select id="f-who" data-a-ch="who">${loginList.map(r=>`<option value="${esc(r.email)}">${esc(r.name)}（${ROLE_N[r.role]||r.role}）</option>`).join('')}<option value="">其他帳號（用 Email）</option></select></label>`:''}
+ <label id="f-acctw" style="${loginList.length?'display:none':''}">Email<input id="f-acct" type="email" autocomplete="username"></label><label>${loginList.length?'團隊通關碼':'密碼'}<input id="f-pw" type="password" autocomplete="current-password"></label>
  <p id="lerr" role="alert" style="color:var(--ald);margin:0;font-weight:700">${esc(authMsg||(window.supabase?'':'無法載入連線元件'))}</p>
  <button class="p" data-a="dologin" style="min-height:44px">登入</button>
  <p class="mute small" style="margin:0">帳號由管理者在 Supabase 建立並設定 HR／店長角色。${cfg.url&&!SUPABASE_URL?'<a href="#" data-a="resetcfg">改連線設定</a>':''}</p>`}
@@ -972,9 +973,9 @@ document.addEventListener('click',e=>{
      try{const r=await aiCall('/api/ai/summary',{answers});const keep=c.summary;c.summary={points:r.points,fit:r.fit,rec:r.rec,comment:r.comment,todo:r.todo,at:Date.now()};
        if(c.callAppt&&!c.callAppt.done){c.callAppt.done=true;c.callAppt.doneAt=Date.now()}c.status='電訪完成';log(c,`AI 整理重點摘要（匹配度 ${r.fit}，${r.rec}）`,'AI');save();render();toast('已整理，請確認初判與匹配度後送店長')}
      catch(e){b.disabled=false;toast('AI 失敗：'+e.message)}},
-   async dologin(){const email=val('f-acct').trim(),pw=val('f-pw'),er=document.getElementById('lerr');if(!sb){er.textContent='連線元件沒有載入，請重新整理';return}if(!email||!pw){er.textContent='請輸入 Email 與密碼';return}
+   async dologin(){const who=document.getElementById('f-who'),email=(who&&who.value)||val('f-acct').trim(),pw=val('f-pw'),er=document.getElementById('lerr');if(!sb){er.textContent='連線元件沒有載入，請重新整理';return}if(!email||!pw){er.textContent=who?'請輸入通關碼':'請輸入 Email 與密碼';return}
      b.disabled=true;er.textContent='';const {data,error}=await sb.auth.signInWithPassword({email,password:pw});b.disabled=false;
-     if(error){er.textContent=/invalid/i.test(error.message)?'Email 或密碼錯誤':'登入失敗：'+error.message;return}await enter(data.user)},
+     if(error){er.textContent=/invalid/i.test(error.message)?(who&&who.value?'通關碼錯誤':'Email 或密碼錯誤'):'登入失敗：'+error.message;return}await enter(data.user)},
    savecfg(){const u=val('f-url').trim().replace(/\/+$/,''),k=val('f-key').trim();const er=document.getElementById('lerr');
      if(!/^https:\/\/[a-z0-9-]+\.supabase\.(co|in)$/i.test(u)){er.textContent='專案網址格式不對，應像 https://xxxx.supabase.co';return}
      if(k.split('.').length!==3&&!/^sb_publishable_/.test(k)){er.textContent='這不像 anon／publishable key';return}
@@ -1052,6 +1053,7 @@ document.addEventListener('click',e=>{
 document.addEventListener('toggle',e=>{if(e.target.id==='setdet')view.setOpen=e.target.open},true);
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='f-pw')document.querySelector('[data-a=dologin]')?.click()});
 document.addEventListener('change',e=>{const t=e.target;const c=cur();
+  if(t.id==='f-who'){document.getElementById('f-acctw').style.display=t.value?'none':'';return}
   if(t.id==='f-trf'){const f=t.files[0];if(f)f.text().then(x=>{document.getElementById('f-tr').value=x});return}
   if(t.id==='f-rs'){restoreFile(t.files[0]);return}
   if(t.id==='f-kind'){document.getElementById('declw').style.display=t.value==='decl'?'grid':'none';return}
