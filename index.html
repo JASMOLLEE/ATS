@@ -233,7 +233,7 @@ main{max-width:none}
 .rk{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}.rk li{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--bg);border-radius:12px;padding:8px 12px}.rk .bx{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:2px 12px;min-width:44px;text-align:center;font-size:18px}.rk b{font-size:16px}
 .bubs{position:relative;display:flex;align-items:center;justify-content:center;gap:0;min-height:190px;flex-wrap:wrap}.bb{border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#222;margin:-8px}.bb b{font-size:22px}.bb small{font-size:11px;line-height:1.2;padding:0 6px}.bb.b0{background:#EC6C00;color:#fff;z-index:1}.bb.b1{background:#F5B642}.bb.b2{background:#8FD3C0}
 @media(max-width:1100px){.dx .dc,.dx .dc:nth-child(n){grid-column:span 12}}
-.mq{display:flex;flex-direction:column;gap:10px;margin-top:8px}.mrow{display:grid;grid-template-columns:auto minmax(0,1fr) 110px auto;gap:14px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 16px}.mrow .fz b{font-size:26px;line-height:1}.mrow .fz .fit{margin-top:4px}.mrow .acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin:0}.mrow .pts{margin:4px 0 0;font-size:14px;color:var(--mute)}@media(max-width:800px){.mrow{grid-template-columns:auto minmax(0,1fr) auto}.mrow .acts{grid-column:1/-1;justify-content:flex-start}}.mr{display:grid;grid-template-columns:minmax(260px,340px) minmax(0,1fr);gap:16px;align-items:start;margin-top:6px}.ml{display:flex;flex-direction:column;gap:8px;position:sticky;top:76px;max-height:calc(100vh - 100px);overflow:auto}.mi{display:flex;flex-direction:column;gap:2px;text-align:left;width:100%;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 14px;min-height:0}.mi.on{border-color:#EC6C00;background:var(--redbg)}.mi .r1{display:flex;align-items:center;gap:8px}.mi .r2{font-size:13px;color:var(--mute)}@media(max-width:900px){.mr{grid-template-columns:minmax(0,1fr)}.ml{position:static;max-height:none}}
+.am{border-top:1px solid var(--line);padding:12px 0}.mq{display:flex;flex-direction:column;gap:10px;margin-top:8px}.mrow{display:grid;grid-template-columns:auto minmax(0,1fr) 110px auto;gap:14px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 16px}.mrow .fz b{font-size:26px;line-height:1}.mrow .fz .fit{margin-top:4px}.mrow .acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin:0}.mrow .pts{margin:4px 0 0;font-size:14px;color:var(--mute)}@media(max-width:800px){.mrow{grid-template-columns:auto minmax(0,1fr) auto}.mrow .acts{grid-column:1/-1;justify-content:flex-start}}.mr{display:grid;grid-template-columns:minmax(260px,340px) minmax(0,1fr);gap:16px;align-items:start;margin-top:6px}.ml{display:flex;flex-direction:column;gap:8px;position:sticky;top:76px;max-height:calc(100vh - 100px);overflow:auto}.mi{display:flex;flex-direction:column;gap:2px;text-align:left;width:100%;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 14px;min-height:0}.mi.on{border-color:#EC6C00;background:var(--redbg)}.mi .r1{display:flex;align-items:center;gap:8px}.mi .r2{font-size:13px;color:var(--mute)}@media(max-width:900px){.mr{grid-template-columns:minmax(0,1fr)}.ml{position:static;max-height:none}}
 .login{min-height:100vh}.login .who>*{max-width:460px;width:100%}
 @media(min-width:901px){.kpi.k5{grid-template-columns:repeat(5,minmax(0,1fr))!important}.kpi.k5 div:last-child:nth-child(odd){grid-column:auto!important}}
 @media(min-width:1200px){.kpi{gap:16px}.kpi div{padding:18px 22px}.kpi b{font-size:38px}.dash{gap:20px}.grid2{gap:20px}}
@@ -357,10 +357,10 @@ function mk(o){const now=Date.now();return Object.assign({source:'104 主動邀�
 /* ---------- 資料：Supabase（四張表：candidates、duty、outreach、app_kv） ---------- */
 const cfg=(()=>{let c={};try{c=JSON.parse(localStorage.getItem(CKEY)||'{}')}catch(e){}return {url:SUPABASE_URL||c.url||'',key:SUPABASE_ANON_KEY||c.key||''}})();
 let sb=null;
-const emptyState=()=>({cands:[],duty:[],outreach:[],offers:[],msgs:[],bank:DEF_BANK.map(x=>({...x})),scripts:{'全職':DEF_BANK.map(b=>b.id),'兼職':DEF_BANK.map(b=>b.id)},statuses:DEF_STATUSES.slice(),templates:DEF_TPL.map(x=>({...x}))});
+const emptyState=()=>({cands:[],duty:[],outreach:[],offers:[],msgs:[],bank:DEF_BANK.map(x=>({...x})),scripts:{'全職':DEF_BANK.map(b=>b.id),'兼職':DEF_BANK.map(b=>b.id)},statuses:DEF_STATUSES.slice(),templates:DEF_TPL.map(x=>({...x})),goal:{text:'',by:'',at:0}});
 let S=emptyState();
 let loaded=false,syncState='',syncErr='';
-const KV=['bank','scripts','statuses','templates'];
+const KV=['bank','scripts','statuses','templates','goal'];
 const dutyId=x=>`${x.u}|${x.d}|${x.s}${x.g?'|'+x.g:''}`;
 const COLL={candidates:{get:()=>S.cands,set:v=>S.cands=v,id:x=>x.id},duty:{get:()=>S.duty,set:v=>S.duty=v,id:dutyId},outreach:{get:()=>S.outreach,set:v=>S.outreach=v,id:x=>x.id},offers:{get:()=>S.offers,set:v=>S.offers=v,id:x=>x.id},msgs:{get:()=>S.msgs,set:v=>S.msgs=v,id:x=>x.id},
   app_kv:{get:()=>KV.map(k=>({id:k,v:S[k]})),set:v=>v.forEach(x=>{if(KV.includes(x.id))S[x.id]=x.v}),id:x=>x.id,wrap:x=>x.v,unwrap:(id,d)=>({id,v:d})}};
@@ -538,6 +538,7 @@ dlgf.addEventListener('submit',e=>{const sv=e.submitter?.value;if(sv==='ok'&&dlg
 const reasonBody=(list,extra='')=>`<label>原因<select name="reason" id="f-reason">${list.map(r=>`<option>${esc(r)}</option>`).join('')}</select></label><label>備註<textarea name="note" id="f-note" placeholder="補充說明"></textarea></label>${extra}`;
 
 function shell(active,body){
+  if(isHR()&&['home','helper','import','calls'].includes(active))body=goalBar()+body;
   const pend=S.cands.filter(c=>c.review?.state==='pending').length;
   const unread=S.msgs.filter(m=>!m.read).length;
   const items=isDir()?[['dash','整體概況']]:isMsg()?[['home','首頁'],['helper','104 訊息助手'],['import','104 一鍵帶入'],['calls','電訪行事曆'],['sent','發送登記'],['list','候選人']]:isHR()?[['home','首頁'],['calls','電訪行事曆'],['phone','電訪頁'],['list','候選人']]:[['pending','待審核',pend],['review','已完成電訪'],['calendar','面試行事曆'],['msgs','訊息',unread],['list','候選人'],['log','操作紀錄'],...(isAdm()?[['admin','版本還原']]:[])];
@@ -879,7 +880,7 @@ function mgRow(c,acts){const r=c.review,s=c.summary,g=grade(c);const stt={pendin
   return `<article class="mrow"><span class="gb g${g}" title="評級 ${g}">${g}</span><div><b>${esc(c.name)}</b> <span class="small mute">${c.jobType}｜${esc(c.region||'')}｜負責 ${esc(UN(c.owner))}</span><div class="row" style="gap:6px;margin-top:4px"><span class="pill ${stt[1]}">${stt[0]}</span><span class="pill ${s.rec==='建議面試'?'gr':s.rec==='不建議'?'r':'a'}">HR：${esc(s.rec)}</span>${r.state==='pending'?`${light(c)}<span class="small mute">${waitTxt(c)}</span>`:''}</div><p class="pts">${esc((s.points||[]).slice(0,2).join('；'))}</p></div><div class="fz"><b>${s.fit}</b> <span class="small mute">匹配度</span><div class="fit"><i style="width:${s.fit}%"></i></div></div><div class="acts"><button data-a="mcard" data-id="${c.id}">看圖卡</button>${acts&&r.state==='pending'?`<button data-a="m-fail" data-id="${c.id}">不通過</button><button data-a="m-ask" data-id="${c.id}">補問</button><button class="p" data-a="m-pass" data-id="${c.id}">通過</button>`:''}</div></article>`}
 function mrView(L){return L.length?`<div class="mq">${L.map(c=>mgRow(c,false)).join('')}</div>`:''}
 function pendingPage(){const L=S.cands.filter(c=>c.summary&&c.review?.state==='pending').sort((a,b)=>a.review.sentAt-b.review.sentAt);
-  return shell('pending',`<div class="hdr"><h1>待審核</h1><span class="sp"></span><span class="small mute">等最久的排最前面</span></div>${L.length?`<div class="mq">${L.map(c=>mgRow(c,true)).join('')}</div>`:'<p class="mute">目前沒有待審核的人選。</p>'}`)}
+  return shell('pending',`${goalCard()}<div class="hdr"><h1>待審核</h1><span class="sp"></span><span class="small mute">等最久的排最前面</span></div>${L.length?`<div class="mq">${L.map(c=>mgRow(c,true)).join('')}</div>`:'<p class="mute">目前沒有待審核的人選。</p>'}`)}
 const TW_OUT=[[121.53,25.30],[121.74,25.15],[121.92,25.13],[122.0,25.0],[121.92,24.85],[121.87,24.58],[121.80,24.40],[121.62,24.0],[121.52,23.6],[121.38,23.1],[121.15,22.75],[120.9,22.35],[120.85,21.9],[120.72,22.0],[120.70,22.3],[120.6,22.45],[120.27,22.6],[120.10,23.0],[120.15,23.45],[120.15,23.75],[120.30,24.0],[120.5,24.25],[120.7,24.6],[120.9,24.85],[121.05,25.05],[121.35,25.1],[121.42,25.18]];
 const TW_CITY=[['基隆',121.74,25.13],['台北',121.54,25.06],['新北',121.40,24.93],['桃園',121.20,24.95],['新竹',120.97,24.80],['苗栗',120.82,24.56],['台中',120.75,24.20],['彰化',120.52,24.05],['南投',120.98,23.85],['雲林',120.40,23.72],['嘉義',120.50,23.46],['台南',120.25,23.0],['高雄',120.38,22.78],['屏東',120.58,22.48],['宜蘭',121.72,24.68],['花蓮',121.55,23.85],['台東',121.10,22.85]];
 const twNorm=s=>String(s||'').replace(/臺/g,'台');
@@ -964,7 +965,7 @@ function helperPage(){const sl=freeSlots(),r=hlp.res;
    <p class="small mute" style="margin:8px 0 0">可約時段（依「排班」有人上班自動帶入）：${sl.length?sl.map(s=>esc(s.label)).join('、'):'目前沒有可約時段，請先到「排班」登記。'}</p>
    ${hlp.err?`<p style="color:var(--ald);font-weight:700;margin:8px 0 0">${esc(hlp.err)}</p>`:''}
    <div class="acts"><button class="p" data-a="hlpgo" ${hlp.busy?'disabled':''}>${hlp.busy?'分析中…':'分析並產生回覆'}</button></div></section>
-  <section class="card"><h2>建議處理</h2>${r?helperResult(r):'<p class="mute">分析結果會顯示在這裡。</p>'}</section></div>`)}
+  <section class="card"><h2>建議處理</h2>${r?helperResult(r):'<p class="mute">分析結果會顯示在這裡。</p>'}</section></div>${amList()}`)}
 function recontactBar(c){if(c.stage==='reject')return '';
   if(c.recontact)return `<div class="banner" style="margin-top:10px"><b>暫緩聯絡：</b>預計 ${fmtD(c.recontact)} 再聯絡${c.recontactNote?'｜'+esc(c.recontactNote):''} <button class="s" data-a="rcset" data-id="${c.id}">改日期</button> <button class="s" data-a="rcdone" data-id="${c.id}">已聯絡，清除</button></div>`;
   return c.stage==='invite'?`<div class="row" style="margin-top:8px"><button class="s" data-a="rcset" data-id="${c.id}">設為暫緩聯絡（對方之後才能聯絡）</button></div>`:''}
@@ -1015,7 +1016,7 @@ const BM2_SRC=function(){var TPL=__TPL__,vis=function(e){return e.offsetParent!=
   ta.dispatchEvent(new Event('input',{bubbles:true}));ta.dispatchEvent(new Event('change',{bubbles:true}));ta.focus()}.toString();
 const bm2Href=()=>'javascript:('+encodeURIComponent(BM2_SRC.replace('__TPL__',JSON.stringify(invTpl())).replace(/^function\s*\(\)\s*/,'function()').replace(/\n\s*/g,' ')).replace(/'/g,'%27')+')()';
 const bmHref=()=>'javascript:('+encodeURIComponent(BM_SRC.replace('__APP__',location.origin+location.pathname).replace(/^function\s*\(\)\s*/,'function()').replace(/\n\s*/g,' ')).replace(/'/g,'%27')+')()';
-const impData=()=>{try{const s=sessionStorage.getItem('tlw-imp');if(!s)return null;return JSON.parse(decodeURIComponent(escape(atob(s.replace(/-/g,'+').replace(/_/g,'/')))))}catch(e){return null}};
+const impData=()=>{try{const s=sessionStorage.getItem('tlw-imp');if(!s)return null;const o=JSON.parse(decodeURIComponent(escape(atob(s.replace(/-/g,'+').replace(/_/g,'/')))));if(o&&o.m==='resp'&&o.list)o.list=o.list.filter(x=>/^(有意願|面試同意)/.test(x.progress||''));return o}catch(e){return null}};
 const impFind=x=>S.cands.find(c=>(x.id104&&c.id104===x.id104)||c.name===x.name);
 function importPage(){const d=impData();
   const setup=`<section class="card"><h2>一次設定：把「帶入特力屋ATS」加進書籤列</h2><ol style="margin:6px 0 0;padding-left:20px;line-height:1.9"><li>按 Ctrl+Shift+B（Mac 是 ⌘+Shift+B）顯示書籤列。</li><li>把下面橘色按鈕用滑鼠<b>拖到書籤列</b>。</li><li>到 104 的搜尋結果頁或履歷頁，<b>點一下書籤</b>，就會在這個系統開啟確認頁。</li></ol>
@@ -1028,7 +1029,7 @@ function importPage(){const d=impData();
     return `<tr><td><input type="checkbox" data-imp="${i}" ${chk?'checked':''} aria-label="選取"></td><td><b>${esc(x.name)}</b><br><span class="small mute">${esc(x.id104)}</span></td><td>${esc(d.m==='accept'?'對方'+x.state+'邀約（'+x.at+'）':isR?(x.progress+'｜'+(x.snippet||'')):(x.recentExperience||'—'))}</td><td>${esc(x.preferredArea||'—')}</td><td><span class="pill ${st[1]}">${st[0]}</span></td></tr>`}).join('');
   return shell('import',`<div class="hdr"><h1>${d.m==='accept'?'104 對方是否接受邀約':d.m==='resp'?'104 聯絡訊息':'確認要帶入的人選'}（${d.list.length}）</h1><span class="sp"></span><button data-a="impclear">取消</button></div>
    <section class="card"><div class="tw"><table class="stack"><thead><tr><th></th><th>姓名／識別碼</th><th>最近經歷</th><th>希望工作地</th><th>系統狀態</th></tr></thead><tbody>${rows}</tbody></table></div>
-   <div class="acts" style="margin-top:12px"><button class="p" data-a="impgo">${d.m==='accept'?'套用：已接受者確認電訪':d.m==='resp'?'套用：有意願者轉待約電訪':'帶入選取的人（建立候選人）'}</button><button data-a="impdecl">標記為訊息婉拒</button></div>
+   <div class="acts" style="margin-top:12px"><button class="p" data-a="impgo">${d.m==='accept'?'套用：已接受者確認電訪':d.m==='resp'?'套用：有意願者轉待約電訪':'帶入選取的人（建立候選人）'}</button>${d.m==='resp'?'':'<button data-a="impdecl">標記為訊息婉拒</button>'}</div>
    <p class="small mute" style="margin:8px 0 0">已在系統裡的人不會重複建立，只會補上履歷連結。</p></section>${setup}${setup2}`)}
 function setAppStore(e,job){e.job104=job;const m=job.match(/特力[屋家居]*[_＿\s]*([^()（）\s]{2,6}?)(店|館)/);if(!m)return;const key=m[1].replace(/\/.*/,'').slice(0,2),L=STORES.filter(s=>s.startsWith(key));e.appHint=m[1]+m[2];if(L.length===1)e.appStore=L[0]}
 function impMake(x,d,decl){let e=impFind(x);const by=me.name;
@@ -1104,6 +1105,15 @@ function cfgPanel(){const tab=view.cfg||'bank';
   ${['全職','兼職'].map(t=>`<h3 style="margin:14px 0 4px">${t}</h3>${[...S.scripts[t].map(id=>S.bank.find(b=>b.id===id)).filter(Boolean),...S.bank.filter(b=>!S.scripts[t].includes(b.id))].map(b=>{const on=S.scripts[t].includes(b.id);return `<div class="sq"><input type="checkbox" data-scr="${t}" data-q="${b.id}" ${on?'checked':''} aria-label="使用此題"><span class="sp ${on?'':'mute'}">${esc(b.q)}</span>${on?`<button class="s" data-a="mv" data-t="${t}" data-q="${b.id}" data-v="-1" aria-label="上移">↑</button><button class="s" data-a="mv" data-t="${t}" data-q="${b.id}" data-v="1" aria-label="下移">↓</button>`:''}</div>`}).join('')}`).join('')}</section>`;
   return seg+(tab==='bank'?bank:scr)}
 
+/* ---------- 招募目標方向、有意願待回覆 ---------- */
+const goalBar=()=>S.goal?.text?`<div class="banner" style="margin-bottom:12px"><b>目前招募目標方向</b>（${esc(S.goal.by||'主管')}，${fmtD(S.goal.at)}）<br><span style="white-space:pre-line">${esc(S.goal.text)}</span></div>`:'';
+const goalCard=()=>`<section class="card" style="margin-bottom:14px"><h2>目前招募目標方向</h2><p class="small mute" style="margin:4px 0 8px">會顯示給實習生（訊息班找人選、回訊息時參考）。</p><textarea id="f-goal" rows="3" placeholder="例：本月優先招土城、新莊門市，有零售或業務經驗者；北部優先">${esc(S.goal?.text||'')}</textarea><div class="acts"><button class="p" data-a="goalsave">儲存</button>${S.goal?.at?`<span class="small mute">上次更新：${esc(S.goal.by||'')} ${fmt(S.goal.at)}</span>`:''}</div></section>`;
+function amMsg(c){const nm=c.name;if(c.callAppt)return `${nm} 您好，已為您預約 ${fmtD(c.callAppt.at).slice(5)}（週${WK[wdOf(c.callAppt.at)]}）${fmt(c.callAppt.at).slice(6)} 的電話訪談（約 15 分鐘），屆時特力屋招募團隊會來電。若時間不方便，請隨時告訴我們，謝謝！`;
+  const sl=freeSlots();return `${nm} 您好，感謝您的回覆！想與您進行約 15 分鐘的電話訪談，目前可以的時段如下：\n${sl.map((s,i)=>`${i+1}. ${s.label}`).join('\n')||'（請先到「排班」登記上班時段）'}\n請問哪一個時段方便呢？若都不方便，也歡迎告訴我們您方便的時間，謝謝！`}
+function amList(){const L=S.cands.filter(c=>c.intent==='yes'&&c.stage==='invite'&&((!c.callAppt&&!c.sentSlotsAt)||(c.callAppt&&!c.sentConfirmAt))).sort((a,b)=>(a.firstReply||0)-(b.firstReply||0));
+  return `<section class="card" style="margin-top:16px"><h2>有意願、待回覆（${L.length}）</h2><p class="small mute" style="margin:4px 0 0">來自 104 聯絡訊息帶入的「有意願」名單。未排電訪的帶入可約時段，已排電訪的帶入已排時間。每個人各自按「複製訊息」貼到 104 傳送，傳完再按「已在 104 傳送」。</p>
+  ${L.map(c=>`<div class="am"><div class="row" style="gap:8px"><b>${esc(c.name)}</b><span class="pill ${c.callAppt?'gr':'a'}">${c.callAppt?'已排 '+fmt(c.callAppt.at):'待約時間'}</span><span class="small mute">${esc(c.job104||'')}</span></div><textarea data-am="${c.id}" id="f-am-${c.id}" rows="${c.callAppt?3:6}">${esc(hlp.am?.[c.id]??amMsg(c))}</textarea><div class="acts"><button data-a="amcopy" data-id="${c.id}">複製訊息</button><button class="p" data-a="amsent" data-id="${c.id}">已在 104 傳送</button></div></div>`).join('')||'<p class="mute" style="margin:10px 0 0">目前沒有待回覆的人。</p>'}</section>`}
+
 function render(){if(/^#offer=/.test(location.hash))return;const app=document.getElementById('app');
   if(!me){app.innerHTML=login();return}
   let h=location.hash.slice(1)||'home';const route=h.split('-')[0];
@@ -1172,6 +1182,9 @@ document.addEventListener('click',e=>{
    snaprefresh(){snapList=null;render()},
    snapnew(){modal('建立還原點','<label>名稱<input name="label" placeholder="例：週五下班前" value="手動還原點"></label>',f=>{snapSave(f.label||'手動還原點').then(()=>{toast('已建立還原點');snapList=null;render()}).catch(e=>toast('建立失敗：'+(e.message||e)))},'建立')},
    snaprestore(){const id=b.dataset.id;modal('還原到此版本','<p>候選人、排班、發送登記與設定都會回到那個時間的狀態，之後的修改會消失。<br>還原前會先自動存一份目前資料，可再還原回來。</p>',()=>{snapRestore(id)},'確定還原')},
+   goalsave(){S.goal={text:val('f-goal').trim(),by:me.name,at:Date.now()};save();render();toast('已更新招募目標方向')},
+   amcopy(){const e=document.getElementById('f-am-'+b.dataset.id);if(!e)return;navigator.clipboard.writeText(e.value).then(()=>toast('已複製，貼到 104 傳送即可'),()=>toast('無法自動複製，請手動選取'))},
+   amsent(){const k=byId(b.dataset.id);if(!k)return;if(k.callAppt){k.sentConfirmAt=Date.now();k.status=k.callAppt.confirmed===false?'電訪暫定':'已約電訪';log(k,'104：已傳送電訪時間確認訊息')}else{k.sentSlotsAt=Date.now();k.status='已傳可約時段，待對方回覆';log(k,'104：已傳送可約時段訊息')}delete (hlp.am||{})[k.id];save();render();toast('已記錄')},
    mcard(){const k=byId(b.dataset.id);if(!k||!k.summary)return;modal(k.name+' 摘要圖卡',rvCard(k,true).replace(/<div class="acts">.*?<\/div>/s,''),()=>{},'關閉')},
    sendmgr(){readAnswers(c);const A=c.call.answers;const answers=script(c).map(q=>({key:q.key,text:A[q.id]?.text||'',pick:A[q.id]?.pick||''})).filter(x=>x.text||x.pick);if(!answers.length)return toast('還沒有填任何題目');
      modal('確認送出給主管','<label>給主管的備註<textarea name="note" placeholder="選填"></textarea></label><p class="small mute">送出後會自動做出摘要圖卡，主管可在「待審核」「已完成電訪」打開查看。</p>',f=>{sendMgr(c,answers,f.note)},'確認送出')},
@@ -1315,6 +1328,7 @@ document.addEventListener('change',e=>{const t=e.target;const c=cur();
   if(t.dataset.scr){const arr=S.scripts[t.dataset.scr];if(t.checked)arr.push(t.dataset.q);else S.scripts[t.dataset.scr]=arr.filter(x=>x!==t.dataset.q);save();render()}
 });
 document.addEventListener('input',e=>{const t=e.target;
+  if(t.dataset.am){hlp.am=hlp.am||{};hlp.am[t.dataset.am]=t.value;return}
   if(t.id==='f-lq'){view.lq=t.value;view.lmax=100;const pos=t.selectionStart;render();const n=document.getElementById('f-lq');n.focus();n.setSelectionRange(pos,pos);return}
   if(t.id==='f-q'){view.q=t.value;save();const pos=t.selectionStart;render();const n=document.getElementById('f-q');n.focus();n.setSelectionRange(pos,pos)}
   if(t.id==='f-fit'){document.getElementById('fitv').textContent=t.value}
