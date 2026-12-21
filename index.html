@@ -1275,8 +1275,8 @@ function dash(){const A=S.cands,now=Date.now(),R=view.dr||30,t0=dayStart(now),si
     pane=dsec('主動招募進度','累計',dk([['累計建檔',A.length,'筆來源紀錄'],['完成電訪',tel,'筆完成紀錄'],['電訪後推薦',`${pass} / ${tel}`,tel?Math.round(pass/tel*100)+'%':''],['已預約電訪',cnt(c=>c.callAppt),'人']]))
      +dsec('交接與到職','快照當下',dk([['待主管審核',cnt(c=>c.review?.state==='pending'),'人'],['已約門市面談',ivN,'人'],['錄取',cnt(ofrd),'人'],['到職',cnt(hired),'人']]))
      +`<div class="d2"><div class="dcard"><h3>處理狀態</h3>${dtbl(['狀態','人數'],st.map(([l,n])=>[esc(l),n]))}</div><div class="dcard"><h3>淘汰／婉拒原因</h3>${dtbl(['原因','人數'],rj.map(([l,n])=>[esc(l),n]))}</div></div>`}
-  else if(tab==='vac'){const sx=twStats(),rows=TWM.filter(([n])=>sx[n].need||sx[n].hired||sx[n].offer||sx[n].focus).map(([n])=>{const g=sx[n];return [`<b>${n}</b>${g.focus?' <span class="pill o">重點</span>':''}`,g.need,g.hired,esc(g.note)||'—']});
-    pane=regionView()+dsec('各縣市明細','缺額由主管設定、已錄取由候選人資料統計',dtbl(['縣市','缺額','已錄取','備註'],rows,'尚未設定缺額；主管可在地圖上點縣市設定'))}
+  else if(tab==='vac'){
+    pane=regionView()}
   else if(tab==='cum'){const W=[...Array(8)].map((_,i)=>wk0-(7-i)*D*7),wr=w=>[w,w+7*D];
     const rows=W.map(w=>{const [a,b]=wr(w);return [`${fmtD(w)} 至 ${fmtD(w+6*D)}`,cnt(c=>inR(made(c),a,b)),cnt(c=>c.callAppt&&inR(c.callAppt.t||c.callAppt.at,a,b)),cnt(c=>c.interview?.at&&inR(c.interview.at,a,b)),cnt(c=>startOf(c)&&inR(startOf(c),a,b)),cnt(c=>actualOf(c)&&inR(actualOf(c),a,b))]}).reverse();
     pane=dsec('歷週累積','截至目前',dk([['累計候選人',A.length,'人'],['累計完成電訪',tel,'人'],['累計面談',ivN,'人'],['累計錄取',cnt(ofrd),'人']]))
