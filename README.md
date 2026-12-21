@@ -1,0 +1,41 @@
+# 特力屋ATS
+
+門市招募系統（單一 `index.html`，後端用 Supabase）。HR 分電話班／訊息班，店長看重點摘要。資料全在 Supabase，登入後才讀得到。
+
+## 一、第一次設定（約 10 分鐘）
+
+1. **建資料表**：Supabase 後台 → SQL Editor → 貼上 `schema.sql` 全部內容 → Run（可重複執行）。
+2. **建帳號**：Authentication → Users → Add user（填 Email、密碼，勾 Auto Confirm User）。
+3. **設定角色**：回 SQL Editor，每個人執行一次（改 Email、姓名、角色、班別）：
+   ```sql
+   insert into public.profiles (id, name, role, base)
+   select id, '王小明', 'hr', 'phone' from auth.users where email = 'someone@example.com'
+   on conflict (id) do update set name = excluded.name, role = excluded.role, base = excluded.base, active = true;
+   ```
+   `role`：`hr`（HR）或 `mgr`（店長）；`base`：`phone`（電話班）或 `msg`（訊息班）。沒設角色的帳號登入後會被擋下。
+4. **開 GitHub Pages**：repo → Settings → Pages → Branch 選 `main`、資料夾 `/ (root)` → Save。網址是 `https://<帳號>.github.io/ATS/`。
+5. 第一次開網頁，若看到「連線設定」，貼上 Supabase 的 **anon（publishable）key**（Project Settings → API Keys）。**不要貼 service_role／secret 金鑰**，網頁會拒絕。
+
+## 二、備份
+
+右上角「備份」→「下載備份檔」，得到與「特力屋管家招募工作台」同格式的 `.xlsx`（候選人紀錄、訊息婉拒清單、排班與當班回報、電訪腳本、訊息範本）。隱藏的 `_系統資料` 工作表是還原用，請勿修改；「備份」→「從備份檔還原」可還原。
+
+## 三、AI（選用，本機後端）
+
+AI 填答／摘要要經過本機後端，金鑰只放在你電腦的 `server/.env`：
+
+```bash
+cd server
+cp .env.example .env     # 填金鑰與 SUPABASE_ANON_KEY
+node server.js           # 需要 Node 18+，無須 npm install
+```
+
+- `AI_PROVIDER=lab`：實驗室 Qwen（Anthropic 相容）；`AI_PROVIDER=anthropic`：Claude Console。改完重啟即可切換。
+- 網頁放 GitHub Pages 時，用 Chrome 開網頁即可連本機後端；也可以直接開 `http://localhost:8787`（後端會順便提供網頁）。
+- 後端只接受「已登入 ATS 的使用者」的請求，只綁 127.0.0.1。
+- AI 吃的是**逐字稿文字**，語音轉文字需另外處理。
+
+## 注意
+
+- 同一位候選人同時被兩人修改時，以最後存檔為準；其他人的修改會即時顯示。
+- 履歷僅依公司核准流程使用；電訪與紀錄請略過年齡和家庭狀況。
