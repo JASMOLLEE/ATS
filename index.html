@@ -578,6 +578,7 @@ function home(){
   S.cands.filter(c=>c.handoff&&c.handoff.to===me.id&&!c.handoff.ack).forEach(c=>T.push([0,'r','交接給我',c,`${UN(c.handoff.from)}：${c.handoff.note}`]));
   mine.filter(c=>c.callback&&c.callback<=now+4*H&&(isMsg()?c.stage==='invite':c.stage==='phone')).forEach(c=>T.push([c.callback<=now?1:2,c.callback<=now?'r':'a',c.callback<=now?'回撥已到期':'即將回撥',c,fmt(c.callback)]));
   if(!isMsg())S.cands.filter(c=>c.callAppt&&c.callAppt.confirmed!==false&&!c.callAppt.done&&c.callAppt.hr===me.id&&c.stage!=='reject'&&c.callAppt.at<dayStart(now)+D).forEach(c=>T.push([c.callAppt.at<=now?0:1,c.callAppt.at<=now?'r':'a',c.callAppt.at<=now?'電訪時間已到':'今日電訪',c,fmt(c.callAppt.at)+(c.callAppt.note?'｜'+c.callAppt.note:''),'#phone-'+c.id]));
+  if(isMsg())S.cands.filter(c=>c.callAppt&&c.callAppt.confirmed===false&&!c.callAppt.done&&c.stage!=='reject'&&(c.callAppt.by===me.id||c.owner===me.id)).forEach(c=>T.push([c.callAppt.at-now<D?1:3,c.callAppt.at-now<D?'r':'a','追蹤電訪是否約成',c,fmt(c.callAppt.at)+'｜暫定，待對方在 104 確認','#cand-'+c.id]));
   if(isMsg())mine.filter(c=>c.stage==='invite'&&!c.callAppt&&!c.recontact).forEach(c=>T.push([2,'','待約電訪',c,'對方回覆後登記電訪預約']));
   if(isMsg())S.cands.filter(c=>c.recontact&&c.stage==='invite'&&(c.owner===me.id||!c.owner)&&c.recontact<=now+7*D).forEach(c=>T.push([c.recontact<=now?0:3,c.recontact<=now?'r':'a',c.recontact<=now?'到期請聯絡':'即將再聯絡',c,fmtD(c.recontact)+(c.recontactNote?'｜'+c.recontactNote:'')]));
   mine.filter(c=>c.stage==='later'&&c.later?.date&&c.later.date<=now+7*D).forEach(c=>T.push([c.later.date<=now?0:3,c.later.date<=now?'r':'a','後續聯絡到期',c,fmtD(c.later.date)+(c.later.tag?'｜'+c.later.tag:'')]));
@@ -922,6 +923,7 @@ function helperResult(r){const it=INTENT[r.intent]||INTENT.unclear;
   ${r.needHuman?'<div class="banner" style="margin-top:10px"><b>這則 AI 沒有把握，請人工回覆。</b>可以直接在 104 回覆，或轉給負責的 HR。</div>'
    :`<label style="margin-top:10px">罐頭回覆（可修改，再貼回 104）<textarea id="f-hr" rows="7">${esc(r.reply)}</textarea></label>
    <div class="acts"><button class="p" data-a="hlpcopy">複製回覆</button>${r.intent==='later'&&r.recontactDate?`<button data-a="hlplater">設為暫緩聯絡（${esc(r.recontactDate)}）</button>`:''}${r.intent==='pick'||r.intent==='agree'?'<a class="btn" href="#calls">到電訪行事曆登記預約</a>':''}</div>
+   <div style="margin-top:12px"><b class="small">直接登記到電訪行事曆（暫定）</b><div class="acts" style="margin-top:6px">${freeSlots().map(s=>`<button class="s" data-a="hlpbook" data-t="${s.t}">${esc(s.label)}</button>`).join('')||'<span class="small mute">目前沒有可約時段</span>'}<a class="btn" href="#calls">其他時間…</a></div><p class="small mute" style="margin:6px 0 0">登記後狀態是「暫定」，需 HR 追蹤對方在 104 是否同意，同意後再按「對方已確認」。</p></div>
    ${r.pickedSlot?`<p class="small mute" style="margin:6px 0 0">對方選的時段：${esc(r.pickedSlot)}。回覆後請到電訪行事曆登記。</p>`:''}`}`}
 function helperPage(){const sl=freeSlots(),r=hlp.res;
   return shell('helper',`<div class="hdr"><h1>104 訊息助手</h1><span class="sp"></span><span class="small mute">${aiInfo.ok?(aiInfo.configured===false?'<b>AI 後端尚未設定金鑰</b>':'AI 已連線'):'<b>AI 尚未連線</b>'}</span></div>
@@ -1070,6 +1072,7 @@ document.addEventListener('click',e=>{
      hlp.busy=true;hlp.err='';hlp.res=null;render();const sl=freeSlots();
      try{hlp.res=await aiCall('/api/ai/reply',{message:msg,name:hlp.name,slots:sl.map(s=>({label:s.label}))});hlp.slots=sl}catch(e){hlp.err='AI 失敗：'+e.message}
      hlp.busy=false;render()},
+   hlpbook(){const nm=hlp.name||val('f-hn').trim(),k=nm&&S.cands.find(x=>x.name===nm&&x.stage==='invite'&&!x.callAppt);openBook(+b.dataset.t,k?k.id:'', '104 訊息約定，待對方確認');setTimeout(()=>{const e=document.getElementById('f-btc');if(e)e.checked=false},0)},
    hlpcopy(){navigator.clipboard.writeText(val('f-hr')).then(()=>toast('已複製，貼到 104 回覆即可'),()=>toast('無法自動複製，請手動選取'))},
    hlplater(){const name=hlp.name||val('f-hn').trim();if(!name)return toast('請先填應徵者姓名');const d=hlp.res.recontactDate,note=hlp.msg.slice(0,80);let k=S.cands.find(x=>x.name===name&&x.stage!=='reject');
      if(k){k.recontact=parseDate(d);k.recontactNote=note;k.status='暫緩聯絡';log(k,'暫緩聯絡，預計 '+d+' 再聯絡')}
