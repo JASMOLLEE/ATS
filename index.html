@@ -222,6 +222,18 @@ dialog label.inl{flex-direction:row;align-items:center;gap:8px;color:var(--ink);
 main{max-width:none}
 .cal .slot.bk::after{content:none}.cal .slot.bk{cursor:default}
 .det{grid-template-columns:minmax(0,1fr)!important;max-width:1100px}.ph{grid-template-columns:minmax(0,1fr)!important}
+.dx{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:18px}.dc{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:20px 22px;grid-column:span 4;min-width:0}.dc.hero{grid-column:span 8}.dc:nth-child(3),.dc:nth-child(6),.dc:nth-child(7){grid-column:span 6}.dc:nth-child(4),.dc:nth-child(5){grid-column:span 3}
+.dtop{display:flex;align-items:center;gap:10px;margin-bottom:12px}.dtop h2{margin:0;font-size:19px}.dtop .lg2{margin-left:auto;font-size:12px;color:var(--mute)}.lg2 i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px}.lg2 i.hat{background:repeating-linear-gradient(135deg,#EC6C00 0 2px,transparent 2px 4px);border-radius:2px}
+.big2{display:flex;gap:28px;align-items:flex-end;flex-wrap:wrap;margin-bottom:8px}.big2>div{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}.big2 b{font-size:44px;line-height:1;font-weight:700}.big2 small{flex-basis:100%;color:var(--mute)}.dl{font-size:12px;padding:2px 8px;border-radius:12px;font-weight:700}.dl.up{background:#2E7D3233;color:#4CAF50}.dl.dn{background:#E6001222;color:#FF6B6B}
+.chips{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}.chips span{font-size:13px;background:var(--bg);border:1px solid var(--line);border-radius:20px;padding:4px 12px}.chips span.hot b{color:#E60012}.chips b{font-size:15px;margin-left:2px}.big2 .chips{flex-basis:auto}
+.lsvg{width:100%;height:auto;color:var(--ink);display:block}
+.dcal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;text-align:center}.dcal i{font-style:normal;font-size:13px;padding:6px 0;border-radius:10px;background:var(--bg);color:var(--mute)}.dcal i.h{background:none;font-size:12px}.dcal i.on{background:#EC6C00;color:#fff;font-weight:700}.dcal i.td{outline:2px solid #F5B642}
+.bigline{display:flex;align-items:baseline;gap:10px;margin:12px 0 4px}.bigline b{font-size:36px}.bigline small{color:var(--mute)}
+.wbars{display:grid;grid-template-columns:repeat(7,1fr);gap:12px;height:190px}.wb{display:flex;flex-direction:column;gap:6px;align-items:center;min-height:0}.wb .col{flex:1;width:100%;display:flex;align-items:flex-end;background:var(--bg);border-radius:12px;padding:3px;min-height:0}.stk{position:relative;width:100%;display:flex;flex-direction:column;border-radius:9px;overflow:hidden;min-height:4px}.stk b{display:block}.stk .c{background:#C9A06F}.stk .c.pk{background:#EC6C00}.stk .t{background:repeating-linear-gradient(135deg,#EC6C00 0 3px,transparent 3px 6px)}.stk em{position:absolute;top:4px;left:50%;transform:translateX(-50%);font-style:normal;font-size:12px;font-weight:700;background:#fff;color:#222;border-radius:10px;padding:0 7px;z-index:2}.wb span{font-size:12px;color:var(--mute)}
+.rk{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}.rk li{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--bg);border-radius:12px;padding:8px 12px}.rk .bx{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:2px 12px;min-width:44px;text-align:center;font-size:18px}.rk b{font-size:16px}
+.bubs{position:relative;display:flex;align-items:center;justify-content:center;gap:0;min-height:190px;flex-wrap:wrap}.bb{border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#222;margin:-8px}.bb b{font-size:22px}.bb small{font-size:11px;line-height:1.2;padding:0 6px}.bb.b0{background:#EC6C00;color:#fff;z-index:1}.bb.b1{background:#F5B642}.bb.b2{background:#8FD3C0}
+@media(max-width:1100px){.dx .dc,.dx .dc:nth-child(n){grid-column:span 12}}
+.mr{display:grid;grid-template-columns:minmax(260px,340px) minmax(0,1fr);gap:16px;align-items:start;margin-top:6px}.ml{display:flex;flex-direction:column;gap:8px;position:sticky;top:76px;max-height:calc(100vh - 100px);overflow:auto}.mi{display:flex;flex-direction:column;gap:2px;text-align:left;width:100%;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 14px;min-height:0}.mi.on{border-color:#EC6C00;background:var(--redbg)}.mi .r1{display:flex;align-items:center;gap:8px}.mi .r2{font-size:13px;color:var(--mute)}@media(max-width:900px){.mr{grid-template-columns:minmax(0,1fr)}.ml{position:static;max-height:none}}
 .login{min-height:100vh}.login .who>*{max-width:460px;width:100%}
 @media(min-width:901px){.kpi.k5{grid-template-columns:repeat(5,minmax(0,1fr))!important}.kpi.k5 div:last-child:nth-child(odd){grid-column:auto!important}}
 @media(min-width:1200px){.kpi{gap:16px}.kpi div{padding:18px 22px}.kpi b{font-size:38px}.dash{gap:20px}.grid2{gap:20px}}
@@ -586,6 +598,7 @@ function home(){
   mine.filter(c=>c.stage==='later'&&c.later?.date&&c.later.date<=now+7*D).forEach(c=>T.push([c.later.date<=now?0:3,c.later.date<=now?'r':'a','後續聯絡到期',c,fmtD(c.later.date)+(c.later.tag?'｜'+c.later.tag:'')]));
   mine.filter(c=>c.review?.state==='followup').forEach(c=>T.push([1,'r','店長補問',c,c.review.ask]));
   mine.filter(c=>c.stage==='onboard'&&!c.onboard?.done&&!docsDone(c)).forEach(c=>T.push([4,'','報到文件未齊',c,`${DOCS.filter(d=>c.onboard.docs[d]).length}/${DOCS.length}｜到職 ${fmtD(c.onboard.start)}`]));
+  T.splice(0,T.length,...T.filter(t=>/電訪|回撥|聯絡/.test(t[2])));
   T.sort((a,b)=>a[0]-b[0]);
   const pool=S.cands.filter(c=>!c.owner&&c.stage!=='reject');
   const pend=S.cands.filter(c=>c.review?.state==='pending');
@@ -594,9 +607,9 @@ function home(){
   const tiles=isMsg()?[['待辦',T.length,'',T.length>0],['我負責中',mine.length],['待認領',pool.length,'#list'],['今日發送',st.today,'#sent'],['近 7 天約到電訪',st.appts,'#calls']]:[['待辦',T.length,'',T.length>0],['今日電訪',calls.length,'#calls'],['我負責中',mine.length],['等店長審核',pend.length],['本月已到職',S.cands.filter(c=>c.onboard?.done).length]];
   return shell('home',`<div class="hdr"><h1>首頁</h1><span class="sp"></span><span class="mute small">${fmtD(now)}｜${esc(me.name)}</span></div>
   <div class="kpi k5">${tiles.map(([l,v,h,hot])=>`<div>${h?`<a href="${h}" ${h==='#list'?'data-a="poolview"':''}>`:''}<span class="mute small">${l}</span><b class="${hot?'hot':''}">${v}</b>${h?'</a>':''}</div>`).join('')}</div>
-  <div class="dash"><div class="stack"><section class="card"><div class="row"><h2>我的待辦</h2><span class="pill ${T.length?'a':''}">${T.length}</span></div><ul class="todo">${T.map(([,k,l,c,d,hr])=>`<li><span class="pill ${k}">${l}</span><a href="${hr||'#cand-'+c.id}">${esc(c.name)}</a><span class="mute small">${esc(d)}</span></li>`).join('')||'<li class="mute">沒有待辦</li>'}</ul>
-  ${pool.length?`<p style="margin-bottom:0"><a href="#list" data-a="poolview">還有 ${pool.length} 位待認領 →</a></p>`:''}</section>
-  <section class="card"><div class="row"><h2>今日電訪</h2><span class="pill">${calls.length}</span></div><ul class="todo">${calls.map(c=>`<li><b>${fmt(c.callAppt.at).slice(6)}</b><a href="${isMsg()?'#cand-':'#phone-'}${c.id}">${esc(c.name)}</a><span class="pill ${c.callAppt.hr===me.id?'gr':''}">→ ${esc(UN(c.callAppt.hr))}</span>${c.callAppt.confirmed===false?'<span class="pill">暫定</span>':''}</li>`).join('')||'<li class="mute">今天沒有電訪</li>'}</ul></section></div>
+  <div class="dash"><div class="stack"><section class="card"><div class="row"><h2>今日電訪</h2><span class="pill">${calls.length}</span></div><ul class="todo">${calls.map(c=>`<li><b>${fmt(c.callAppt.at).slice(6)}</b><a href="${isMsg()?'#cand-':'#phone-'}${c.id}">${esc(c.name)}</a><span class="pill ${c.callAppt.hr===me.id?'gr':''}">→ ${esc(UN(c.callAppt.hr))}</span>${c.callAppt.confirmed===false?'<span class="pill">暫定</span>':''}</li>`).join('')||'<li class="mute">今天沒有電訪</li>'}</ul></section>
+  <section class="card"><div class="row"><h2>我的待辦</h2><span class="pill ${T.length?'a':''}">${T.length}</span></div><ul class="todo">${T.map(([,k,l,c,d,hr])=>`<li><span class="pill ${k}">${l}</span><a href="${hr||'#cand-'+c.id}">${esc(c.name)}</a><span class="mute small">${esc(d)}</span></li>`).join('')||'<li class="mute">沒有待辦</li>'}</ul>
+  ${pool.length?`<p style="margin-bottom:0"><a href="#list" data-a="poolview">還有 ${pool.length} 位待認領 →</a></p>`:''}</section></div>
   <div class="stack"><section class="card"><h2>招募漏斗</h2>${funnel()}</section>
   <section class="card"><h2>等待店長審核</h2><ul class="todo">${pend.map(c=>`<li>${light(c)}<a href="#cand-${c.id}">${esc(c.name)}</a><span class="mute small">${waitTxt(c)}｜${UN(c.owner)}</span></li>`).join('')||'<li class="mute">無</li>'}</ul></section></div></div>`)}
 
@@ -796,7 +809,7 @@ function review(){const all=S.cands.filter(c=>c.summary&&c.review);const tab=vie
   <details class="card" ${matchMedia('(min-width:901px)').matches?'open':''} style="margin-bottom:14px"><summary style="cursor:pointer"><b style="font-size:19px">訊息班發送概況（近 7 天）</b></summary><p class="small mute" style="margin:8px 0 10px">主動邀約 ${st.inv} 人｜回覆應徵 ${st.rep} 人｜約到電訪 ${st.appts} 人（約成率 ${st.rate}%）</p>${outBars(st)}</details>
   <div class="seg" style="max-width:100%;overflow-x:auto;margin-bottom:10px">${[['pending','待審核'],['followup','補問中'],['pass','已通過'],['fail','不通過'],['later','後續聯絡'],['all','全部']].map(([k,l])=>`<button data-a="mtab" data-v="${k}" class="${tab===k?'on':''}">${l} ${k==='later'?laterL.length:cnt(k)}</button>`).join('')}</div>
   
-  <div class="rv">${tab==='later'?L.map(c=>`<article class="card"><div class="row"><h2><a href="#cand-${c.id}">${esc(c.name)}</a></h2></div>${laterCard(c)}</article>`).join(''):L.map((c,i)=>rvCard(c,false,i+1)).join('')}${L.length?'':'<p class="mute">這個分類目前沒有人。</p>'}</div>`)}
+  ${tab!=='later'?mrView(L):''}<div class="rv">${tab==='later'?L.map(c=>`<article class="card"><div class="row"><h2><a href="#cand-${c.id}">${esc(c.name)}</a></h2></div>${laterCard(c)}</article>`).join(''):''}${L.length?'':'<p class="mute">這個分類目前沒有人。</p>'}</div>`)}
 function mgrDetail(c){const body=c.review?rvCard(c,true):`<article class="card"><h2>${esc(c.name)}</h2><p class="small mute" style="margin:4px 0">${c.jobType}｜${esc(c.ta||'未分類')}｜負責 HR：${esc(UN(c.owner))}</p><p>目前：<b>${SL[c.stage]}</b>｜${esc(c.status)}</p><p class="mute" style="margin:0">尚未完成電訪，完成後會出現在「已完成電訪」名單。</p></article>`;
   return shell('list',`<p style="margin:0 0 10px"><a href="#list">← 候選人列表</a></p><div class="grid2"><div class="rv" style="grid-template-columns:minmax(0,1fr)">${body}${mgCards(c)}</div>
  <section class="card"><h2>進度</h2><p>目前階段：<b>${SL[c.stage]}</b>${c.interview?.at?`｜面試 ${fmt(c.interview.at)}`:''}</p><ul class="tl">${c.timeline.slice(0,8).map(e=>`<li><span class="small mute">${fmt(e.t)}｜${esc(e.by)}</span><br>${esc(e.text)}</li>`).join('')}</ul></section></div>`)}
@@ -876,18 +889,42 @@ function mgCards(c){if(!isMgr())return '';if(c.stage==='later')return laterCard(
   return row+f}
 const barsH=(rows)=>{const mx=Math.max(1,...rows.map(r=>r[1]));return rows.map(([l,n])=>`<div class="row" style="flex-wrap:nowrap;gap:8px;margin:4px 0"><span class="small" style="width:7.5em;flex:none">${esc(l)}</span><div class="fit" style="flex:1"><i style="width:${n/mx*100}%"></i></div><b style="width:2.5em;text-align:right">${n}</b></div>`).join('')||'<p class="mute small">尚無資料</p>'};
 const tally=(arr)=>{const m={};arr.filter(Boolean).forEach(x=>m[x]=(m[x]||0)+1);return Object.entries(m).sort((a,b)=>b[1]-a[1])};
-function dash(){const A=S.cands,now=Date.now(),cnt=fn=>A.filter(fn).length,st=outStats();
-  const tel=cnt(c=>c.summary),pend=cnt(c=>c.review?.state==='pending'),late=cnt(c=>c.review?.state==='pending'&&c.review.sentAt<now-48*H);
-  const pass=cnt(c=>c.review?.state==='pass'),offer=cnt(c=>['offer','onboard'].includes(c.stage)||c.onboard?.done),hired=cnt(c=>c.onboard?.done);
-  const kp=[['候選人總數',A.length],['進行中',cnt(c=>c.stage!=='reject')],['等店長審核',pend],['超過 48 小時未審',late],['已到職',hired]];
-  return shell('dash',`<div class="hdr"><h1>整體招募概況</h1><span class="sp"></span><span class="small mute">唯讀｜${fmtD(now)}</span></div>
-  <div class="kpi k5">${kp.map(([l,v])=>`<div><span class="mute small">${l}</span><b class="${l.includes('48')&&v?'hot':''}">${v}</b></div>`).join('')}</div>
-  <div class="grid2" style="margin-top:14px"><section class="card"><h2>招募漏斗</h2>${barsH([['邀約總數',A.length],['完成電訪',tel],['店長通過',pass],['錄取',offer],['已到職',hired]])}</section>
-  <section class="card"><h2>目前所在階段</h2>${barsH(STAGES.map(([k,l])=>[l,cnt(c=>c.stage===k)]))}</section>
-  <section class="card"><h2>訊息班發送（近 7 天）</h2><p class="small mute" style="margin:4px 0 8px">發送 ${st.w7}｜主動邀約 ${st.inv}｜回覆應徵 ${st.rep}｜約到電訪 ${st.appts}（約成率 ${st.rate}%）</p>${outBars(st)}</section>
-  <section class="card"><h2>婉拒／淘汰原因</h2>${barsH(tally(A.filter(c=>c.stage==='reject').map(c=>c.reject?.hrCat||c.reject?.cat||c.reject?.reason||'未填')).slice(0,7))}</section>
-  <section class="card"><h2>人選來源</h2>${barsH(tally(A.map(c=>c.source)))}</section>
-  <section class="card"><h2>面談門市</h2>${barsH(tally(A.map(c=>c.interview?.store)).slice(0,8))}</section></div>`)}
+const smoothPath=(pts,hi)=>{if(pts.length<2)return '';const cy=y=>hi==null?y:Math.min(y,hi);let d=`M${pts[0][0].toFixed(1)},${pts[0][1].toFixed(1)}`;for(let i=0;i<pts.length-1;i++){const p0=pts[i-1]||pts[i],p1=pts[i],p2=pts[i+1],p3=pts[i+2]||p2;d+=`C${(p1[0]+(p2[0]-p0[0])/6).toFixed(1)},${cy(p1[1]+(p2[1]-p0[1])/6).toFixed(1)} ${(p2[0]-(p3[0]-p1[0])/6).toFixed(1)},${cy(p2[1]-(p3[1]-p1[1])/6).toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}`}return d};
+const dlt=(n,p)=>{if(!p)return n?`<span class="dl up">＋${n}</span>`:'';const v=Math.round((n-p)/p*100);return `<span class="dl ${v>=0?'up':'dn'}">${v>=0?'↗':'↘'} ${Math.abs(v)}%</span>`};
+function lineSvg(s1,s2,labels){const W=640,Hh=190,P=24,mx=Math.max(1,...s1,...s2),n=s1.length,X=i=>P+i*(W-2*P)/Math.max(1,n-1),Y=v=>Hh-24-v*(Hh-48)/mx;
+  const p1=s1.map((v,i)=>[X(i),Y(v)]),p2=s2.map((v,i)=>[X(i),Y(v)]),d1=smoothPath(p1,Hh-24),d2=smoothPath(p2,Hh-24);
+  const grid=[0,1,2,3].map(k=>`<line x1="${P}" x2="${W-P}" y1="${Y(mx*k/3)}" y2="${Y(mx*k/3)}" stroke="currentColor" stroke-opacity=".1"/><text x="2" y="${Y(mx*k/3)+4}" font-size="11" fill="currentColor" opacity=".5">${Math.round(mx*k/3)}</text>`).join('');
+  const lb=labels.map((l,i)=>i%Math.ceil(n/6)===0?`<text x="${X(i)}" y="${Hh-4}" font-size="11" text-anchor="middle" fill="currentColor" opacity=".55">${l}</text>`:'').join('');
+  return `<svg viewBox="0 0 ${W} ${Hh}" class="lsvg" role="img" aria-label="趨勢圖"><defs><linearGradient id="gA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#EC6C00" stop-opacity=".35"/><stop offset="1" stop-color="#EC6C00" stop-opacity="0"/></linearGradient></defs>${grid}${lb}<path d="${d1} L${X(n-1)},${Hh-24} L${X(0)},${Hh-24}Z" fill="url(#gA)"/><path d="${d1}" fill="none" stroke="#EC6C00" stroke-width="2.5"/><path d="${d2}" fill="none" stroke="#F5B642" stroke-width="2.5"/></svg>`}
+function mrView(L){if(!L.length)return '';const c=L.find(x=>x.id===view.mSel)||L[0];
+  return `<div class="mr"><aside class="ml">${L.map(x=>{const r=x.review,s=x.summary,g=grade(x),stt={pending:['待審核','a'],pass:['已通過','gr'],fail:['不通過','r'],followup:['補問中','o']}[r.state];return `<button class="mi ${x.id===c.id?'on':''}" data-a="msel" data-id="${x.id}"><span class="r1"><b>${esc(x.name)}</b><span class="pill">${g}</span><span class="sp"></span><span class="pill ${stt[1]}">${stt[0]}</span></span><span class="r2">匹配度 ${s?.fit??'—'}｜${r.state==='pending'?waitTxt(x):esc(UN(x.owner))}</span></button>`}).join('')}</aside><div class="mdt">${rvCard(c,true)}</div></div>`}
+function dash(){const A=S.cands,now=Date.now(),cnt=fn=>A.filter(fn).length,R=view.dr||30,t0=dayStart(now),since=t0-(R-1)*D,prevS=since-R*D;
+  const made=c=>c.contactAt||c.timeline?.[c.timeline.length-1]?.t||0,inR=(t,a,b)=>t>=a&&t<b;
+  const nNew=cnt(c=>inR(made(c),since,t0+D)),pNew=cnt(c=>inR(made(c),prevS,since));
+  const nApp=cnt(c=>c.callAppt&&inR(c.callAppt.t||c.callAppt.at,since,t0+D)),pApp=cnt(c=>c.callAppt&&inR(c.callAppt.t||c.callAppt.at,prevS,since));
+  const days=[...Array(R)].map((_,i)=>since+i*D),s1=days.map(d=>cnt(c=>dayStart(made(c))===d)),s2=days.map(d=>cnt(c=>c.callAppt&&dayStart(c.callAppt.t||c.callAppt.at)===d)),lab=days.map(d=>`${new Date(d).getMonth()+1}/${new Date(d).getDate()}`);
+  const pend=cnt(c=>c.review?.state==='pending'),late=cnt(c=>c.review?.state==='pending'&&c.review.sentAt<now-48*H),hired=cnt(c=>c.onboard?.done),active=cnt(c=>c.stage!=='reject');
+  const tel=cnt(c=>c.summary),pass=cnt(c=>c.review?.state==='pass'),offer=cnt(c=>['offer','onboard'].includes(c.stage)||c.onboard?.done);
+  // calendar
+  const dn=new Date(now),y=dn.getFullYear(),m=dn.getMonth(),first=new Date(y,m,1),len=new Date(y,m+1,0).getDate(),lead=(first.getDay()+6)%7,ivs=new Set(A.filter(c=>c.interview?.at&&c.stage!=='reject').map(c=>c.interview.at).filter(t=>{const d=new Date(t);return d.getFullYear()===y&&d.getMonth()===m}).map(t=>new Date(t).getDate()));
+  const cal=[...WK].map(w=>`<i class="h">${w}</i>`).join('')+[...Array(lead)].map(()=>'<i></i>').join('')+[...Array(len)].map((_,i)=>`<i class="${ivs.has(i+1)?'on':''} ${i+1===dn.getDate()?'td':''}">${i+1}</i>`).join('');
+  // weekday bars
+  const wk=[...Array(7)].map(()=>[0,0]);A.filter(c=>c.callAppt&&inR(c.callAppt.at,since,t0+8*D)).forEach(c=>{wk[wdOf(c.callAppt.at)][c.callAppt.confirmed===false?1:0]++});const wmx=Math.max(1,...wk.map(x=>x[0]+x[1])),peak=wk.reduce((b,x,i)=>x[0]+x[1]>wk[b][0]+wk[b][1]?i:b,0);
+  const bars=wk.map((x,i)=>`<div class="wb"><div class="col"><div class="stk" style="height:${(x[0]+x[1])/wmx*100}%">${i===peak&&x[0]+x[1]?`<em>${x[0]+x[1]}</em>`:''}<b class="t" style="flex:${x[1]}"></b><b class="c ${i===peak?'pk':''}" style="flex:${x[0]}"></b></div></div><span>週${WK[i]}</span></div>`).join('');
+  // bubbles
+  const src=tally(A.map(c=>c.source)).slice(0,3),tot=Math.max(1,src.reduce((s,x)=>s+x[1],0)),bub=src.map(([l,n],i)=>{const pc=Math.round(n/tot*100),sz=Math.round(70+pc*1.3);return `<div class="bb b${i}" style="width:${sz}px;height:${sz}px"><b>${pc}%</b><small>${esc(l)}</small></div>`}).join('');
+  const stg=STAGES.map(([k,l])=>[l,cnt(c=>c.stage===k)]),rej=tally(A.filter(c=>c.stage==='reject').map(c=>c.reject?.hrCat||c.reject?.cat||c.reject?.reason||'未填')).slice(0,5),sto=tally(A.map(c=>c.interview?.store)).slice(0,5),ivN=cnt(c=>c.interview?.at);
+  const rk=(L,empty)=>L.length?L.map(([l,n])=>`<li><span>${esc(l)}</span><b>${n}</b></li>`).join(''):`<li class="mute">${empty}</li>`;
+  const rg=[[7,'近 7 天'],[30,'近 30 天'],[90,'近 90 天']];
+  return shell('dash',`<div class="hdr"><h1>整體招募概況</h1><span class="sp"></span><div class="seg">${rg.map(([v,l])=>`<button data-a="drange" data-v="${v}" class="${R===v?'on':''}">${l}</button>`).join('')}</div></div>
+  <div class="dx"><section class="dc hero"><div class="dtop"><h2>招募趨勢</h2><span class="lg2"><i style="background:#EC6C00"></i>新增邀約　<i style="background:#F5B642"></i>約到電訪</span></div>
+   <div class="big2"><div><b>${nNew}</b>${dlt(nNew,pNew)}<small>新增邀約（${R} 天）</small></div><div><b>${nApp}</b>${dlt(nApp,pApp)}<small>約到電訪</small></div><div class="chips"><span>進行中 <b>${active}</b></span><span>等店長審核 <b>${pend}</b></span><span class="${late?'hot':''}">逾 48 小時未審 <b>${late}</b></span><span>已到職 <b>${hired}</b></span></div></div>${lineSvg(s1,s2,lab)}</section>
+   <section class="dc"><div class="dtop"><h2>${m+1} 月面試</h2></div><div class="dcal">${cal}</div><div class="bigline"><b>${ivs.size}</b><small>個面試日｜今天 ${dn.getMonth()+1}/${dn.getDate()}</small></div></section>
+   <section class="dc"><div class="dtop"><h2>電訪預約（依星期）</h2><span class="lg2"><i style="background:#EC6C00"></i>已確認　<i class="hat"></i>暫定</span></div><div class="wbars">${bars}</div></section>
+   <section class="dc"><div class="dtop"><h2>目前所在階段</h2></div><ul class="rk">${stg.map(([l,n])=>`<li><span>${l}</span><b class="bx">${n}</b></li>`).join('')}</ul></section>
+   <section class="dc"><div class="dtop"><h2>人選來源</h2></div><div class="bubs">${bub||'<span class="mute">尚無資料</span>'}</div><p class="small mute" style="margin:8px 0 0">完成電訪 ${tel}｜店長通過 ${pass}｜錄取 ${offer}</p></section>
+   <section class="dc"><div class="dtop"><h2>婉拒／淘汰原因</h2></div><ul class="rk">${rk(rej,'目前沒有')}</ul></section>
+   <section class="dc"><div class="dtop"><h2>面談門市</h2></div><div class="bigline"><b>${ivN}</b><small>面談人次</small></div><ul class="rk">${rk(sto,'尚未安排')}</ul></section></div>`)}
 function msgsPage(){const L=S.msgs.slice().sort((a,b)=>b.at-a.at),un=L.filter(m=>!m.read).length;
   return shell('msgs',`<div class="hdr"><h1>訊息</h1><span class="sp"></span><span class="pill ${un?'a':''}">未讀 ${un}</span></div>${L.map(m=>`<article class="card" style="margin-bottom:10px"><div class="row"><b>${esc(m.from)}</b><span class="small mute">${esc(m.role)}｜${fmt(m.at)}</span><span class="sp"></span>${m.read?'<span class="small mute">已讀</span>':`<button class="s" data-a="dirread" data-id="${m.id}">標示已讀</button>`}</div><p style="margin:6px 0 0;white-space:pre-wrap">${esc(m.text)}</p></article>`).join('')||'<p class="mute">目前沒有訊息。</p>'}`)}
 async function offerPage(){const app=document.getElementById('app'),tok=decodeURIComponent(location.hash.slice(7));
@@ -1075,6 +1112,8 @@ document.addEventListener('click',e=>{
    mgtag(){const k=byId(b.dataset.id);if(!k||!k.later)return;modal('標籤｜'+k.name,`<label>標籤<input name="tag" value="${esc(k.later.tag||'')}" placeholder="例：2 月可上班"></label>`,f=>{k.later.tag=f.tag.trim();save();render()},'儲存')},
    invtplsave(){const v=document.getElementById('f-invtpl').value;try{localStorage.setItem('tlw-invtpl',v)}catch(e){}toast('已儲存，請重新拖一次書籤');render()},
    invtplreset(){try{localStorage.removeItem('tlw-invtpl')}catch(e){}render()},
+   drange(){view.dr=+b.dataset.v;render()},
+   msel(){view.mSel=b.dataset.id;render()},
    dirread(){const m=S.msgs.find(x=>x.id===b.dataset.id);if(m){m.read=true;save();render()}},
    offnew(){const k=byId(b.dataset.id),o=S.offers.find(x=>x.id===k.slotOffer);modal('提供面試時段｜'+k.name,offerFields(k,o),f=>{if(makeOffer(k,f)===false)return false;toast('已建立，請複製通知訊息或用 Email 寄出')},'建立')},
    offcopy(){const k=byId(b.dataset.id),o=S.offers.find(x=>x.id===k.slotOffer);if(!o)return;navigator.clipboard.writeText(offMsg(k,o)).then(()=>toast('已複製，可貼到 104 站內信、LINE 或 Email'),()=>toast('無法自動複製，請手動選取連結'))},
