@@ -5,11 +5,14 @@
 create table if not exists public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,
   name text not null,
-  role text not null default 'hr' check (role in ('hr','mgr')),   -- hr = HR，mgr = 店長
+  role text not null default 'hr' check (role in ('hr','mgr','dir')),   -- hr = HR，mgr = 店長，dir = 總監（唯讀儀表板）
   base text not null default 'phone' check (base in ('phone','msg')), -- HR 預設班別：電話班／訊息班
   active boolean not null default true,
   created_at timestamptz not null default now()
 );
+
+alter table public.profiles drop constraint if exists profiles_role_check;
+alter table public.profiles add constraint profiles_role_check check (role in ('hr','mgr','dir'));
 
 -- 2. 系統資料：四張表結構相同（id + JSON 內容）
 create table if not exists public.candidates (
@@ -25,6 +28,18 @@ create table if not exists public.duty (       -- 電話班排班（每人每半
   updated_by uuid default auth.uid()
 );
 create table if not exists public.outreach (   -- 訊息班發送登記
+  id text primary key,
+  data jsonb not null,
+  updated_at timestamptz not null default now(),
+  updated_by uuid default auth.uid()
+);
+create table if not exists public.offers (    -- 面試時段邀約（應徵者用連結選時間）
+  id text primary key,
+  data jsonb not null,
+  updated_at timestamptz not null default now(),
+  updated_by uuid default auth.uid()
+);
+create table if not exists public.msgs (      -- 給總監的訊息
   id text primary key,
   data jsonb not null,
   updated_at timestamptz not null default now(),
@@ -48,19 +63,57 @@ grant execute on function public.is_member() to authenticated;
 create or replace function public.touch() returns trigger language plpgsql as $$
 begin new.updated_at = now(); new.updated_by = auth.uid(); return new; end $$;
 
+create or replace function public.is_staff() returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.profiles p where p.id = auth.uid() and p.active and p.role in ('hr','mgr'))
+$$;
+revoke all on function public.is_staff() from public;
+grant execute on function public.is_staff() to authenticated;
+
+-- HR／店長可讀寫；總監只能讀
 do $$
 declare t text;
 begin
-  foreach t in array array['candidates','duty','outreach','app_kv'] loop
+  foreach t in array array['candidates','duty','outreach','app_kv','offers'] loop
     execute format('alter table public.%I enable row level security', t);
     execute format('drop policy if exists member_all on public.%I', t);
-    execute format('create policy member_all on public.%I for all to authenticated using (public.is_member()) with check (public.is_member())', t);
+    execute format('drop policy if exists member_read on public.%I', t);
+    execute format('drop policy if exists staff_write on public.%I', t);
+    execute format('create policy member_read on public.%I for select to authenticated using (public.is_member())', t);
+    execute format('create policy staff_write on public.%I for all to authenticated using (public.is_staff()) with check (public.is_staff())', t);
     execute format('drop trigger if exists touch on public.%I', t);
     execute format('create trigger touch before insert or update on public.%I for each row execute function public.touch()', t);
     execute format('revoke all on public.%I from anon', t);
     execute format('grant select, insert, update, delete on public.%I to authenticated', t);
   end loop;
 end $$;
+
+-- 給總監的訊息：所有成員可寫、可讀、可標已讀
+alter table public.msgs enable row level security;
+drop policy if exists member_all on public.msgs;
+create policy member_all on public.msgs for all to authenticated using (public.is_member()) with check (public.is_member());
+drop trigger if exists touch on public.msgs;
+create trigger touch before insert or update on public.msgs for each row execute function public.touch();
+revoke all on public.msgs from anon;
+grant select, insert, update on public.msgs to authenticated;
+
+-- 應徵者（未登入）只能用「連結密碼」讀取與回覆自己的那一筆邀約
+create or replace function public.get_offer(tok text) returns jsonb
+language sql stable security definer set search_path = public as $$
+  select jsonb_build_object('name', data->>'name','store', data->>'store','slots', data->'slots','chosen', coalesce(data->'chosen','0'::jsonb),'reply', coalesce(data->>'reply',''))
+  from public.offers where id = tok
+$$;
+create or replace function public.answer_offer(tok text, pick bigint, note text) returns boolean
+language plpgsql security definer set search_path = public as $$
+begin
+  update public.offers set data = data || jsonb_build_object('chosen', coalesce(pick,0), 'reply', coalesce(left(note,500),''), 'answeredAt', (extract(epoch from now())*1000)::bigint)
+   where id = tok and (coalesce(pick,0) = 0 or data->'slots' @> to_jsonb(pick));
+  return found;
+end $$;
+revoke all on function public.get_offer(text) from public;
+revoke all on function public.answer_offer(text, bigint, text) from public;
+grant execute on function public.get_offer(text) to anon, authenticated;
+grant execute on function public.answer_offer(text, bigint, text) to anon, authenticated;
 
 alter table public.profiles enable row level security;
 drop policy if exists read_profiles on public.profiles;
@@ -73,7 +126,7 @@ grant select on public.profiles to authenticated;
 do $$
 declare t text;
 begin
-  foreach t in array array['candidates','duty','outreach','app_kv'] loop
+  foreach t in array array['candidates','duty','outreach','app_kv','offers','msgs'] loop
     if not exists (select 1 from pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename=t) then
       execute format('alter publication supabase_realtime add table public.%I', t);
     end if;
@@ -88,5 +141,5 @@ end $$;
 -- select id, '王小明', 'hr', 'phone' from auth.users where email = 'someone@example.com'
 -- on conflict (id) do update set name = excluded.name, role = excluded.role, base = excluded.base, active = true;
 --
--- role：'hr'（HR）或 'mgr'（店長）；base：'phone'（電話班）或 'msg'（訊息班），店長填 'phone' 即可。
+-- role：'hr'（HR）、'mgr'（店長）或 'dir'（總監，唯讀儀表板＋收訊息）；base：'phone'（電話班）或 'msg'（訊息班），店長填 'phone' 即可。
 -- 停用某人：update public.profiles set active = false where name = '王小明';
