@@ -296,6 +296,7 @@ const H=3600e3, D=24*H;
 const STAGES=[['invite','邀約'],['phone','電訪'],['interview','面試'],['offer','錄取'],['onboard','報到'],['reject','淘汰']];
 const SL=Object.fromEntries(STAGES);
 const FLOW=STAGES.slice(0,5).map(s=>s[0]);
+{const m=location.hash.match(/^#imp=(.+)$/);if(m){try{sessionStorage.setItem('tlw-imp',m[1])}catch(e){}history.replaceState(null,'',location.pathname+'#import')}}
 let USERS=[],loginList=[];
 const UN=id=>USERS.find(u=>u.id===id)?.name||(id?'（已停用）':'待認領');
 const STORE='特力屋管家招募', JOB='特力屋管家';
@@ -545,7 +546,7 @@ const reasonBody=(list,extra='')=>`<label>原因<select name="reason" id="f-reas
 function shell(active,body){
   const pend=S.cands.filter(c=>c.review?.state==='pending').length;
   const unread=S.msgs.filter(m=>!m.read).length;
-  const items=isDir()?[['dash','整體概況'],['msgs','訊息',unread]]:isMsg()?[['home','首頁'],['helper','104 訊息助手'],['calls','電訪行事曆'],['sent','發送登記'],['list','候選人']]:isHR()?[['home','首頁'],['calls','電訪行事曆'],['phone','電訪頁'],['list','候選人']]:[['review','已完成電訪',pend],['calendar','面試行事曆'],['list','候選人']];
+  const items=isDir()?[['dash','整體概況'],['msgs','訊息',unread]]:isMsg()?[['home','首頁'],['helper','104 訊息助手'],['import','104 一鍵帶入'],['calls','電訪行事曆'],['sent','發送登記'],['list','候選人']]:isHR()?[['home','首頁'],['calls','電訪行事曆'],['phone','電訪頁'],['list','候選人']]:[['review','已完成電訪',pend],['calendar','面試行事曆'],['list','候選人']];
   return `<div class="app"><aside class="side"><div class="logo">特力屋ATS <small class="st">｜${STORE}</small></div>
   <nav>${items.map(([h,l,n])=>`<a href="#${h}" class="${active===h?'on':''}">${l}${n?`<b>${n}</b>`:''}</a>`).join('')}</nav></aside><div class="mainwrap"><header class="top"><div class="me"><span id="sync" class="sync ${syncState}" title="${esc(syncErr)}">${syncLabel()}</span><span>${esc(me.name)}｜${ROLE_N[me.role]}${isHR()&&!isMsg()&&dutyList(Date.now()).includes(me.id)?'｜<b>值班中</b>':''}</span>${isHR()?`<div class="seg" role="group" aria-label="班別"><button data-a="setshift" data-v="phone" class="${isMsg()?'':'on'}">電話班</button><button data-a="setshift" data-v="msg" class="${isMsg()?'on':''}">訊息班</button></div><button data-a="goroster" class="${active==='roster'?'p':''}">排班</button>`:''}${isDir()?'':'<button data-a="dirwrite">寫給總監</button><button data-a="backup">備份</button>'}<button data-a="logout">登出</button></div></header><main>${body}</main></div></div>`}
 
@@ -931,10 +932,44 @@ function recontactBar(c){if(c.stage==='reject')return '';
   if(c.recontact)return `<div class="banner" style="margin-top:10px"><b>暫緩聯絡：</b>預計 ${fmtD(c.recontact)} 再聯絡${c.recontactNote?'｜'+esc(c.recontactNote):''} <button class="s" data-a="rcset" data-id="${c.id}">改日期</button> <button class="s" data-a="rcdone" data-id="${c.id}">已聯絡，清除</button></div>`;
   return c.stage==='invite'?`<div class="row" style="margin-top:8px"><button class="s" data-a="rcset" data-id="${c.id}">設為暫緩聯絡（對方之後才能聯絡）</button></div>`:''}
 
+/* ===== 104 書籤小工具：在 104 頁面點一下，把人選帶到系統 ===== */
+const BM_SRC=function(){var q=function(r,s){return r.querySelector(s)},t=function(e){return e?e.textContent.trim().replace(/\s+/g,' '):''},O=location.origin,APP='__APP__';
+  function one(c){var a=q(c,'h2[data-qa-id="cardBasicData"] .userInfo-wrap a.name')||q(c,'.userInfo-wrap a.name')||q(c,'a[href*="SearchResumeMaster"]'),h=a?a.href:'',m=h.match(/[?&]idno=([0-9a-zA-Z_-]+)/i),id=m?m[1]:'',
+    ar=t(q(c,'li[data-qa-id="cardPreferArea"]')).replace(/^希望工作地\s*[：:]\s*/,''),ex=q(c,'[data-qa-id="cardRecentExp"], [data-qa-id="cardJobExp"], [data-qa-id*="Exp"]')||q(c,'.experience-item, .work-exp');
+    return {name:t(a),id104:id,resumeUrl:id?O+'/search/SearchResumeMaster?idno='+id:h.split('?')[0],recentExperience:t(ex).slice(0,80),preferredArea:ar}}
+  var L=[].slice.call(document.querySelectorAll('[data-qa-id="resumeCard"], .resume-info.user-info')).map(one).filter(function(x){return x.name||x.id104});
+  if(!L.length){var im=location.href.match(/[?&]idno=([0-9a-zA-Z_-]+)/i),id=im?im[1]:'',ne=q(document,'a.name, [data-qa-id="candidate-name"], .candidate-name, .user-name, h1'),ae=q(document,'li[data-qa-id="cardPreferArea"], [data-qa-id="preferred-area"]');
+    if(id||ne)L=[{name:t(ne),id104:id,resumeUrl:id?O+'/search/SearchResumeMaster?idno='+id:location.href.split('?')[0],recentExperience:'',preferredArea:t(ae).replace(/^希望工作地\s*[：:]\s*/,'')}]}
+  if(!L.length){alert('這一頁找不到人選。請在 104 的搜尋結果頁或履歷頁使用。');return}
+  var j=JSON.stringify({v:1,m:/msgMaster/.test(location.href)?'reply':'invite',list:L.slice(0,30)}),b=btoa(unescape(encodeURIComponent(j))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+  if(!window.open(APP+'#imp='+b,'_blank'))alert('瀏覽器擋住了彈出視窗，請允許後再按一次。')}.toString();
+const bmHref=()=>'javascript:('+encodeURIComponent(BM_SRC.replace('__APP__',location.origin+location.pathname).replace(/^function\s*\(\)\s*/,'function()').replace(/\n\s*/g,' ')).replace(/'/g,'%27')+')()';
+const impData=()=>{try{const s=sessionStorage.getItem('tlw-imp');if(!s)return null;return JSON.parse(decodeURIComponent(escape(atob(s.replace(/-/g,'+').replace(/_/g,'/')))))}catch(e){return null}};
+const impFind=x=>S.cands.find(c=>(x.id104&&c.id104===x.id104)||c.name===x.name);
+function importPage(){const d=impData();
+  const setup=`<section class="card"><h2>一次設定：把「帶入特力屋ATS」加進書籤列</h2><ol style="margin:6px 0 0;padding-left:20px;line-height:1.9"><li>按 Ctrl+Shift+B（Mac 是 ⌘+Shift+B）顯示書籤列。</li><li>把下面橘色按鈕用滑鼠<b>拖到書籤列</b>。</li><li>到 104 的搜尋結果頁或履歷頁，<b>點一下書籤</b>，就會在這個系統開啟確認頁。</li></ol>
+   <p style="margin:12px 0 4px"><a class="btn p" id="bm" href="${esc(bmHref())}" style="display:inline-block;padding:10px 18px;background:#EC6C00;color:#fff;border-radius:8px;text-decoration:none;font-weight:700" onclick="alert('請用拖曳的，把這個按鈕拖到書籤列。');return false">＋ 帶入特力屋ATS</a></p>
+   <p class="small mute" style="margin:6px 0 0">只會抓姓名、104 識別碼、履歷連結、最近經歷、希望工作地，不會抓年齡與性別。不需要把 104 帳密交給任何人。</p></section>`;
+  if(!d||!d.list?.length)return shell('import',`<div class="hdr"><h1>104 一鍵帶入</h1></div>${setup}`);
+  const rows=d.list.map((x,i)=>{const e=impFind(x),st=!e?['新名單','gr']:e.stage==='reject'?['曾婉拒／已淘汰','r']:['系統已有：'+(e.status||SL[e.stage]),'a'];
+    return `<tr><td><input type="checkbox" data-imp="${i}" ${e?'':'checked'} aria-label="選取"></td><td><b>${esc(x.name)}</b><br><span class="small mute">${esc(x.id104)}</span></td><td>${esc(x.recentExperience||'—')}</td><td>${esc(x.preferredArea||'—')}</td><td><span class="pill ${st[1]}">${st[0]}</span></td></tr>`}).join('');
+  return shell('import',`<div class="hdr"><h1>確認要帶入的人選（${d.list.length}）</h1><span class="sp"></span><button data-a="impclear">取消</button></div>
+   <section class="card"><div class="tw"><table class="stack"><thead><tr><th></th><th>姓名／識別碼</th><th>最近經歷</th><th>希望工作地</th><th>系統狀態</th></tr></thead><tbody>${rows}</tbody></table></div>
+   <div class="acts" style="margin-top:12px"><button class="p" data-a="impgo">帶入選取的人（建立候選人）</button><button data-a="impdecl">標記為訊息婉拒</button></div>
+   <p class="small mute" style="margin:8px 0 0">已在系統裡的人不會重複建立，只會補上履歷連結。</p></section>${setup}`)}
+function impMake(x,d,decl){let e=impFind(x);const by=me.name;
+  if(e){if(x.resumeUrl&&!e.resume)e.resume=x.resumeUrl;if(x.id104&&!e.id104)e.id104=x.id104;if(decl&&e.stage!=='reject'){e.prevStage=e.stage;e.stage='reject';e.firstReply=e.firstReply||Date.now();e.status='已結案';e.reject={reason:'訊息婉拒',note:'',cat:'',hrCat:''};log(e,'104 一鍵帶入：標記訊息婉拒')}return e}
+  const reply=d.m==='reply';e=mk({id:uid('c'),name:x.name,id104:x.id104||'',resume:x.resumeUrl||'',bg:x.recentExperience||'',note:x.preferredArea?'希望工作地：'+x.preferredArea:'',source:reply?'104 應徵':'104 主動邀約',owner:me.id});
+  if(reply)e.firstReply=Date.now();
+  if(decl){e.prevStage='invite';e.stage='reject';e.firstReply=e.firstReply||Date.now();e.status='已結案';e.reject={reason:'訊息婉拒',note:'',cat:'',hrCat:''};e.timeline.unshift({t:Date.now(),by,text:'104 一鍵帶入：訊息婉拒'})}
+  else e.timeline.unshift({t:Date.now(),by,text:'104 一鍵帶入建檔'});
+  S.cands.unshift(e);return e}
+
 function render(){if(/^#offer=/.test(location.hash))return;const app=document.getElementById('app');
   if(!me){app.innerHTML=login();return}
   let h=location.hash.slice(1)||'home';const route=h.split('-')[0];
   const allow=isDir()?['dash','msgs']:isMsg()?['home','helper','calls','sent','roster','list','cand']:isMgr()?['review','calendar','list','cand']:['home','list','calls','roster','phone','cand'];
+  if(isHR())allow.push('import');
   if(!allow.includes(route)){h=land();history.replaceState(null,'','#'+h)}
   let html;
   if(h.startsWith('cand-'))html=detail(h.slice(5));
@@ -945,6 +980,7 @@ function render(){if(/^#offer=/.test(location.hash))return;const app=document.ge
   else if(h==='calls'&&isHR())html=calls();
   else if(h.startsWith('phone')&&isHR()&&!isMsg())html=phonePage(h.slice(6));
   else if(h==='review')html=review();
+  else if(h==='import'&&isHR())html=importPage();
   else if(h==='helper'&&isMsg())html=helperPage();
   else if(h==='dash'&&isDir())html=dash();
   else if(h==='msgs'&&isDir())html=msgsPage();
@@ -1004,6 +1040,11 @@ document.addEventListener('click',e=>{
      save();toast('已設定，到期會出現在首頁待辦');hlp={msg:'',name:'',res:null,err:'',busy:false,slots:[]};render()},
    rcset(){const k=byId(b.dataset.id);modal('暫緩聯絡｜'+k.name,`<label>預計再聯絡日<input type="date" name="rc" required value="${k.recontact?toLocalDate(k.recontact):''}"></label><label>備註<input name="rn" value="${esc(k.recontactNote||'')}" placeholder="例：過年後再聯絡"></label>`,f=>{if(!f.rc){toast('請選日期');return false}k.recontact=parseDate(f.rc);k.recontactNote=f.rn||'';k.status='暫緩聯絡';log(k,'暫緩聯絡，預計 '+f.rc+' 再聯絡'+(f.rn?'：'+f.rn:''));toast('已設定')},'儲存')},
    rcdone(){const k=byId(b.dataset.id);k.recontact=0;k.recontactNote='';k.status='待聯繫';log(k,'已再次聯絡，取消暫緩');save();render()},
+   impclear(){try{sessionStorage.removeItem('tlw-imp')}catch(e){}render()},
+   impgo(){const d=impData();if(!d)return;const ix=[...document.querySelectorAll('[data-imp]:checked')].map(e=>+e.dataset.imp);if(!ix.length)return toast('請先勾選要帶入的人');let n=0,u=0;ix.forEach(i=>{const x=d.list[i],ex=impFind(x);impMake(x,d,false);ex?u++:n++});
+     try{sessionStorage.removeItem('tlw-imp')}catch(e){}save();toast(`已建立 ${n} 位${u?`，${u} 位已在系統（已補履歷連結）`:''}`);location.hash='list'},
+   impdecl(){const d=impData();if(!d)return;const ix=[...document.querySelectorAll('[data-imp]:checked')].map(e=>+e.dataset.imp);if(!ix.length)return toast('請先勾選');ix.forEach(i=>impMake(d.list[i],d,true));
+     try{sessionStorage.removeItem('tlw-imp')}catch(e){}save();toast(`已登記 ${ix.length} 位訊息婉拒`);location.hash='list'},
    async aicheck(){await aiCheck();render();toast(aiInfo.ok?'已連到 AI 後端':'還是連不到，請確認後端已啟動')},
    async aifill(){const tr=val('f-tr').trim();if(!tr)return toast('請先貼上或選擇逐字稿');const qs=script(c);b.disabled=true;toast('AI 處理中…');
      try{const r=await aiCall('/api/ai/fill',{transcript:tr,questions:qs.map(q=>({id:q.id,q:q.key+'：'+q.q.split('\n')[0],opts:q.opts||undefined}))});readAnswers(c);let n=0;

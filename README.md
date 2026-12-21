@@ -54,3 +54,6 @@ node server.js           # 需要 Node 18+，無須 npm install
 
 ## AI（Vercel 版）
 Vercel → Project → Settings → Environment Variables 新增 `ANTHROPIC_API_KEY`（Claude Console 的金鑰），Redeploy。網站會呼叫同網域的 `/api/ai/*`（`api/ai/[action].js`，Supabase 登入驗證後才能用），金鑰不會進網頁。功能：電訪逐字稿填答、重點摘要、104 訊息助手。本機也可用 `server/server.js` 接實驗室 Qwen。
+
+## 104 書籤小工具（免安裝擴充功能）
+系統「104 一鍵帶入」頁有一顆橘色按鈕，拖到瀏覽器書籤列即可。在 104 搜尋結果頁／履歷頁點書籤，會開啟系統的確認頁（查重後一鍵建檔或標記訊息婉拒）。只抓姓名、識別碼、履歷連結、最近經歷、希望工作地，不含年齡與性別。
