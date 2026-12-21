@@ -1143,10 +1143,11 @@ function amCard(c,wait){const body=wait?'':`<textarea data-am="${c.id}" id="f-am
   return `<div class="am"><div class="row" style="gap:8px"><b>${esc(c.name)}</b><span class="pill ${c.callAppt?'gr':'a'}">${c.callAppt?'已排 '+fmt(c.callAppt.at):wait?'已傳時段，待對方回覆':'待約時間'}</span><span class="small mute">${esc(c.job104||'')}</span></div>${body}</div>`}
 function amWaitCard(c,free){const ts=free||c.offeredSlots||[],lr=c.lastReply,sg=lr?inferSlot(lr.text,ts):null,L=t=>fmtD(t).slice(5)+'（週'+WK[wdOf(t)]+'）'+fmt(t).slice(6),ok=sg&&sg.t;
   const acts=[];if(ok)acts.push(`<button class="p" data-a="ambook" data-id="${c.id}" data-t="${sg.t}">登記電訪（暫定）</button>`);
-  else{if(free)acts.push(`<button class="p" data-a="amback" data-id="${c.id}">改傳可約時段訊息</button>`);acts.push(`<a class="btn" href="#calls">到行事曆另約</a>`)}
-  acts.push(`<button class="g" data-a="amskip" data-id="${c.id}">不處理</button>`);
-  return `<div class="am"><div class="row" style="gap:8px;flex-wrap:wrap"><b>${esc(c.name)}</b>${free?'<span class="pill gr">對方已回覆時間</span>':'<span class="small mute">已傳 '+fmt(c.sentSlotsAt)+'｜'+ts.map(L).join('、')+'</span>'}</div>
-  ${lr?`<p style="margin:6px 0">${esc(lr.text)}</p>`:''}
+  else acts.push(`<button class="p" data-a="amback" data-id="${c.id}">改傳可約時段訊息</button>`);
+  acts.push(`<button data-a="amskip" data-id="${c.id}">不處理</button>`);
+  return `<div class="am" style="padding:14px 0"><div class="row" style="gap:8px;flex-wrap:wrap;font-size:16px"><b>${esc(c.name)}</b>${free?'<span class="pill gr">對方已回覆時間</span>':'<span class="small mute">已傳 '+fmt(c.sentSlotsAt)+'</span>'}</div>
+  ${free?'':`<div class="small mute" style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">傳給對方的時段：${ts.map(t=>`<span class="pill">${L(t)}</span>`).join('')||'—'}</div>`}
+  ${lr?`<p style="margin:10px 0;padding:8px 12px;background:rgba(128,128,128,.12);border-radius:8px">對方回覆：${esc(lr.text)}</p>`:''}
   ${ok?`<div class="banner" style="margin:6px 0"><b>安排在 ${L(sg.t)}</b>　<span class="small">${esc(sg.why)}</span></div>`:(lr?'<div class="banner" style="margin:6px 0">沒有合適的時段，請改傳可約時段或另約</div>':'')}
   <div class="acts" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px">${acts.join('')}</div></div>`}
 function amLists(){const act=S.cands.filter(c=>c.intent==='yes'&&c.stage==='invite'&&!c.amSkip),R=act.filter(c=>c.replyTime&&!c.callAppt&&!c.sentSlotsAt).sort((a,b)=>(a.lastReply?.at||0)-(b.lastReply?.at||0)),L=act.filter(c=>!(c.replyTime&&!c.callAppt&&!c.sentSlotsAt)).filter(c=>(!c.callAppt&&!c.sentSlotsAt)||(c.callAppt&&!c.sentConfirmAt)).sort((a,b)=>(a.firstReply||0)-(b.firstReply||0)),W=act.filter(c=>c.sentSlotsAt&&!c.callAppt).sort((a,b)=>a.sentSlotsAt-b.sentSlotsAt);
