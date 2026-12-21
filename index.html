@@ -956,7 +956,7 @@ document.addEventListener('click',e=>{
    offnew(){const k=byId(b.dataset.id),o=S.offers.find(x=>x.id===k.slotOffer);modal('提供面試時段｜'+k.name,offerFields(k,o),f=>{if(makeOffer(k,f)===false)return false;toast('已建立，請複製通知訊息或用 Email 寄出')},'建立')},
    offcopy(){const k=byId(b.dataset.id),o=S.offers.find(x=>x.id===k.slotOffer);if(!o)return;navigator.clipboard.writeText(offMsg(k,o)).then(()=>toast('已複製，可貼到 104 站內信、LINE 或 Email'),()=>toast('無法自動複製，請手動選取連結'))},
    mgsave(){const k=byId(b.dataset.id),g=id=>val('f-mg-'+id),mg=k.mg||(k.mg={});mg.nextAct=g('na');mg.result=g('rs');const stv=g('st'),iv=g('iv'),dc=g('dc'),sd=g('sd'),t=iv?+new Date(iv):0;
-     if(t&&t!==k.interview?.at){if(sched(k,t,stv)===false)return}else k.interview={at:t?k.interview.at:0,store:stv};
+     if(t&&t!==k.interview?.at){if(sched(k,t,stv)===false)return}else k.interview={at:k.interview?.at||0,store:stv};
      if(dc){k.reject=k.reject||{reason:'',note:'',cat:'',hrCat:''};k.reject.hrCat=dc}else if(k.reject)k.reject.hrCat='';
      mg.start=sd?parseDate(sd):0;k.stay90=g('s9');k.email=g('em').trim();log(k,'主管更新面談紀錄');save();render();toast('已儲存')},
    'm-pass'(){const k=byId(b.dataset.id);modal('通過 '+k.name,`<label>給 HR 的備註<textarea name="note" id="f-pn" placeholder="選填"></textarea></label><h3 style="margin:10px 0 0">面談安排</h3>`+offerFields(k),f=>{
