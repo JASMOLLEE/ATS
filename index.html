@@ -233,7 +233,7 @@ main{max-width:none}
 .rk{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}.rk li{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--bg);border-radius:12px;padding:8px 12px}.rk .bx{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:2px 12px;min-width:44px;text-align:center;font-size:18px}.rk b{font-size:16px}
 .bubs{position:relative;display:flex;align-items:center;justify-content:center;gap:0;min-height:190px;flex-wrap:wrap}.bb{border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#222;margin:-8px}.bb b{font-size:22px}.bb small{font-size:11px;line-height:1.2;padding:0 6px}.bb.b0{background:#EC6C00;color:#fff;z-index:1}.bb.b1{background:#F5B642}.bb.b2{background:#8FD3C0}
 @media(max-width:1100px){.dx .dc,.dx .dc:nth-child(n){grid-column:span 12}}
-.mr{display:grid;grid-template-columns:minmax(260px,340px) minmax(0,1fr);gap:16px;align-items:start;margin-top:6px}.ml{display:flex;flex-direction:column;gap:8px;position:sticky;top:76px;max-height:calc(100vh - 100px);overflow:auto}.mi{display:flex;flex-direction:column;gap:2px;text-align:left;width:100%;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 14px;min-height:0}.mi.on{border-color:#EC6C00;background:var(--redbg)}.mi .r1{display:flex;align-items:center;gap:8px}.mi .r2{font-size:13px;color:var(--mute)}@media(max-width:900px){.mr{grid-template-columns:minmax(0,1fr)}.ml{position:static;max-height:none}}
+.mq{display:flex;flex-direction:column;gap:10px;margin-top:8px}.mrow{display:grid;grid-template-columns:auto minmax(0,1fr) 110px auto;gap:14px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 16px}.mrow .fz b{font-size:26px;line-height:1}.mrow .fz .fit{margin-top:4px}.mrow .acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin:0}.mrow .pts{margin:4px 0 0;font-size:14px;color:var(--mute)}@media(max-width:800px){.mrow{grid-template-columns:auto minmax(0,1fr) auto}.mrow .acts{grid-column:1/-1;justify-content:flex-start}}.mr{display:grid;grid-template-columns:minmax(260px,340px) minmax(0,1fr);gap:16px;align-items:start;margin-top:6px}.ml{display:flex;flex-direction:column;gap:8px;position:sticky;top:76px;max-height:calc(100vh - 100px);overflow:auto}.mi{display:flex;flex-direction:column;gap:2px;text-align:left;width:100%;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 14px;min-height:0}.mi.on{border-color:#EC6C00;background:var(--redbg)}.mi .r1{display:flex;align-items:center;gap:8px}.mi .r2{font-size:13px;color:var(--mute)}@media(max-width:900px){.mr{grid-template-columns:minmax(0,1fr)}.ml{position:static;max-height:none}}
 .login{min-height:100vh}.login .who>*{max-width:460px;width:100%}
 @media(min-width:901px){.kpi.k5{grid-template-columns:repeat(5,minmax(0,1fr))!important}.kpi.k5 div:last-child:nth-child(odd){grid-column:auto!important}}
 @media(min-width:1200px){.kpi{gap:16px}.kpi div{padding:18px 22px}.kpi b{font-size:38px}.dash{gap:20px}.grid2{gap:20px}}
@@ -543,7 +543,7 @@ async function restoreFile(f){const el=document.getElementById('rs-prev'),ok=doc
   try{restoreData=await readBackup(f);const o=restoreData.out;el.innerHTML=`<b style="color:var(--ink)">${esc(f.name)}</b><br>備份時間 ${esc(fmtD(restoreData.meta.at)+' '+fmt(restoreData.meta.at).slice(6))}｜候選人 ${o.candidates.length} 位｜排班 ${o.duty.length} 格｜發送登記 ${o.outreach.length} 筆`;ok.disabled=false}
   catch(e){restoreData=null;el.innerHTML=`<span style="color:var(--ald);font-weight:700">${esc(e.message||e)}</span>`;ok.disabled=true}}
 
-const land=()=>isDir()?'dash':isMgr()?'review':'home';
+const land=()=>isDir()?'dash':isMgr()?'pending':'home';
 const grade=c=>{const s=c.summary;if(!s)return 'C';return s.rec!=='不推薦'&&s.fit>=80?'A':s.rec!=='不推薦'&&s.fit>=65?'B':'C'};
 const light=c=>{if(!c.review||c.review.state!=='pending')return '';const h=(Date.now()-c.review.sentAt)/H;const k=h>48?'r':h>24?'y':'g';return `<span class="light ${k}" title="已等待 ${Math.floor(h)} 小時"></span>`};
 const waitTxt=c=>{const h=Math.floor((Date.now()-c.review.sentAt)/H);return h<1?'剛送出':`已等待 ${h} 小時`};
@@ -561,7 +561,7 @@ const reasonBody=(list,extra='')=>`<label>原因<select name="reason" id="f-reas
 function shell(active,body){
   const pend=S.cands.filter(c=>c.review?.state==='pending').length;
   const unread=S.msgs.filter(m=>!m.read).length;
-  const items=isDir()?[['dash','整體概況']]:isMsg()?[['home','首頁'],['helper','104 訊息助手'],['import','104 一鍵帶入'],['calls','電訪行事曆'],['sent','發送登記'],['list','候選人']]:isHR()?[['home','首頁'],['calls','電訪行事曆'],['phone','電訪頁'],['list','候選人']]:[['review','已完成電訪',pend],['calendar','面試行事曆'],['msgs','訊息',unread],['list','候選人']];
+  const items=isDir()?[['dash','整體概況']]:isMsg()?[['home','首頁'],['helper','104 訊息助手'],['import','104 一鍵帶入'],['calls','電訪行事曆'],['sent','發送登記'],['list','候選人']]:isHR()?[['home','首頁'],['calls','電訪行事曆'],['phone','電訪頁'],['list','候選人']]:[['pending','待審核',pend],['review','已完成電訪'],['calendar','面試行事曆'],['msgs','訊息',unread],['list','候選人']];
   return `<div class="app"><aside class="side"><div class="logo">特力屋ATS <small class="st">｜${STORE}</small></div>
   <nav>${items.map(([h,l,n])=>`<a href="#${h}" class="${active===h?'on':''}">${l}${n?`<b>${n}</b>`:''}</a>`).join('')}</nav></aside><div class="mainwrap"><header class="top"><div class="me"><span id="sync" class="sync ${syncState}" title="${esc(syncErr)}">${syncLabel()}</span><span>${esc(me.name)}｜${ROLE_N[me.role]}${isHR()&&!isMsg()&&dutyList(Date.now()).includes(me.id)?'｜<b>值班中</b>':''}</span>${isHR()?`<div class="seg" role="group" aria-label="班別"><button data-a="setshift" data-v="phone" class="${isMsg()?'':'on'}">電話班</button><button data-a="setshift" data-v="msg" class="${isMsg()?'on':''}">訊息班</button></div><button data-a="goroster" class="${active==='roster'?'p':''}">排班</button>`:''}${isDir()?'':(isHR()?'<button data-a="dirwrite">寫給主管</button>':'')+'<button data-a="backup">備份</button>'}<button data-a="logout">登出</button></div></header><main>${body}</main></div></div>`}
 
@@ -732,7 +732,7 @@ function callPanel(c){const qs=script(c);const A=c.call.answers;const filled=qs.
   ${qs.map((q,i)=>{const a=A[q.id]||{text:'',pick:''};const low=a.conf!=null&&a.conf<.75&&!a.ok;return `<div class="qa ${low?'low':''}"><div class="qq"><span class="qn">${i+1}</span><b style="white-space:pre-line">${esc(q.q)}</b>${a.conf!=null?`<span class="pill ${a.conf<.75?'a':'gr'}">AI 信心 ${Math.round(a.conf*100)}%</span>`:''}</div>
    ${q.opts?`<select data-pick="${q.id}" ${locked?'disabled':''}>${opts(q.opts,a.pick,'請選擇')}</select>`:''}
    <textarea data-ans="${q.id}" ${locked?'disabled':''} placeholder="在這裡記下對方的回答">${esc(a.text)}</textarea>${a.conf!=null?`<label><input type="checkbox" data-ok="${q.id}" ${a.ok?'checked':''} ${locked?'disabled':''}> 已核對 AI 填的內容</label>`:''}</div>`}).join('')}
-  ${locked?'':`<div class="row" style="margin-top:10px"><span class="sp"></span>${aiInfo.ok&&aiInfo.configured?'<button data-a="aisum">AI 整理摘要</button>':''}<button class="p" data-a="gensum">整理成重點摘要</button></div>`}</section>`}
+  ${locked||c.review?'':`<div class="row" style="margin-top:10px"><span class="sp"></span><button class="p" data-a="sendmgr">確認送出給主管</button></div>`}</section>`}
 const aiBox=()=>{const on=aiInfo.ok&&aiInfo.configured;
   const why=!aiInfo.ok?'找不到 AI 服務（/api/ai）。請確認 Vercel 已部署最新版並 Redeploy；本機使用則要先啟動 server。':!aiInfo.configured?'AI 服務已連上，但後端還沒有金鑰。請到 Vercel → Settings → Environment Variables 新增 ANTHROPIC_API_KEY，存檔後 Redeploy。':'';
   return `<div class="aibox"><p class="small" style="margin:0 0 6px"><b>AI 依逐字稿填答</b>${aiInfo.ok?`　<span class="pill ${aiInfo.configured?'gr':'a'}">${aiInfo.configured?esc(aiInfo.provider+'｜'+aiInfo.model):'後端未設定金鑰'}</span>`:'　<span class="pill a">AI 服務未連線</span>'}</p>
@@ -762,7 +762,7 @@ function sumView(c){const s=c.summary,r=c.review||{};
   ${r.ask&&r.reply?`<p class="small" style="margin:6px 0 0"><span class="mute">先前補問：</span>${esc(r.ask)}<br><span class="mute">實習生 回覆：</span>${esc(r.reply)}</p>`:''}`}
 function stagePanel(c){const s=c.stage;
   if(s==='invite')return isMsg()?`${contactPanel(c)}${bookPanel(c)}`:`<section class="card"><h2>邀約</h2><p class="mute" style="margin:4px 0 0">已發出電訪邀約。對方回覆後，由訊息班登記電訪時間，電話班會在電訪行事曆看到。</p></section>${contactPanel(c)}`;
-  if(s==='phone')return `${apptCard(c)}${callPanel(c)}${c.summary?sumPanel(c):''}${contactPanel(c)}`;
+  if(s==='phone')return `${apptCard(c)}${callPanel(c)}${c.summary&&c.review?sumPanel(c):''}${contactPanel(c)}`;
   if(s==='interview'){const iv=c.interview?.at;return `${c.summary?`<section class="card"><h2>主管已通過的摘要</h2>${sumView(c)}${c.review?.note?'':''}</section>`:''}
    <section class="card"><h2>面試</h2>${iv?`<p>主管已排定：<b>${fmt(iv)}</b>（${esc(c.interview.store||'門市待定')}）</p><div class="row"><button data-a="reject">面試未通過</button><span class="sp"></span><button class="p" data-a="offer">錄取</button></div>`:'<p class="mute" style="margin:4px 0 0">主管已通過，等主管在面試行事曆安排時間。</p>'}</section>${contactPanel(c)}`}
   if(s==='offer')return `<section class="card"><h2>錄取</h2><p>原因：<b>${esc(c.offer.reason)}</b>${c.offer.note?'｜'+esc(c.offer.note):''}<br>預計到職：<b>${fmtD(c.offer.start)}</b></p>
@@ -836,7 +836,7 @@ function settingsInner(){return `
   <div class="row" style="margin-top:10px"><input id="f-st" placeholder="新增狀態，例：待複試" style="flex:1"><button data-a="addst">新增</button></div></section></div></div>`}
 
 function phonePage(sel){
-  const L=S.cands.filter(c=>c.stage==='phone').sort((a,b)=>((b.callAppt?.hr===me.id)-(a.callAppt?.hr===me.id))||((a.callAppt?.at||9e15)-(b.callAppt?.at||9e15)));
+  const L=S.cands.filter(c=>c.stage==='phone'&&(!c.review||c.review.state==='followup')&&(!c.callAppt?.done||c.review?.state==='followup')).sort((a,b)=>((b.callAppt?.hr===me.id)-(a.callAppt?.hr===me.id))||((a.callAppt?.at||9e15)-(b.callAppt?.at||9e15)));
   const c=byId(sel)&&byId(sel).stage==='phone'?byId(sel):L[0];phoneSel=c?c.id:null;
   const row=x=>{const a=x.callAppt,n=Object.values(x.call.answers||{}).filter(v=>v.text).length;return `<a class="ir ${c&&x.id===c.id?'on':''}" href="#phone-${x.id}"><span class="row" style="gap:6px"><b>${esc(x.name)}</b><span class="sp"></span>${x.review?'<span class="pill gr">已送主管</span>':a?.done?'<span class="pill gr">已撥打</span>':a?(a.confirmed===false?'<span class="pill">暫定</span>':'<span class="pill a">待撥打</span>'):'<span class="pill">未預約</span>'}</span><span class="l2">${a?fmt(a.at)+'｜→ '+esc(UN(a.hr)):'尚未登記電訪'}${n?`｜已填 ${n} 題`:''}</span></a>`};
   return shell('phone',`<div class="hdr"><h1>電訪頁</h1><span class="sp"></span></div>
@@ -896,8 +896,11 @@ function lineSvg(s1,s2,labels){const W=640,Hh=190,P=24,mx=Math.max(1,...s1,...s2
   const grid=[0,1,2,3].map(k=>`<line x1="${P}" x2="${W-P}" y1="${Y(mx*k/3)}" y2="${Y(mx*k/3)}" stroke="currentColor" stroke-opacity=".1"/><text x="2" y="${Y(mx*k/3)+4}" font-size="11" fill="currentColor" opacity=".5">${Math.round(mx*k/3)}</text>`).join('');
   const lb=labels.map((l,i)=>i%Math.ceil(n/6)===0?`<text x="${X(i)}" y="${Hh-4}" font-size="11" text-anchor="middle" fill="currentColor" opacity=".55">${l}</text>`:'').join('');
   return `<svg viewBox="0 0 ${W} ${Hh}" class="lsvg" role="img" aria-label="趨勢圖"><defs><linearGradient id="gA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#EC6C00" stop-opacity=".35"/><stop offset="1" stop-color="#EC6C00" stop-opacity="0"/></linearGradient></defs>${grid}${lb}<path d="${d1} L${X(n-1)},${Hh-24} L${X(0)},${Hh-24}Z" fill="url(#gA)"/><path d="${d1}" fill="none" stroke="#EC6C00" stroke-width="2.5"/><path d="${d2}" fill="none" stroke="#F5B642" stroke-width="2.5"/></svg>`}
-function mrView(L){if(!L.length)return '';const c=L.find(x=>x.id===view.mSel)||L[0];
-  return `<div class="mr"><aside class="ml">${L.map(x=>{const r=x.review,s=x.summary,g=grade(x),stt={pending:['待審核','a'],pass:['已通過','gr'],fail:['不通過','r'],followup:['補問中','o']}[r.state];return `<button class="mi ${x.id===c.id?'on':''}" data-a="msel" data-id="${x.id}"><span class="r1"><b>${esc(x.name)}</b><span class="pill">${g}</span><span class="sp"></span><span class="pill ${stt[1]}">${stt[0]}</span></span><span class="r2">匹配度 ${s?.fit??'—'}｜${r.state==='pending'?waitTxt(x):esc(UN(x.owner))}</span></button>`}).join('')}</aside><div class="mdt">${rvCard(c,true)}</div></div>`}
+function mgRow(c,acts){const r=c.review,s=c.summary,g=grade(c);const stt={pending:['待審核','a'],pass:['已通過','gr'],fail:['不通過','r'],followup:['補問中','o']}[r.state];
+  return `<article class="mrow"><span class="gb g${g}" title="評級 ${g}">${g}</span><div><b>${esc(c.name)}</b> <span class="small mute">${c.jobType}｜${esc(c.region||'')}｜負責 ${esc(UN(c.owner))}</span><div class="row" style="gap:6px;margin-top:4px"><span class="pill ${stt[1]}">${stt[0]}</span><span class="pill ${s.rec==='建議面試'?'gr':s.rec==='不建議'?'r':'a'}">HR：${esc(s.rec)}</span>${r.state==='pending'?`${light(c)}<span class="small mute">${waitTxt(c)}</span>`:''}</div><p class="pts">${esc((s.points||[]).slice(0,2).join('；'))}</p></div><div class="fz"><b>${s.fit}</b> <span class="small mute">匹配度</span><div class="fit"><i style="width:${s.fit}%"></i></div></div><div class="acts"><button data-a="mcard" data-id="${c.id}">看圖卡</button>${acts&&r.state==='pending'?`<button data-a="m-fail" data-id="${c.id}">不通過</button><button data-a="m-ask" data-id="${c.id}">補問</button><button class="p" data-a="m-pass" data-id="${c.id}">通過</button>`:''}</div></article>`}
+function mrView(L){return L.length?`<div class="mq">${L.map(c=>mgRow(c,false)).join('')}</div>`:''}
+function pendingPage(){const L=S.cands.filter(c=>c.summary&&c.review?.state==='pending').sort((a,b)=>a.review.sentAt-b.review.sentAt);
+  return shell('pending',`<div class="hdr"><h1>待審核</h1><span class="sp"></span><span class="small mute">等最久的排最前面</span></div>${L.length?`<div class="mq">${L.map(c=>mgRow(c,true)).join('')}</div>`:'<p class="mute">目前沒有待審核的人選。</p>'}`)}
 const TW_OUT=[[121.53,25.30],[121.74,25.15],[121.92,25.13],[122.0,25.0],[121.92,24.85],[121.87,24.58],[121.80,24.40],[121.62,24.0],[121.52,23.6],[121.38,23.1],[121.15,22.75],[120.9,22.35],[120.85,21.9],[120.72,22.0],[120.70,22.3],[120.6,22.45],[120.27,22.6],[120.10,23.0],[120.15,23.45],[120.15,23.75],[120.30,24.0],[120.5,24.25],[120.7,24.6],[120.9,24.85],[121.05,25.05],[121.35,25.1],[121.42,25.18]];
 const TW_CITY=[['基隆',121.74,25.13],['台北',121.54,25.06],['新北',121.40,24.93],['桃園',121.20,24.95],['新竹',120.97,24.80],['苗栗',120.82,24.56],['台中',120.75,24.20],['彰化',120.52,24.05],['南投',120.98,23.85],['雲林',120.40,23.72],['嘉義',120.50,23.46],['台南',120.25,23.0],['高雄',120.38,22.78],['屏東',120.58,22.48],['宜蘭',121.72,24.68],['花蓮',121.55,23.85],['台東',121.10,22.85]];
 const twNorm=s=>String(s||'').replace(/臺/g,'台');
@@ -1082,10 +1085,14 @@ async function sttRun(cid,file){const k=byId(cid);if(!k)return;
     const ta=document.getElementById('f-tr');if(ta){ta.value=text;toast('逐字稿完成，AI 填答中…');const bt=document.querySelector('[data-a=aifill]');if(bt)bt.click()}else toast('逐字稿完成，但 AI 填答區未開啟')}
   catch(e){toast('錄音轉文字失敗：'+e.message)}}
 
+async function sendMgr(c,answers,note){genSummary(c);if(c.callAppt&&!c.callAppt.done){c.callAppt.done=true;c.callAppt.doneAt=Date.now()}
+  c.review={state:'pending',sentAt:Date.now(),note:note||''};c.status='待主管審核';log(c,'確認送出給主管'+(note?'：'+note:''));save();render();toast('已送出，圖卡已產生');
+  if(aiInfo.ok&&aiInfo.configured){try{const r=await aiCall('/api/ai/summary',{answers});const k=byId(c.id);k.summary=Object.assign({},k.summary,{points:r.points,fit:r.fit,fitAI:r.fit,rec:r.rec,comment:r.comment||'',todo:r.todo,at:Date.now()});log(k,`AI 整理摘要圖卡（匹配度 ${r.fit}，${r.rec}）`,'AI');save();render();toast('AI 摘要圖卡已更新')}catch(e){toast('AI 摘要失敗，保留基本版圖卡：'+e.message)}}}
+
 function render(){if(/^#offer=/.test(location.hash))return;const app=document.getElementById('app');
   if(!me){app.innerHTML=login();return}
   let h=location.hash.slice(1)||'home';const route=h.split('-')[0];
-  const allow=isDir()?['dash']:isMgr()?['review','calendar','list','cand','msgs']:isMsg()?['home','helper','calls','sent','roster','list','cand']:isMgr()?['review','calendar','list','cand']:['home','list','calls','roster','phone','cand'];
+  const allow=isDir()?['dash']:isMgr()?['pending','review','calendar','list','cand','msgs']:isMsg()?['home','helper','calls','sent','roster','list','cand']:isMgr()?['review','calendar','list','cand']:['home','list','calls','roster','phone','cand'];
   if(isHR())allow.push('import');
   if(!allow.includes(route)){h=land();history.replaceState(null,'','#'+h)}
   let html;
@@ -1100,6 +1107,7 @@ function render(){if(/^#offer=/.test(location.hash))return;const app=document.ge
   else if(h==='import'&&isHR())html=importPage();
   else if(h==='helper'&&isMsg())html=helperPage();
   else if(h==='dash'&&isDir())html=dash();
+  else if(h==='pending'&&isMgr())html=pendingPage();
   else if(h==='msgs'&&isMgr())html=msgsPage();
   else html=home();
   app.innerHTML=html;
@@ -1142,7 +1150,9 @@ document.addEventListener('click',e=>{
    invtplsave(){const v=document.getElementById('f-invtpl').value;try{localStorage.setItem('tlw-invtpl',v)}catch(e){}toast('已儲存，請重新拖一次書籤');render()},
    invtplreset(){try{localStorage.removeItem('tlw-invtpl')}catch(e){}render()},
    drange(){view.dr=+b.dataset.v;render()},
-   msel(){view.mSel=b.dataset.id;render()},
+   mcard(){const k=byId(b.dataset.id);if(!k||!k.summary)return;modal(k.name+' 摘要圖卡',rvCard(k,true).replace(/<div class="acts">.*?<\/div>/s,''),()=>{},'關閉')},
+   sendmgr(){readAnswers(c);const A=c.call.answers;const answers=script(c).map(q=>({key:q.key,text:A[q.id]?.text||'',pick:A[q.id]?.pick||''})).filter(x=>x.text||x.pick);if(!answers.length)return toast('還沒有填任何題目');
+     modal('確認送出給主管','<label>給主管的備註<textarea name="note" placeholder="選填"></textarea></label><p class="small mute">送出後會自動做出摘要圖卡，主管可在「待審核」「已完成電訪」打開查看。</p>',f=>{sendMgr(c,answers,f.note)},'確認送出')},
    dirread(){const m=S.msgs.find(x=>x.id===b.dataset.id);if(m){m.read=true;save();render()}},
    offnew(){const k=byId(b.dataset.id),o=S.offers.find(x=>x.id===k.slotOffer);modal('提供面試時段｜'+k.name,offerFields(k,o),f=>{if(makeOffer(k,f)===false)return false;toast('已建立，請複製通知訊息或用 Email 寄出')},'建立')},
    offcopy(){const k=byId(b.dataset.id),o=S.offers.find(x=>x.id===k.slotOffer);if(!o)return;navigator.clipboard.writeText(offMsg(k,o)).then(()=>toast('已複製，可貼到 104 站內信、LINE 或 Email'),()=>toast('無法自動複製，請手動選取連結'))},

@@ -4,7 +4,7 @@ const E=process.env;
 const ON_VERCEL=!!E.VERCEL;
 const PROVIDER=(E.AI_PROVIDER||(ON_VERCEL?'anthropic':'lab')).toLowerCase();
 const CFG=PROVIDER==='anthropic'
-  ?{base:E.ANTHROPIC_API_BASE||'https://api.anthropic.com',key:E.ANTHROPIC_API_KEY,model:E.ANTHROPIC_MODEL||'claude-sonnet-5-5',insecure:false}
+  ?{base:E.ANTHROPIC_API_BASE||'https://api.anthropic.com',key:E.ANTHROPIC_API_KEY,model:E.ANTHROPIC_MODEL||'claude-haiku-5-5',insecure:false}
   :{base:E.ANTHROPIC_BASE_URL||'https://140.136.149.56',key:E.LLM_API_KEY,model:E.LLM_MODEL||'qwen3.8-27b',insecure:E.LLM_INSECURE_TLS==='1'};
 const SB_URL=(E.SUPABASE_URL||(ON_VERCEL?'https://cvgsdmljfytzywkogxxi.supabase.co':'')).replace(/\/+$/,''),SB_KEY=E.SUPABASE_ANON_KEY||(ON_VERCEL?'sb_publishable_GSB6d1t23ZY_ijBbN09Qbw_-ASj5uKc':'');
 
