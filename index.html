@@ -728,7 +728,6 @@ function contactPanel(c){
    ${c.callback?`<p class="small ${c.callback<=Date.now()?'':'mute'}" style="margin-bottom:0">${c.callback<=Date.now()?'<span class="pill r">回撥已到期</span> ':''}回撥：${fmt(c.callback)}</p>`:''}</section>`}
 function callPanel(c){const qs=script(c);const A=c.call.answers;const filled=qs.filter(q=>A[q.id]?.text||A[q.id]?.pick).length;const locked=!!c.review&&c.review.state!=='followup';
   return `<section class="card"><div class="row"><h2>通話記錄｜${c.jobType}</h2><span class="sp"></span><span class="small mute">已填 ${filled}／${qs.length} 題</span></div>
-  <div class="aibox"><p class="small" style="margin:0 0 6px"><b>通話錄音檔（選填）</b>　${aiInfo.ok&&aiInfo.stt?'選好檔案會自動轉成逐字稿，再由 AI 填入各題；音檔不會存進資料庫。':'目前只記下檔名；後端設定語音轉文字金鑰後，會自動轉逐字稿並填答。'}</p><div class="row"><input type="file" id="f-recf" accept="audio/*" style="flex:1 1 200px" ${locked?'disabled':''}></div>${c.call.rec?`<p class="small mute" style="margin:6px 0 0">錄音檔：${esc(c.call.rec)}</p>`:''}</div>
   ${locked||!isHR()?'':aiBox()}
   ${qs.map((q,i)=>{const a=A[q.id]||{text:'',pick:''};const low=a.conf!=null&&a.conf<.75&&!a.ok;return `<div class="qa ${low?'low':''}"><div class="qq"><span class="qn">${i+1}</span><b style="white-space:pre-line">${esc(q.q)}</b>${a.conf!=null?`<span class="pill ${a.conf<.75?'a':'gr'}">AI 信心 ${Math.round(a.conf*100)}%</span>`:''}</div>${q.hint?`<p class="small mute" style="margin:0;white-space:pre-line">${esc(q.hint)}</p>`:''}
    ${q.opts?`<select data-pick="${q.id}" ${locked?'disabled':''}>${opts(q.opts,a.pick,'請選擇')}</select>`:''}
@@ -737,8 +736,8 @@ function callPanel(c){const qs=script(c);const A=c.call.answers;const filled=qs.
 const aiBox=()=>{const on=aiInfo.ok&&aiInfo.configured;
   const why=!aiInfo.ok?'找不到 AI 服務（/api/ai）。請確認 Vercel 已部署最新版並 Redeploy；本機使用則要先啟動 server。':!aiInfo.configured?'AI 服務已連上，但後端還沒有金鑰。請到 Vercel → Settings → Environment Variables 新增 ANTHROPIC_API_KEY，存檔後 Redeploy。':'';
   return `<div class="aibox"><p class="small" style="margin:0 0 6px"><b>AI 依逐字稿填答</b>${aiInfo.ok?`　<span class="pill ${aiInfo.configured?'gr':'a'}">${aiInfo.configured?esc(aiInfo.provider+'｜'+aiInfo.model):'後端未設定金鑰'}</span>`:'　<span class="pill a">AI 服務未連線</span>'}</p>
-  ${on?'<p class="small mute" style="margin:0 0 6px">貼上或選擇電訪逐字稿（.txt），AI 會填進下面各題；信心低於 75% 的題目會標黃，請核對。逐字稿不會存進資料庫。</p>':`<div class="banner" style="margin:0 0 8px"><b>目前不能使用「AI 填入各題」：</b>${why}</div>`}
-  <textarea id="f-tr" rows="4" placeholder="貼上逐字稿" ${on?'':'disabled'}></textarea><div class="row" style="margin-top:6px"><input type="file" id="f-trf" accept=".txt,text/plain" style="flex:1 1 180px" ${on?'':'disabled'}><button class="p" data-a="aifill" ${on?'':'disabled title="'+esc(why)+'"'}>AI 填入各題</button><button class="s" data-a="aicheck">重新檢查連線</button></div></div>`};
+  ${on?'<p class="small mute" style="margin:0 0 6px">上傳逐字稿檔（.txt／.srt／.vtt）或直接貼上，選好檔案後按「AI 填入各題」，AI 會填進下面各題；信心低於 75% 的題目會標黃，請核對。逐字稿不會存進資料庫。</p>':`<div class="banner" style="margin:0 0 8px"><b>目前不能使用「AI 填入各題」：</b>${why}</div>`}
+  <textarea id="f-tr" rows="4" placeholder="貼上逐字稿" ${on?'':'disabled'}></textarea><div class="row" style="margin-top:6px"><input type="file" id="f-trf" accept=".txt,.srt,.vtt,text/plain" style="flex:1 1 180px" ${on?'':'disabled'}><button class="p" data-a="aifill" ${on?'':'disabled title="'+esc(why)+'"'}>AI 填入各題</button><button class="s" data-a="aicheck">重新檢查連線</button></div></div>`};
 const fld=(k,l,v,ph)=>`<label class="small mute">${l}<input data-f="${k}" value="${esc(v||'')}" placeholder="${esc(ph||'')}"></label>`;
 const fldD=(k,l,v)=>`<label class="small mute">${l}<input type="date" data-fd="${k}" value="${v?toLocalDate(v):''}"></label>`;
 const fldS=(k,l,v,L,blank)=>`<label class="small mute">${l}<select data-f="${k}">${opts(L,v,blank)}</select></label>`;
@@ -1266,7 +1265,7 @@ document.addEventListener('toggle',e=>{if(e.target.id==='setdet')view.setOpen=e.
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='f-pw')document.querySelector('[data-a=dologin]')?.click()});
 document.addEventListener('change',e=>{const t=e.target;const c=cur();
   if(t.id==='f-who'){document.getElementById('f-acctw').style.display=t.value?'none':'';return}
-  if(t.id==='f-trf'){const f=t.files[0];if(f)f.text().then(x=>{document.getElementById('f-tr').value=x});return}
+  if(t.id==='f-trf'){const f=t.files[0];if(f)f.text().then(x=>{document.getElementById('f-tr').value=x.replace(/^\d+\s*$/gm,'').replace(/^[\d:.,]+\s*-->.*$/gm,'').replace(/^WEBVTT.*$/gm,'').replace(/\n{2,}/g,'\n').trim();toast('已讀入逐字稿，請按「AI 填入各題」')});return}
   if(t.id==='f-rs'){restoreFile(t.files[0]);return}
   if(t.id==='f-kind'){document.getElementById('declw').style.display=t.value==='decl'?'grid':'none';document.getElementById('laterw').style.display=t.value==='later'?'grid':'none';return}
   if(t.dataset.f&&c){c[t.dataset.f]=t.value;save();if(t.dataset.f==='jobType')render();return}
