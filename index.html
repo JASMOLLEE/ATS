@@ -219,6 +219,10 @@ dialog label.inl{flex-direction:row;align-items:center;gap:8px;color:var(--ink);
 @media(max-width:900px){.dash{grid-template-columns:minmax(0,1fr)}.kpi.k5{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .sync{font-size:12px;padding:2px 8px;border-radius:10px;background:var(--chip);color:var(--grn);white-space:nowrap}.sync.saving{color:var(--amber)}.sync.err{color:var(--ald);background:var(--albg)}
 .fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+main{max-width:none}
+.login{min-height:100vh}.login .who{background:#fff}.login .who>*{max-width:460px;width:100%}
+@media(min-width:901px){.kpi.k5{grid-template-columns:repeat(5,minmax(0,1fr))!important}.kpi.k5 div:last-child:nth-child(odd){grid-column:auto!important}}
+@media(min-width:1200px){.kpi{gap:16px}.kpi div{padding:18px 22px}.kpi b{font-size:38px}.dash{gap:20px}.grid2{gap:20px}}
 </style>
 </head>
 <body>
