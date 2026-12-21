@@ -1424,7 +1424,8 @@ document.addEventListener('input',e=>{const t=e.target;
   if(t.id==='f-fit'){document.getElementById('fitv').textContent=t.value}
   if(t.dataset.ans){const c=cur();if(c){const a=c.call.answers[t.dataset.ans]||(c.call.answers[t.dataset.ans]={text:'',pick:''});a.text=t.value;save()}}});
 addEventListener('claude:export',e=>e.detail.setRows('#app',filtered().map(c=>({姓名:c.name,階段:SL[c.stage],狀態:c.status,類型:c.jobType,TA:c.ta,負責:UN(c.owner),班別:chName(c)}))));
-boot();
+const fatal=m=>{const a=document.getElementById('app');if(a&&/^\s*載入中/.test(a.textContent)){const d=document.createElement('p');d.style.cssText='padding:24px';d.textContent='頁面載入失敗：'+m+'（'+navigator.userAgent.slice(0,90)+'）。請把這行文字截圖給管理者。';a.innerHTML='';a.appendChild(d)}};window.addEventListener('error',e=>fatal(e.message||'未知錯誤'));window.addEventListener('unhandledrejection',e=>fatal(String(e.reason&&e.reason.message||e.reason)));setTimeout(()=>fatal('逾時，程式沒有啟動'),12000);
+boot().catch(e=>fatal(String(e&&e.message||e)));
 }
 </script>
 </body>
