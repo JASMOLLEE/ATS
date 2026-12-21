@@ -734,10 +734,11 @@ function callPanel(c){const qs=script(c);const A=c.call.answers;const filled=qs.
    ${q.opts?`<select data-pick="${q.id}" ${locked?'disabled':''}>${opts(q.opts,a.pick,'請選擇')}</select>`:''}
    <textarea data-ans="${q.id}" ${locked?'disabled':''} placeholder="在這裡記下對方的回答">${esc(a.text)}</textarea>${a.conf!=null?`<label><input type="checkbox" data-ok="${q.id}" ${a.ok?'checked':''} ${locked?'disabled':''}> 已核對 AI 填的內容</label>`:''}</div>`}).join('')}
   ${locked?'':`<div class="row" style="margin-top:10px"><span class="sp"></span>${aiInfo.ok&&aiInfo.configured?'<button data-a="aisum">AI 整理摘要</button>':''}<button class="p" data-a="gensum">整理成重點摘要</button></div>`}</section>`}
-const aiBox=()=>`<div class="aibox"><p class="small" style="margin:0 0 6px"><b>AI 依逐字稿填答</b>${aiInfo.ok?`　<span class="pill ${aiInfo.configured?'gr':'a'}">${aiInfo.configured?esc(aiInfo.provider+'｜'+aiInfo.model):'後端未設定金鑰'}</span>`:'　<span class="pill a">未連到本機 AI 後端</span>'}</p>
-  ${aiInfo.ok&&aiInfo.configured?`<p class="small mute" style="margin:0 0 6px">貼上或選擇電訪逐字稿（.txt），AI 會填進下面各題；信心低於 75% 的題目會標黃，請核對。逐字稿不會存進資料庫。語音轉文字請先用其他工具。</p>
-  <textarea id="f-tr" rows="4" placeholder="貼上逐字稿"></textarea><div class="row" style="margin-top:6px"><input type="file" id="f-trf" accept=".txt,text/plain" style="flex:1 1 180px"><button class="p" data-a="aifill">AI 填入各題</button></div>`
-  :`<p class="small mute" style="margin:0">啟動本機後端後可用（見 README）。<button class="s" data-a="aicheck">重新檢查</button></p>`}</div>`;
+const aiBox=()=>{const on=aiInfo.ok&&aiInfo.configured;
+  const why=!aiInfo.ok?'找不到 AI 服務（/api/ai）。請確認 Vercel 已部署最新版並 Redeploy；本機使用則要先啟動 server。':!aiInfo.configured?'AI 服務已連上，但後端還沒有金鑰。請到 Vercel → Settings → Environment Variables 新增 ANTHROPIC_API_KEY，存檔後 Redeploy。':'';
+  return `<div class="aibox"><p class="small" style="margin:0 0 6px"><b>AI 依逐字稿填答</b>${aiInfo.ok?`　<span class="pill ${aiInfo.configured?'gr':'a'}">${aiInfo.configured?esc(aiInfo.provider+'｜'+aiInfo.model):'後端未設定金鑰'}</span>`:'　<span class="pill a">AI 服務未連線</span>'}</p>
+  ${on?'<p class="small mute" style="margin:0 0 6px">貼上或選擇電訪逐字稿（.txt），AI 會填進下面各題；信心低於 75% 的題目會標黃，請核對。逐字稿不會存進資料庫。</p>':`<div class="banner" style="margin:0 0 8px"><b>目前不能使用「AI 填入各題」：</b>${why}</div>`}
+  <textarea id="f-tr" rows="4" placeholder="貼上逐字稿" ${on?'':'disabled'}></textarea><div class="row" style="margin-top:6px"><input type="file" id="f-trf" accept=".txt,text/plain" style="flex:1 1 180px" ${on?'':'disabled'}><button class="p" data-a="aifill" ${on?'':'disabled title="'+esc(why)+'"'}>AI 填入各題</button><button class="s" data-a="aicheck">重新檢查連線</button></div></div>`};
 const fld=(k,l,v,ph)=>`<label class="small mute">${l}<input data-f="${k}" value="${esc(v||'')}" placeholder="${esc(ph||'')}"></label>`;
 const fldD=(k,l,v)=>`<label class="small mute">${l}<input type="date" data-fd="${k}" value="${v?toLocalDate(v):''}"></label>`;
 const fldS=(k,l,v,L,blank)=>`<label class="small mute">${l}<select data-f="${k}">${opts(L,v,blank)}</select></label>`;
