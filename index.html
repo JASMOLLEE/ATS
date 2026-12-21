@@ -233,7 +233,7 @@ main{max-width:none}
 .rk{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}.rk li{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--bg);border-radius:12px;padding:8px 12px}.rk .bx{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:2px 12px;min-width:44px;text-align:center;font-size:18px}.rk b{font-size:16px}
 .bubs{position:relative;display:flex;align-items:center;justify-content:center;gap:0;min-height:190px;flex-wrap:wrap}.bb{border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#222;margin:-8px}.bb b{font-size:22px}.bb small{font-size:11px;line-height:1.2;padding:0 6px}.bb.b0{background:#EC6C00;color:#fff;z-index:1}.bb.b1{background:#F5B642}.bb.b2{background:#8FD3C0}
 @media(max-width:1100px){.dx .dc,.dx .dc:nth-child(n){grid-column:span 12}}
-.am{border-top:1px solid var(--line);padding:12px 0}.mq{display:flex;flex-direction:column;gap:10px;margin-top:8px}.mrow{display:grid;grid-template-columns:auto minmax(0,1fr) 110px auto;gap:14px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 16px}.mrow .fz b{font-size:26px;line-height:1}.mrow .fz .fit{margin-top:4px}.mrow .acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin:0}.mrow .pts{margin:4px 0 0;font-size:14px;color:var(--mute)}@media(max-width:800px){.mrow{grid-template-columns:auto minmax(0,1fr) auto}.mrow .acts{grid-column:1/-1;justify-content:flex-start}}.mr{display:grid;grid-template-columns:minmax(260px,340px) minmax(0,1fr);gap:16px;align-items:start;margin-top:6px}.ml{display:flex;flex-direction:column;gap:8px;position:sticky;top:76px;max-height:calc(100vh - 100px);overflow:auto}.mi{display:flex;flex-direction:column;gap:2px;text-align:left;width:100%;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 14px;min-height:0}.mi.on{border-color:#EC6C00;background:var(--redbg)}.mi .r1{display:flex;align-items:center;gap:8px}.mi .r2{font-size:13px;color:var(--mute)}@media(max-width:900px){.mr{grid-template-columns:minmax(0,1fr)}.ml{position:static;max-height:none}}
+.am{border-top:1px solid var(--line);padding:18px 0}.am p{margin:10px 0 0}.am .banner{margin:12px 0 0}.am .acts{display:flex;gap:12px;flex-wrap:wrap;margin:14px 0 0}.am .acts:empty{display:none}.am textarea{margin-top:10px}.mq{display:flex;flex-direction:column;gap:10px;margin-top:8px}.mrow{display:grid;grid-template-columns:auto minmax(0,1fr) 110px auto;gap:14px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 16px}.mrow .fz b{font-size:26px;line-height:1}.mrow .fz .fit{margin-top:4px}.mrow .acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin:0}.mrow .pts{margin:4px 0 0;font-size:14px;color:var(--mute)}@media(max-width:800px){.mrow{grid-template-columns:auto minmax(0,1fr) auto}.mrow .acts{grid-column:1/-1;justify-content:flex-start}}.mr{display:grid;grid-template-columns:minmax(260px,340px) minmax(0,1fr);gap:16px;align-items:start;margin-top:6px}.ml{display:flex;flex-direction:column;gap:8px;position:sticky;top:76px;max-height:calc(100vh - 100px);overflow:auto}.mi{display:flex;flex-direction:column;gap:2px;text-align:left;width:100%;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 14px;min-height:0}.mi.on{border-color:#EC6C00;background:var(--redbg)}.mi .r1{display:flex;align-items:center;gap:8px}.mi .r2{font-size:13px;color:var(--mute)}@media(max-width:900px){.mr{grid-template-columns:minmax(0,1fr)}.ml{position:static;max-height:none}}
 .login{min-height:100vh}.login .who>*{max-width:460px;width:100%}
 @media(min-width:901px){.kpi.k5{grid-template-columns:repeat(5,minmax(0,1fr))!important}.kpi.k5 div:last-child:nth-child(odd){grid-column:auto!important}}
 @media(min-width:1200px){.kpi{gap:16px}.kpi div{padding:18px 22px}.kpi b{font-size:38px}.dash{gap:20px}.grid2{gap:20px}}
@@ -545,7 +545,7 @@ function shell(active,body){
   if(isHR()&&['home','helper','import','calls'].includes(active))body=goalBar()+body;
   const pend=S.cands.filter(c=>c.review?.state==='pending').length;
   const unread=S.msgs.filter(m=>!m.read).length;
-  const items=isDir()?[['dash','整體概況']]:isMsg()?[['home','首頁'],['import','104 一鍵帶入'],['calls','電訪行事曆'],['sent','發送登記'],['list','候選人']]:isHR()?[['home','首頁'],['calls','電訪行事曆'],['phone','電訪頁'],['list','候選人']]:[['pending','待審核',pend],['review','已完成電訪'],['calendar','面試行事曆'],['msgs','訊息',unread],['roster','排班'],['list','候選人'],['log','操作紀錄'],...(isAdm()?[['admin','版本還原']]:[])];
+  const items=isDir()?[['dash','整體概況']]:isMsg()?[['home','首頁'],['import','104 一鍵帶入'],['calls','電訪行事曆'],['sent','發送登記'],['list','候選人'],['tools','功能設定']]:isHR()?[['home','首頁'],['calls','電訪行事曆'],['phone','電訪頁'],['list','候選人']]:[['pending','待審核',pend],['review','已完成電訪'],['calendar','面試行事曆'],['msgs','訊息',unread],['roster','排班'],['list','候選人'],['log','操作紀錄'],...(isAdm()?[['admin','版本還原']]:[])];
   return `<div class="app"><aside class="side"><div class="logo">特力屋ATS <small class="st">｜${STORE}</small></div>
   <nav>${items.map(([h,l,n])=>`<a href="#${h}" class="${active===h?'on':''}">${l}${n?`<b>${n}</b>`:''}</a>`).join('')}</nav></aside><div class="mainwrap"><header class="top"><div class="me"><span id="sync" class="sync ${syncState}" title="${esc(syncErr)}">${syncLabel()}</span><span>${esc(me.name)}｜${ROLE_N[me.role]}${isHR()&&!isMsg()&&dutyList(Date.now()).includes(me.id)?'｜<b>值班中</b>':''}</span>${isHR()?`<div class="seg" role="group" aria-label="班別"><button data-a="setshift" data-v="phone" class="${isMsg()?'':'on'}">電話班</button><button data-a="setshift" data-v="msg" class="${isMsg()?'on':''}">訊息班</button></div><button data-a="goroster" class="${active==='roster'?'p':''}">排班</button>`:''}${isDir()?'':(isHR()?'<button data-a="dirwrite">寫給主管</button>':'')+'<button data-a="backup">備份</button>'}<button data-a="logout">登出</button></div></header><main>${body}</main></div></div>`}
 
@@ -1014,13 +1014,14 @@ const bm2Href=()=>'javascript:('+encodeURIComponent(BM2_SRC.replace('__TPL__',JS
 const bmHref=()=>'javascript:('+encodeURIComponent(BM_SRC.replace('__APP__',location.origin+location.pathname).replace(/^function\s*\(\)\s*/,'function()').replace(/\n\s*/g,' ')).replace(/'/g,'%27')+')()';
 const impData=()=>{try{const s=sessionStorage.getItem('tlw-imp');if(!s)return null;const o=JSON.parse(decodeURIComponent(escape(atob(s.replace(/-/g,'+').replace(/_/g,'/')))));if(o&&o.m==='resp'&&o.list)o.list=o.list.filter(x=>/^(有意願|面試同意)/.test(x.progress||''));return o}catch(e){return null}};
 const impFind=x=>S.cands.find(c=>(x.id104&&c.id104===x.id104)||c.name===x.name);
-function importPage(){const d=impData();
+function importPage(tools){const d=impData();
   const setup=`<section class="card"><h2>一次設定：把「帶入特力屋ATS」加進書籤列</h2><ol style="margin:6px 0 0;padding-left:20px;line-height:1.9"><li>按 Ctrl+Shift+B（Mac 是 ⌘+Shift+B）顯示書籤列。</li><li>把下面橘色按鈕用滑鼠<b>拖到書籤列</b>。</li><li>到 104 的搜尋結果頁或履歷頁，<b>點一下書籤</b>，就會在這個系統開啟確認頁。</li></ol>
    <p style="margin:12px 0 4px"><a class="btn p" id="bm" href="${esc(bmHref())}" style="display:inline-block;padding:10px 18px;background:#EC6C00;color:#fff;border-radius:8px;text-decoration:none;font-weight:700" onclick="alert('請用拖曳的，把這個按鈕拖到書籤列。');return false">＋ 帶入特力屋ATS</a></p></section>`;
   const setup2=`<section class="card"><h2>詢問意願：一鍵填入聯絡內容</h2><ol style="margin:6px 0 0;padding-left:20px;line-height:1.9"><li>把下面按鈕拖到書籤列（同上，只做一次）。</li><li>在 104 對人選按「邀約」→「詢問意願」，視窗開啟後<b>點一下書籤</b>，聯絡內容會自動填好（姓名取自收件者）。</li><li>確認內容後，由你自己按 104 的「確認」送出。</li></ol>
    <p style="margin:12px 0 4px"><a class="btn p" href="${esc(bm2Href())}" style="display:inline-block;padding:10px 18px;background:#EC6C00;color:#fff;border-radius:8px;text-decoration:none;font-weight:700" onclick="alert('請用拖曳的，把這個按鈕拖到書籤列。');return false">＋ 填入邀約訊息</a></p>
    <label class="small mute">邀約訊息範本（{姓名} 會換成收件者；改完按儲存後，需重新拖一次書籤）<textarea id="f-invtpl" rows="9">${esc(invTpl())}</textarea></label><div class="acts"><button data-a="invtplsave">儲存範本</button><button data-a="invtplreset">還原預設</button></div></section>`;
-  if(!d||!d.list?.length)return shell('import',`<div class="hdr"><h1>104 一鍵帶入</h1></div>${amLists()}${setup}${setup2}`);
+  if(tools)return shell('tools',`<div class="hdr"><h1>功能設定</h1></div>${setup}${setup2}`);
+  if(!d||!d.list?.length)return shell('import',`<div class="hdr"><h1>104 一鍵帶入</h1></div>${amLists()}`);
   const kindOf=x=>/^面試同意/.test(x.progress||'')?1:0,order=d.m==='resp'?d.list.map((x,i)=>i).sort((a,b)=>kindOf(d.list[a])-kindOf(d.list[b])||a-b):d.list.map((x,i)=>i),cntK=[0,1].map(k=>d.list.filter(x=>kindOf(x)===k).length);let lastK=-1;
   const rows=order.map(i=>{const x=d.list[i];const e=impFind(x),st=!e?['新名單','gr']:e.stage==='reject'?['曾婉拒／已淘汰','r']:['系統已有：'+(e.status||SL[e.stage]),'a'],isR=d.m==='resp'||d.m==='accept',yes=isR&&/^(有意願|面試同意)/.test(x.progress||''),chk=d.m==='accept'?!!e&&x.state==='接受':isR?yes&&!(e&&e.stage==='reject'):!e;
     const hd=d.m==='resp'&&kindOf(x)!==lastK?(lastK=kindOf(x),`<tr><td colspan="5"><b>${kindOf(x)?'面試同意':'有意願'}（${cntK[kindOf(x)]}）</b></td></tr>`):'';
@@ -1028,7 +1029,7 @@ function importPage(){const d=impData();
   return shell('import',`<div class="hdr"><h1>${d.m==='accept'?'104 對方是否接受邀約':d.m==='resp'?'104 聯絡訊息':'確認要帶入的人選'}（${d.list.length}）</h1><span class="sp"></span><button data-a="impclear">取消</button></div>
    <section class="card"><div class="tw"><table class="stack"><thead><tr><th></th><th>姓名／識別碼</th><th>最近經歷</th><th>希望工作地</th><th>系統狀態</th></tr></thead><tbody>${rows}</tbody></table></div>
    <div class="acts" style="margin-top:12px"><button class="p" data-a="impgo">${d.m==='accept'?'套用：已接受者確認電訪':d.m==='resp'?'套用：有意願者轉待約電訪':'帶入選取的人（建立候選人）'}</button>${d.m==='resp'?'':'<button data-a="impdecl">標記為訊息婉拒</button>'}</div>
-   <p class="small mute" style="margin:8px 0 0">已在系統裡的人不會重複建立，只會補上履歷連結。</p></section>${amLists()}${setup}${setup2}`)}
+   <p class="small mute" style="margin:8px 0 0">已在系統裡的人不會重複建立，只會補上履歷連結。</p></section>${amLists()}`)}
 function setAppStore(e,job){e.job104=job;const m=job.match(/特力[屋家居]*[_＿\s]*([^()（）\s]{2,6}?)(店|館)/);if(!m)return;const key=m[1].replace(/\/.*/,'').slice(0,2),L=STORES.filter(s=>s.startsWith(key));e.appHint=m[1]+m[2];if(L.length===1)e.appStore=L[0]}
 function impMake(x,d,decl){let e=impFind(x);const by=me.name;
   if(d.m==='accept'){if(!e)return null;const ca=e.callAppt;if(x.state==='接受'){if(ca&&ca.confirmed===false){ca.confirmed=true;if(e.status==='電訪暫定')e.status='已約電訪';log(e,'104：對方已接受邀約，電訪時間確認 '+fmt(ca.at))}else if(!ca){e.intent='yes';if(e.status!=='已約電訪')e.status='有意願，待約電訪';log(e,'104：對方已接受邀約，待登記電訪')}}else{log(e,'104：對方拒絕邀約');if(ca&&ca.confirmed===false)e.status='對方拒絕，請聯絡改時間'}return e}
@@ -1136,22 +1137,44 @@ function inferSlot(text,ts){const s=String(text||'');if(!ts?.length)return null;
 function allFree(){const out=[],now=Date.now(),t0=dayStart(now);for(let d=0;d<10;d++){const day=t0+d*D;for(let q=0;q<24;q++){const t=day+9*H+q*30*60e3;if(t<=now+H)continue;const L=dutyList(t);const booked=S.cands.filter(c=>c.callAppt&&!c.callAppt.done&&c.callAppt.at===t).length;if(L.length>booked)out.push(t)}}return out}
 function amCard(c,wait){const body=wait?'':`<textarea data-am="${c.id}" id="f-am-${c.id}" rows="${c.callAppt?3:7}">${esc(hlp.am?.[c.id]??amMsg(c))}</textarea><div class="acts"><button data-a="amcopy" data-id="${c.id}">複製訊息</button><button class="p" data-a="amsent" data-id="${c.id}">已在 104 傳送</button></div>`;
   return `<div class="am"><div class="row" style="gap:8px"><b>${esc(c.name)}</b><span class="pill ${c.callAppt?'gr':'a'}">${c.callAppt?'已排 '+fmt(c.callAppt.at):wait?'已傳時段，待對方回覆':'待約時間'}</span><span class="small mute">${esc(c.job104||'')}</span></div>${body}</div>`}
-function amWaitCard(c,free){const ts=free||c.offeredSlots||[],lr=c.lastReply,sg=lr?inferSlot(lr.text,ts):null;
-  return `<div class="am"><div class="row" style="gap:8px"><b>${esc(c.name)}</b>${free?'<span class="pill gr">對方已回覆時間</span>':'<span class="pill a">已傳時段，待對方回覆</span><span class="small mute">傳送時間 '+fmt(c.sentSlotsAt)+'</span>'}</div>
-  ${free?'':`<p class="small mute" style="margin:6px 0 0">傳給對方的時段：${ts.map(t=>fmtD(t).slice(5)+'（週'+WK[wdOf(t)]+'）'+fmt(t).slice(6)).join('、')||'—'}</p>`}
-  ${lr?`<p style="margin:6px 0 0"><span class="mute small">對方回覆：</span>${esc(lr.text)}</p>`:'<p class="small mute" style="margin:6px 0 0">還沒帶入對方的回覆：到 104 聯絡訊息按書籤再帶入一次，系統會自動判斷時段。</p>'}
-  ${sg?(sg.t?`<div class="banner" style="margin-top:8px"><b>系統判斷：</b>安排在 ${fmtD(sg.t).slice(5)}（週${WK[wdOf(sg.t)]}）${fmt(sg.t).slice(6)}　<span class="small">（${esc(sg.why)}）</span></div><div class="acts"><button class="p" data-a="ambook" data-id="${c.id}" data-t="${sg.t}">登記電訪（暫定）</button><a class="btn" href="#calls">改選其他時間</a></div>`:`<div class="banner" style="margin-top:8px"><b>系統判斷：</b>${esc(sg.why)}</div><div class="acts"><a class="btn" href="#calls">到電訪行事曆另約</a></div>`):(lr?'<p class="small mute" style="margin:6px 0 0">看不出對方選哪個時段，請手動處理。</p><div class="acts"><a class="btn" href="#calls">到電訪行事曆登記</a></div>':'')}${free?`<div class="acts"><button data-a="amback" data-id="${c.id}">改傳可約時段訊息</button></div>`:''}</div>`}
+function amWaitCard(c,free){const ts=free||c.offeredSlots||[],lr=c.lastReply,sg=lr?inferSlot(lr.text,ts):null,L=t=>fmtD(t).slice(5)+'（週'+WK[wdOf(t)]+'）'+fmt(t).slice(6);
+  const acts=[];if(sg&&sg.t)acts.push(`<button class="p" data-a="ambook" data-id="${c.id}" data-t="${sg.t}">登記電訪（暫定）</button>`);acts.push(`<a class="btn" href="#calls">${sg&&sg.t?'改選其他時間':'到行事曆另約'}</a>`);if(free)acts.push(`<button data-a="amback" data-id="${c.id}">改傳可約時段訊息</button>`);
+  return `<div class="am"><div class="row" style="gap:10px"><b>${esc(c.name)}</b>${free?'<span class="pill gr">對方已回覆時間</span>':'<span class="pill a">已傳時段、待對方回覆</span><span class="small mute">傳送 '+fmt(c.sentSlotsAt)+'</span>'}</div>
+  ${free?'':`<p class="small mute">傳給對方：${ts.map(L).join('、')||'—'}</p>`}
+  ${lr?`<p>${esc(lr.text)}</p>`:''}
+  ${sg?`<div class="banner"><b>系統判斷：</b>${sg.t?'安排在 '+L(sg.t):''}${sg.t?'　':''}<span class="small">${esc(sg.why)}</span></div>`:(lr?'<div class="banner">看不出對方選哪個時段，請手動處理</div>':'')}
+  <div class="acts">${(sg||free||lr)?acts.join(''):''}</div></div>`}
 function amLists(){const act=S.cands.filter(c=>c.intent==='yes'&&c.stage==='invite'),R=act.filter(c=>c.replyTime&&!c.callAppt&&!c.sentSlotsAt).sort((a,b)=>(a.lastReply?.at||0)-(b.lastReply?.at||0)),L=act.filter(c=>!(c.replyTime&&!c.callAppt&&!c.sentSlotsAt)).filter(c=>(!c.callAppt&&!c.sentSlotsAt)||(c.callAppt&&!c.sentConfirmAt)).sort((a,b)=>(a.firstReply||0)-(b.firstReply||0)),W=act.filter(c=>c.sentSlotsAt&&!c.callAppt).sort((a,b)=>a.sentSlotsAt-b.sentSlotsAt);
   const grp=k=>{const g=L.filter(c=>(c.respKind||'有意願')===k);return g.length?`<h3 style="margin:14px 0 0">${k}（${g.length}）</h3>${g.map(c=>amCard(c,false)).join('')}`:''};
-  return `<section class="card" style="margin-bottom:16px"><h2>待回覆訊息（${L.length}）</h2><p class="small mute" style="margin:4px 0 0">來自 104 聯絡訊息帶入的名單，分成「有意願」和「面試同意」。未排電訪的自動帶入可約時段，已排電訪的帶入已排時間。每個人各自按「複製訊息」貼到 104 傳送，傳完再按「已在 104 傳送」。</p>${grp('有意願')}${grp('面試同意')}${L.length?'':'<p class="mute" style="margin:10px 0 0">目前沒有待回覆的人。</p>'}</section>
-  ${R.length?`<section class="card" style="margin-bottom:16px"><h2>對方已回覆時間、待安排（${R.length}）</h2><p class="small mute" style="margin:4px 0 0">對方回覆裡已經提到時間，不用再傳時段。系統依排班的空檔判斷要安排哪一個，確認後登記到電訪行事曆（暫定）；判斷不對可以到行事曆自己選。</p>${(()=>{const fr=allFree();return R.map(c=>amWaitCard(c,fr)).join('')})()}</section>`:''}
-  ${W.length?`<section class="card" style="margin-bottom:16px"><h2>已傳時段、待對方回覆（${W.length}）</h2><p class="small mute" style="margin:4px 0 0">對方回覆後，到 104 聯絡訊息再帶入一次，系統會依回覆判斷要安排哪個時段，確認後登記到電訪行事曆（暫定）。</p>${W.map(amWaitCard).join('')}</section>`:''}`}
+  return `<section class="card" style="margin-bottom:16px"><h2>待回覆訊息（${L.length}）</h2>${grp('有意願')}${grp('面試同意')}${L.length?'':'<p class="mute" style="margin:10px 0 0">目前沒有待回覆的人。</p>'}</section>
+  ${R.length?`<section class="card" style="margin-bottom:16px"><h2>對方已回覆時間、待安排（${R.length}）</h2>${(()=>{const fr=allFree();return R.map(c=>amWaitCard(c,fr)).join('')})()}</section>`:''}
+  ${W.length?`<section class="card" style="margin-bottom:16px"><h2>已傳時段、待對方回覆（${W.length}）</h2>${W.map(c=>amWaitCard(c)).join('')}</section>`:''}`}
+
+/* ---------- 實習生首頁（只留今日電訪與待辦） ---------- */
+function homeX(){const now=Date.now(),td=dayStart(now),msg=isMsg(),mine=S.cands.filter(c=>c.owner===me.id&&c.stage!=='reject'),T=[];
+  S.cands.filter(c=>c.handoff&&c.handoff.to===me.id&&!c.handoff.ack).forEach(c=>T.push([0,'r','交接給我',c,UN(c.handoff.from)+'：'+c.handoff.note]));
+  mine.filter(c=>c.callback&&c.callback<=now+4*H&&(msg?c.stage==='invite':c.stage==='phone')).forEach(c=>T.push([c.callback<=now?1:2,c.callback<=now?'r':'a',c.callback<=now?'回撥已到期':'即將回撥',c,fmt(c.callback)]));
+  if(!msg){mine.filter(c=>c.review?.state==='followup').forEach(c=>T.push([1,'r','主管補問',c,c.review.ask||'']));
+    S.cands.filter(c=>c.callAppt&&c.callAppt.confirmed!==false&&!c.callAppt.done&&c.callAppt.hr===me.id&&c.stage!=='reject'&&c.callAppt.at<=now).forEach(c=>T.push([0,'r','電訪時間已到',c,fmt(c.callAppt.at)]))}
+  let trk=[];
+  if(msg){S.cands.filter(c=>c.stage==='invite').forEach(c=>{const a=c.callAppt;
+    if(a&&a.confirmed===false&&!a.done)trk.push([2,'a','暫定、待對方確認',c,fmt(a.at),'#calls']);
+    else if(!a&&c.intent==='yes'){if(c.replyTime&&!c.sentSlotsAt)trk.push([0,'gr','對方已回時間、待安排',c,'','#import']);else if(c.sentSlotsAt)trk.push([1,'a','已傳時段、待對方回覆',c,fmt(c.sentSlotsAt),'#import']);else trk.push([0,'o','有意願、待傳時段',c,'','#import'])}});
+    trk.sort((a,b)=>a[0]-b[0])}
+  T.sort((x,y)=>x[0]-y[0]);
+  const li=([,k,l,c,d,hr])=>`<li><span class="pill ${k}">${l}</span><a href="${hr||'#cand-'+c.id}">${esc(c.name)}</a><span class="mute small">${esc(d||'')}</span></li>`;
+  const calls=S.cands.filter(c=>c.callAppt&&!c.callAppt.done&&c.stage!=='reject'&&dayStart(c.callAppt.at)===td).sort((a,b)=>a.callAppt.at-b.callAppt.at);
+  const todo=`<section class="card"><div class="row"><h2>待辦事項</h2><span class="pill ${T.length?'a':''}">${T.length}</span></div><ul class="todo">${T.map(li).join('')||'<li class="mute">目前沒有待辦</li>'}</ul></section>`;
+  const body=msg?`<div class="kpi" style="grid-template-columns:minmax(0,320px)"><div><a href="#import"><span class="mute small">待追蹤回覆</span><b class="${trk.length?'hot':''}">${trk.length}</b></a></div></div>
+   <section class="card"><div class="row"><h2>待追蹤回覆</h2><span class="pill ${trk.length?'a':''}">${trk.length}</span></div><ul class="todo">${trk.map(li).join('')||'<li class="mute">目前沒有</li>'}</ul></section>${T.length?todo:''}`
+   :`<section class="card"><div class="row"><h2>今日電訪</h2><span class="pill">${calls.length}</span></div><ul class="todo">${calls.map(c=>`<li><b>${fmt(c.callAppt.at).slice(6)}</b><a href="#phone-${c.id}">${esc(c.name)}</a><span class="pill ${c.callAppt.hr===me.id?'gr':''}">→ ${esc(UN(c.callAppt.hr))}</span>${c.callAppt.confirmed===false?'<span class="pill">暫定</span>':''}</li>`).join('')||'<li class="mute">今天沒有電訪</li>'}</ul></section>${todo}`;
+  return shell('home',`<div class="hdr"><h1>首頁</h1><span class="sp"></span><span class="mute small">${fmtD(now)}｜${esc(me.name)}</span></div><div class="stack">${body}</div>`)}
 
 function render(){if(/^#offer=/.test(location.hash))return;const app=document.getElementById('app');
   if(!me){app.innerHTML=login();return}
   let h=location.hash.slice(1)||'home';const route=h.split('-')[0];
   const allow=isDir()?['dash']:isMgr()?['pending','review','calendar','list','cand','msgs','roster','log',...(isAdm()?['admin']:[])]:isMsg()?['home','helper','calls','sent','roster','list','cand']:isMgr()?['review','calendar','list','cand']:['home','list','calls','roster','phone','cand'];
-  if(isHR())allow.push('import');
+  if(isHR())allow.push('import','tools');
   if(!allow.includes(route)){h=land();history.replaceState(null,'','#'+h)}
   let html;
   if(h.startsWith('cand-'))html=detail(h.slice(5));
@@ -1163,13 +1186,14 @@ function render(){if(/^#offer=/.test(location.hash))return;const app=document.ge
   else if(h.startsWith('phone')&&isHR()&&!isMsg())html=phonePage(h.slice(6));
   else if(h==='review')html=review();
   else if(h==='import'&&isHR())html=importPage();
+  else if(h==='tools'&&isMsg())html=importPage(true);
   else if(h==='helper'&&isMsg())html=helperPage();
   else if(h==='dash'&&isDir())html=dash();
   else if(h==='pending'&&isMgr())html=pendingPage();
   else if(h==='log'&&isMgr())html=logPage();
   else if(h==='admin'&&isAdm())html=adminPage();
   else if(h==='msgs'&&isMgr())html=msgsPage();
-  else html=home();
+  else html=isHR()?homeX():home();
   app.innerHTML=html;
   const set=(id,v)=>{const e=document.getElementById(id);if(e)e.value=v};
   set('f-scope',view.scope);set('f-ch',view.ch);set('f-type',view.type);set('f-src',view.src||'');}
@@ -1220,8 +1244,7 @@ document.addEventListener('click',e=>{
    rmode(){view.rm=b.dataset.v;save();render()},
    amback(){const k=byId(b.dataset.id);if(k){k.replyTime=false;save();render()}},
    amcopy(){const e=document.getElementById('f-am-'+b.dataset.id);if(!e)return;navigator.clipboard.writeText(e.value).then(()=>toast('已複製，貼到 104 傳送即可'),()=>toast('無法自動複製，請手動選取'))},
-   amsent(){const k=byId(b.dataset.id);if(!k)return;if(k.callAppt){k.sentConfirmAt=Date.now();k.status=k.callAppt.confirmed===false?'電訪暫定':'已約電訪';log(k,'104：已傳送電訪時間確認訊息')}else{k.sentSlotsAt=Date.now();k.offeredSlots=(hlp.amS&&hlp.amS[k.id])||[];k.status='已傳可約時段，待對方回覆';log(k,'104：已傳送可約時段訊息')}delete (hlp.am||{})[k.id];save();render();toast('已記錄')},
-   mcard(){const k=byId(b.dataset.id);if(!k||!k.summary)return;modal(k.name+' 摘要圖卡',rvCard(k,true).replace(/<div class="acts">.*?<\/div>/s,''),()=>{},'關閉')},
+   amsent(){const k=byId(b.dataset.id);if(!k)return;modal('確認已傳送',`<p>確定已在 104 傳給「${esc(k.name)}」了嗎？按確認後會從名單移到下一步。</p>`,()=>{if(k.callAppt){k.sentConfirmAt=Date.now();k.status=k.callAppt.confirmed===false?'電訪暫定':'已約電訪';log(k,'104：已傳送電訪時間確認訊息')}else{k.sentSlotsAt=Date.now();k.offeredSlots=(hlp.amS&&hlp.amS[k.id])||[];k.status='已傳可約時段，待對方回覆';log(k,'104：已傳送可約時段訊息')}if(hlp.am)delete hlp.am[k.id];toast('已記錄')},'確認已傳送')},   mcard(){const k=byId(b.dataset.id);if(!k||!k.summary)return;modal(k.name+' 摘要圖卡',rvCard(k,true).replace(/<div class="acts">.*?<\/div>/s,''),()=>{},'關閉')},
    sendmgr(){readAnswers(c);const A=c.call.answers;const answers=script(c).map(q=>({key:q.key,text:A[q.id]?.text||'',pick:A[q.id]?.pick||''})).filter(x=>x.text||x.pick);if(!answers.length)return toast('還沒有填任何題目');
      modal('確認送出給主管','<label>給主管的備註<textarea name="note" placeholder="選填"></textarea></label><p class="small mute">送出後會自動做出摘要圖卡，主管可在「待審核」「已完成電訪」打開查看。</p>',f=>{sendMgr(c,answers,f.note)},'確認送出')},
    dirread(){const m=S.msgs.find(x=>x.id===b.dataset.id);if(m){m.read=true;save();render()}},
