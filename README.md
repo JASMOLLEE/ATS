@@ -1,6 +1,6 @@
 # 特力屋ATS
 
-門市招募系統（單一 `index.html`，後端用 Supabase）。HR 分電話班／訊息班，店長看重點摘要。資料全在 Supabase，登入後才讀得到。
+門市招募系統（單一 `index.html`，後端用 Supabase）。HR 分電話班／訊息班，主管看重點摘要。資料全在 Supabase，登入後才讀得到。
 
 ## 一、第一次設定（約 10 分鐘）
 
@@ -12,7 +12,7 @@
    select id, '王小明', 'hr', 'phone' from auth.users where email = 'someone@example.com'
    on conflict (id) do update set name = excluded.name, role = excluded.role, base = excluded.base, active = true;
    ```
-   `role`：`hr`（HR）或 `mgr`（店長）；`base`：`phone`（電話班）或 `msg`（訊息班）。沒設角色的帳號登入後會被擋下。
+   `role`：`hr`（實習生）或 `mgr`（主管）；`base`：`phone`（電話班）或 `msg`（訊息班）。沒設角色的帳號登入後會被擋下。
 4. **開 GitHub Pages**：repo → Settings → Pages → Branch 選 `main`、資料夾 `/ (root)` → Save。網址是 `https://<帳號>.github.io/ATS/`。
 5. 第一次開網頁，若看到「連線設定」，貼上 Supabase 的 **anon（publishable）key**（Project Settings → API Keys）。**不要貼 service_role／secret 金鑰**，網頁會拒絕。
 
@@ -41,16 +41,16 @@ node server.js           # 需要 Node 18+，無須 npm install
 - 履歷僅依公司核准流程使用；電訪與紀錄請略過年齡和家庭狀況。
 
 ## 新增：主管欄位、面試時段邀約、總監帳號
-- 店長在「通過」時選門市＋最多 5 個面試時段，系統產生選時間連結；通知訊息可複製（104／LINE／Email）或用 Email 寄出（開啟本機郵件軟體）。應徵者不需登入，點連結選時間或留言；選定後自動排進面試行事曆。
-- 店長在候選人頁可填：下一步行動、面談門市、面談日期、面試結果、婉拒原因、到職日、90 天是否在職，備份 Excel 會帶出。
-- 總監帳號：profiles.role 設 `dir`，只看整體儀表板（資料表為唯讀）。HR 用「寫給主管」送訊息，店長在「訊息」頁收。
+- 主管在「通過」時選門市＋最多 5 個面試時段，系統產生選時間連結；通知訊息可複製（104／LINE／Email）或用 Email 寄出（開啟本機郵件軟體）。應徵者不需登入，點連結選時間或留言；選定後自動排進面試行事曆。
+- 主管在候選人頁可填：下一步行動、面談門市、面談日期、面試結果、婉拒原因、到職日、90 天是否在職，備份 Excel 會帶出。
+- 總監帳號：profiles.role 設 `dir`，只看整體儀表板（資料表為唯讀）。HR 用「寫給主管」送訊息，主管在「訊息」頁收。
 - 升級舊資料庫：重新執行最新 schema.sql 即可（可重複執行）。
 
 ## 登入：選人＋團隊通關碼
 登入畫面直接點名字、輸入全隊共用的通關碼。做法：在 Supabase 建好每個人的帳號時，密碼都設成同一組通關碼（建議 8 碼以上、不要用簡單數字）。換通關碼就是把大家的密碼改成新的一組。登入名單（名字、角色、登入 Email）未登入也看得到，所以不要把 Email 當機密。
 
 ## 預設測試帳號
-`seed_users.sql` 一次建立 小美（HR 電話班）、阿明（HR 訊息班）、店長、總監 四個帳號，通關碼 `ats2026`。正式使用前請更換通關碼。
+`seed_users.sql` 一次建立 Ally（主管）、陳宏哲、胡心菱、張睿恩、李沂薫、李妍儒（實習生）、總監 七個帳號，通關碼 `ats2026`。正式使用前請更換通關碼。
 
 ## AI（Vercel 版）
 Vercel → Project → Settings → Environment Variables 新增 `ANTHROPIC_API_KEY`（Claude Console 的金鑰），Redeploy。網站會呼叫同網域的 `/api/ai/*`（`api/ai/[action].js`，Supabase 登入驗證後才能用），金鑰不會進網頁。功能：電訪逐字稿填答、重點摘要、104 訊息助手。本機也可用 `server/server.js` 接實驗室 Qwen。
