@@ -728,7 +728,7 @@ function contactPanel(c){
    ${c.callback?`<p class="small ${c.callback<=Date.now()?'':'mute'}" style="margin-bottom:0">${c.callback<=Date.now()?'<span class="pill r">回撥已到期</span> ':''}回撥：${fmt(c.callback)}</p>`:''}</section>`}
 function callPanel(c){const qs=script(c);const A=c.call.answers;const filled=qs.filter(q=>A[q.id]?.text||A[q.id]?.pick).length;const locked=!!c.review&&c.review.state!=='followup';
   return `<section class="card"><div class="row"><h2>通話記錄｜${c.jobType}</h2><span class="sp"></span><span class="small mute">已填 ${filled}／${qs.length} 題</span></div>
-  <div class="aibox"><p class="small" style="margin:0 0 6px"><b>通話錄音檔（選填）</b>　只記下檔名方便對照，檔案不會上傳。</p><div class="row"><input type="file" id="f-recf" accept="audio/*" style="flex:1 1 200px" ${locked?'disabled':''}></div>${c.call.rec?`<p class="small mute" style="margin:6px 0 0">錄音檔：${esc(c.call.rec)}</p>`:''}</div>
+  <div class="aibox"><p class="small" style="margin:0 0 6px"><b>通話錄音檔（選填）</b>　${aiInfo.ok&&aiInfo.stt?'選好檔案會自動轉成逐字稿，再由 AI 填入各題；音檔不會存進資料庫。':'目前只記下檔名；後端設定語音轉文字金鑰後，會自動轉逐字稿並填答。'}</p><div class="row"><input type="file" id="f-recf" accept="audio/*" style="flex:1 1 200px" ${locked?'disabled':''}></div>${c.call.rec?`<p class="small mute" style="margin:6px 0 0">錄音檔：${esc(c.call.rec)}</p>`:''}</div>
   ${locked||!isHR()?'':aiBox()}
   ${qs.map((q,i)=>{const a=A[q.id]||{text:'',pick:''};const low=a.conf!=null&&a.conf<.75&&!a.ok;return `<div class="qa ${low?'low':''}"><div class="qq"><span class="qn">${i+1}</span><b style="white-space:pre-line">${esc(q.q)}</b>${a.conf!=null?`<span class="pill ${a.conf<.75?'a':'gr'}">AI 信心 ${Math.round(a.conf*100)}%</span>`:''}</div>${q.hint?`<p class="small mute" style="margin:0;white-space:pre-line">${esc(q.hint)}</p>`:''}
    ${q.opts?`<select data-pick="${q.id}" ${locked?'disabled':''}>${opts(q.opts,a.pick,'請選擇')}</select>`:''}
@@ -1066,6 +1066,22 @@ function impMake(x,d,decl){let e=impFind(x);const by=me.name;
   else e.timeline.unshift({t:Date.now(),by,text:'104 一鍵帶入建檔'});
   S.cands.unshift(e);return e}
 
+/* ===== 通話錄音 → 逐字稿（後端 /api/ai/transcribe）→ AI 填答 ===== */
+async function aiRaw(path,bytes){const {data}=await sb.auth.getSession();const tok=data.session?.access_token;if(!tok)throw new Error('登入已過期，請重新登入');
+  const r=await fetch(AI_URL+path,{method:'POST',headers:{'content-type':'application/octet-stream',authorization:'Bearer '+tok},body:bytes});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||('後端回 '+r.status));return j}
+function wavOf(seg,sr){const n=seg.length,v=new DataView(new ArrayBuffer(44+n*2)),w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
+  w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
+  for(let i=0;i<n;i++){const x=Math.max(-1,Math.min(1,seg[i]));v.setInt16(44+i*2,x<0?x*0x8000:x*0x7fff,true)}return new Uint8Array(v.buffer)}
+async function wavChunks(file,sec){const AC=window.AudioContext||window.webkitAudioContext,ctx=new AC(),buf=await ctx.decodeAudioData(await file.arrayBuffer());ctx.close();
+  const sr=16000,oc=new OfflineAudioContext(1,Math.max(1,Math.ceil(buf.duration*sr)),sr),src=oc.createBufferSource();src.buffer=buf;src.connect(oc.destination);src.start();
+  const d=(await oc.startRendering()).getChannelData(0),per=sr*sec,out=[];for(let o=0;o<d.length;o+=per)out.push(wavOf(d.subarray(o,Math.min(d.length,o+per)),sr));return out}
+async function sttRun(cid,file){const k=byId(cid);if(!k)return;
+  try{toast('解碼錄音中…');const parts=await wavChunks(file,75);let text='';
+    for(let i=0;i<parts.length;i++){toast(`轉逐字稿 ${i+1}／${parts.length}…`);const r=await aiRaw('/api/ai/transcribe',parts[i]);text+=(text?'\n':'')+(r.text||'')}
+    if(!text.trim())return toast('沒有辨識到內容，請確認錄音');
+    const ta=document.getElementById('f-tr');if(ta){ta.value=text;toast('逐字稿完成，AI 填答中…');const bt=document.querySelector('[data-a=aifill]');if(bt)bt.click()}else toast('逐字稿完成，但 AI 填答區未開啟')}
+  catch(e){toast('錄音轉文字失敗：'+e.message)}}
+
 function render(){if(/^#offer=/.test(location.hash))return;const app=document.getElementById('app');
   if(!me){app.innerHTML=login();return}
   let h=location.hash.slice(1)||'home';const route=h.split('-')[0];
@@ -1257,7 +1273,7 @@ document.addEventListener('change',e=>{const t=e.target;const c=cur();
   if(t.dataset.pick&&c){const a=c.call.answers[t.dataset.pick]||(c.call.answers[t.dataset.pick]={text:'',pick:''});a.pick=t.value;save();return}
   if(t.id==='f-scope'||t.id==='f-ch'||t.id==='f-type'||t.id==='f-src'){view[t.id.slice(2)]=t.value;save();render();return}
   if(t.id==='f-status'&&c){log(c,`狀態：${c.status} → ${t.value}`);c.status=t.value;save();render();return}
-  if(t.id==='f-recf'&&c&&t.files){const f=t.files[0];if(f){c.call.rec=f.name;log(c,'記下錄音檔 '+f.name);save();render()}return}
+  if(t.id==='f-recf'&&c&&t.files){const f=t.files[0];if(f){c.call.rec=f.name;log(c,'記下錄音檔 '+f.name);save();render();if(aiInfo.ok&&aiInfo.stt)sttRun(c.id,f)}return}
   if(t.dataset.doc!==undefined&&c){const d=DOCS[+t.dataset.doc];c.onboard.docs[d]=t.checked;log(c,(t.checked?'勾選文件：':'取消文件：')+d);save();render();return}
   if(t.id==='f-cid'){document.getElementById('newc').style.display=t.value==='new'?'grid':'none';return}
   if(t.id==='f-phsel'){if(t.value)location.hash='#phone-'+t.value;return}

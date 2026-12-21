@@ -5,9 +5,10 @@ module.exports=async(req,res)=>{
   const a=req.query.action;
   const send=(c,o)=>{res.statusCode=c;res.setHeader('content-type','application/json; charset=utf-8');res.setHeader('cache-control','no-store');res.end(JSON.stringify(o))};
   try{
-    if(a==='status')return send(200,{ok:true,provider:core.PROVIDER,model:core.CFG.model,configured:!!core.CFG.key});
+    if(a==='status')return send(200,{ok:true,provider:core.PROVIDER,model:core.CFG.model,configured:!!core.CFG.key,stt:core.sttOn()});
     if(!await core.authed(req))return send(401,{error:'請先登入'});
     if(req.method!=='POST')return send(405,{error:'POST only'});
+    if(a==='transcribe'){let buf=req.body;if(!Buffer.isBuffer(buf)){const ch=[];for await(const x of req)ch.push(x);buf=Buffer.concat(ch)}if(!buf.length)return send(400,{error:'沒有收到音檔'});return send(200,{text:await core.transcribe(buf)})}
     const b=typeof req.body==='string'?JSON.parse(req.body||'{}'):(req.body||{});
     if(a==='fill'){if(!b.transcript||!Array.isArray(b.questions))return send(400,{error:'缺少 transcript 或 questions'});return send(200,await core.aiFill(b))}
     if(a==='summary'){if(!Array.isArray(b.answers))return send(400,{error:'缺少 answers'});return send(200,await core.aiSummary(b))}

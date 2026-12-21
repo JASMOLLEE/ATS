@@ -53,4 +53,10 @@ async function authed(r){const t=(r.headers.authorization||'').replace(/^Bearer\
   if(!SB_URL||!SB_KEY)return E.ALLOW_NO_AUTH==='1';
   try{const x=await req(SB_URL+'/auth/v1/user',{headers:{apikey:SB_KEY,authorization:'Bearer '+t},timeout:10000});return x.status===200}catch(e){return false}}
 
-module.exports={PROVIDER,CFG,aiFill,aiSummary,aiReply,authed,llm};
+const STT_KEY=()=>E.STT_API_KEY||E.OPENAI_API_KEY||'';
+async function transcribe(buf){const key=STT_KEY();if(!key)throw Object.assign(new Error('後端沒有設定語音轉文字金鑰（STT_API_KEY 或 OPENAI_API_KEY）'),{code:503});
+  const base=(E.STT_API_BASE||'https://api.openai.com').replace(/\/+$/,''),fd=new FormData();
+  fd.append('file',new Blob([buf],{type:'audio/wav'}),'a.wav');fd.append('model',E.STT_MODEL||'whisper-1');fd.append('language','zh');fd.append('prompt','特力屋管家招募電訪，繁體中文。');
+  const r=await fetch(base+'/v1/audio/transcriptions',{method:'POST',headers:{authorization:'Bearer '+key},body:fd});const j=await r.json().catch(()=>({}));
+  if(!r.ok)throw Object.assign(new Error((j.error&&j.error.message)||('語音轉文字回 '+r.status)),{code:502});return j.text||''}
+module.exports={PROVIDER,CFG,aiFill,aiSummary,aiReply,authed,llm,transcribe,sttOn:()=>!!STT_KEY()};

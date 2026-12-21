@@ -8,7 +8,7 @@ function loadEnv(f){try{for(const l of fs.readFileSync(f,'utf8').split(/\r?\n/))
 loadEnv(path.join(DIR,'.env'));
 const E=process.env;
 const PORT=+E.PORT||8787,HOST=E.HOST||'127.0.0.1';
-const {PROVIDER,CFG,aiFill,aiSummary,aiReply,authed}=require('./ai-core');
+const {PROVIDER,CFG,aiFill,aiSummary,aiReply,authed,transcribe,sttOn}=require('./ai-core');
 const SB_URL=(E.SUPABASE_URL||'');
 const ORIGINS=(E.ALLOW_ORIGIN||'').split(',').map(s=>s.trim()).filter(Boolean);
 const HTML=path.resolve(DIR,E.HTML_FILE||'../index.html');
@@ -22,10 +22,11 @@ const srv=http.createServer(async(r,res)=>{cors(r,res);const p=new URL(r.url,'ht
   if(r.method==='OPTIONS'){res.writeHead(204);return res.end()}
   try{
     if(p==='/'||p==='/index.html'){try{const h=fs.readFileSync(HTML);res.writeHead(200,{'content-type':'text/html; charset=utf-8'});return res.end(h)}catch(e){return send(res,404,{error:'找不到 index.html：'+HTML})}}
-    if(p==='/api/ai/status'){return send(res,200,{ok:true,provider:PROVIDER,model:CFG.model,configured:!!CFG.key})}
+    if(p==='/api/ai/status'){return send(res,200,{ok:true,provider:PROVIDER,model:CFG.model,configured:!!CFG.key,stt:sttOn()})}
     if(p.startsWith('/api/ai/')){
       if(!await authed(r))return send(res,401,{error:'請先登入'});
       if(r.method!=='POST')return send(res,405,{error:'POST only'});
+      if(p==='/api/ai/transcribe'){const ch=[];let n=0;for await(const x of r){n+=x.length;if(n>5e6)return send(res,413,{error:'音檔片段太大'});ch.push(x)}const buf=Buffer.concat(ch);if(!buf.length)return send(res,400,{error:'沒有收到音檔'});return send(res,200,{text:await transcribe(buf)})}
       const b=await readBody(r);
       if(p==='/api/ai/fill'){if(!b.transcript||!Array.isArray(b.questions))return send(res,400,{error:'缺少 transcript 或 questions'});return send(res,200,await aiFill(b))}
       if(p==='/api/ai/reply'){if(!b.message)return send(res,400,{error:'缺少 message'});return send(res,200,await aiReply(b))}
