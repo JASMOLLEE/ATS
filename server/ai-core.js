@@ -1,5 +1,6 @@
 // AI 共用核心：本機後端（server.js）與 Vercel 函式（api/ai/[action].js）共用。金鑰只從環境變數讀。
 const https=require('https'),http=require('http');
+const {AsyncLocalStorage}=require('async_hooks');const als=new AsyncLocalStorage();
 const E=process.env;
 const ON_VERCEL=!!E.VERCEL;
 const PROVIDER=(E.AI_PROVIDER||(ON_VERCEL?'anthropic':'lab')).toLowerCase();
@@ -21,7 +22,7 @@ async function llm1(system,user,maxTokens=2048){
   const r=await req(CFG.base.replace(/\/+$/,'')+'/v1/messages',{method:'POST',insecure:CFG.insecure,body,headers:{'content-type':'application/json','anthropic-version':'2023-06-01','x-api-key':CFG.key,'authorization':'Bearer '+CFG.key,'content-length':Buffer.byteLength(body)}});
   if(r.status===404&&PROVIDER==='lab')throw Object.assign(new Error('lab 回 404：金鑰錯誤或已失效（此伺服器不會區分），請向管理員確認'),{code:502});
   if(r.status>=300){let m=r.text.slice(0,200);try{m=JSON.parse(r.text).error?.message||m}catch(e){}throw Object.assign(new Error(`模型服務回 ${r.status}：${m}`),{code:502,retry:r.status===429||r.status>=500})}
-  const j=JSON.parse(r.text);return (j.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('')}
+  const j=JSON.parse(r.text);{const u=als.getStore();if(u&&j.usage){u.in+=j.usage.input_tokens||0;u.out+=j.usage.output_tokens||0}}return (j.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('')}
 async function llmJson(sys,user,max){let last;for(let i=0;i<2;i++){try{return parseJson(await llm(sys,user,max))}catch(e){last=e;if(!(e instanceof SyntaxError)&&e.message!=='模型沒有回傳 JSON')throw e}}throw Object.assign(new Error('AI 回傳格式不正確，請再按一次'),{code:502})}
 function parseJson(t){t=String(t).replace(/<think>[\s\S]*?<\/think>/g,'').trim();const m=t.match(/```(?:json)?\s*([\s\S]*?)```/);if(m)t=m[1].trim();
   const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a<0||b<a)throw Object.assign(new Error('模型沒有回傳 JSON'),{code:502});return JSON.parse(t.slice(a,b+1))}
@@ -35,10 +36,10 @@ async function aiFill({transcript,questions}){
     const conf=Math.max(0,Math.min(1,+a.conf||0));const text=String(a.text||'').slice(0,2000);if(text||pick)ans[q.id]={text,pick,conf}}
   return {answers:ans}}
 async function aiSummary({answers}){
-  const sys='你是特力屋「管家」招募的初篩助理，把電訪記錄整理成給店長看的重點。初判標準：推薦＝對職務有興趣；有客戶接觸、需求了解、商品／服務介紹或銷售經驗；可接受外勤、業績目標及輪班；交通、地點、薪資與到職時間大致可配合。待確認＝背景有潛力但部分條件待確認；沒有直接銷售經驗但有良好客戶服務能力；地點、交通、薪資或到職時間尚未確認。不推薦＝明確不接受業績目標、外勤到府或輪班；交通無法配合；薪資期待差距過大；聽完介紹後沒有意願。'+RULES+'\n輸出格式：{"points":["重點，最多 6 點，每點 30 字內"],"rec":"推薦|待確認|不推薦","fit":0到100的整數匹配度,"comment":"初判原因，一兩句","todo":"需要問主管或回覆候選人的事，沒有就空字串"}';
+  const sys='你是特力屋「管家」招募的初篩助理，把電訪記錄整理成給店長看的重點。初判標準：推薦＝對職務有興趣；有客戶接觸、需求了解、商品／服務介紹或銷售經驗；可接受外勤、業績目標及輪班；交通、地點、薪資與到職時間大致可配合。待確認＝背景有潛力但部分條件待確認；沒有直接銷售經驗但有良好客戶服務能力；地點、交通、薪資或到職時間尚未確認。不推薦＝明確不接受業績目標、外勤到府或輪班；交通無法配合；薪資期待差距過大；聽完介紹後沒有意願。'+RULES+'\n輸出格式：{"points":["重點，最多 6 點，每點 30 字內"],"rec":"推薦|待確認|不推薦","fit":0到100的整數匹配度,"pros":["候選人的優點，最多 4 點，每點 20 字內，只寫對話裡有根據的"],"cons":["缺點或顧慮，最多 4 點，每點 20 字內"],"comment":"初判原因，一兩句","todo":"需要問主管或回覆候選人的事，沒有就空字串"}';
   const out=(await llmJson(sys,JSON.stringify({電訪記錄:answers.map(a=>({題目:a.key,回答:[a.pick,a.text].filter(Boolean).join('｜')}))}),1536));
   const rec=['推薦','待確認','不推薦'].includes(out.rec)?out.rec:'待確認';
-  return {points:(Array.isArray(out.points)?out.points:[]).map(String).slice(0,8),rec,fit:Math.max(0,Math.min(100,Math.round(+out.fit)||({推薦:80,待確認:65,不推薦:40}[rec]))),comment:String(out.comment||''),todo:String(out.todo||'')}}
+  return {points:(Array.isArray(out.points)?out.points:[]).map(String).slice(0,8),rec,fit:Math.max(0,Math.min(100,Math.round(+out.fit)||({推薦:80,待確認:65,不推薦:40}[rec]))),pros:(Array.isArray(out.pros)?out.pros:[]).map(String).slice(0,4),cons:(Array.isArray(out.cons)?out.cons:[]).map(String).slice(0,4),comment:String(out.comment||''),todo:String(out.todo||'')}}
 
 
 async function aiReply({message,slots,name}){
@@ -62,4 +63,6 @@ async function transcribe(buf){const key=STT_KEY();if(!key)throw Object.assign(n
   fd.append('file',new Blob([buf],{type:'audio/wav'}),'a.wav');fd.append('model',E.STT_MODEL||'whisper-1');fd.append('language','zh');fd.append('prompt','特力屋管家招募電訪，繁體中文。');
   const r=await fetch(base+'/v1/audio/transcriptions',{method:'POST',headers:{authorization:'Bearer '+key},body:fd});const j=await r.json().catch(()=>({}));
   if(!r.ok)throw Object.assign(new Error((j.error&&j.error.message)||('語音轉文字回 '+r.status)),{code:502});return j.text||''}
-module.exports={PROVIDER,CFG,aiFill,aiSummary,aiReply,authed,llm,transcribe,sttOn:()=>!!STT_KEY()};
+async function logUsage(r,action,ok){try{const u=als.getStore()||{in:0,out:0},t=(r.headers.authorization||'').replace(/^Bearer\s+/i,'');if(!t||!SB_URL||typeof fetch!=='function')return;
+  await fetch(SB_URL+'/rest/v1/ai_usage',{method:'POST',headers:{apikey:SB_KEY,authorization:'Bearer '+t,'content-type':'application/json',prefer:'return=minimal'},body:JSON.stringify({action,model:CFG.model,in_tokens:u.in,out_tokens:u.out,ok})})}catch(e){}}
+module.exports={als,logUsage,PROVIDER,CFG,aiFill,aiSummary,aiReply,authed,llm,transcribe,sttOn:()=>!!STT_KEY()};

@@ -65,3 +65,7 @@ Vercel → Project → Settings → Environment Variables 新增 `ANTHROPIC_API_
 1. Supabase SQL Editor 先執行 `admin.sql`（新增管理員角色與 `snapshots` 版本表），再重跑 `seed_users.sql`（會建立 `管理員` 帳號，通關碼同 `ats2026`）。
 2. 管理員登入後有「版本還原」頁：系統在有人修改資料前會自動存檔（間隔至少 30 分鐘，保留 60 份），也可手動建立還原點；還原前會自動再存一份目前資料。
 3. 主管與管理員都有「操作紀錄」頁（彙整各候選人時間軸：時間、操作人、內容，可篩選與搜尋）。
+
+
+### AI 用量（管理員頁）
+在 Supabase SQL Editor 執行 `admin2.sql`，管理員的「AI 用量與設定」頁就會累計每次 AI 呼叫（功能、使用者、tokens）。
