@@ -1052,9 +1052,9 @@ const BM_SRC=function(){var q=function(r,s){return r.querySelector(s)},t=functio
   rows.forEach(function(r){var tx=r.innerText||'',tm=tx.match(/(\d{4})\/(\d{2})\/(\d{2})\s+(\d{2}):(\d{2})/);
     if(0){}
     else{var cs=[].slice.call(r.querySelectorAll('td')).map(function(c){return c.innerText.trim().replace(/\s+/g,' ')}),pi=-1;cs.forEach(function(c,k){if(/^(有意願|無意願|面試同意|面試未回覆|未回覆|不確定)/.test(c)&&pi<0)pi=k});
-      if(pi>=1){M='resp';if(/^(有意願|面試同意)/.test(cs[pi]))L2.push({name:cs[pi-1],progress:cs[pi],snippet:(cs[pi+1]||'').slice(0,200),full:tx.replace(/\s+/g,' ').slice(0,3000),job:(cs[pi+2]||'').slice(0,60),phone:((tx.match(/09\d{2}[-\s]?\d{3}[-\s]?\d{3}/)||[''])[0]).replace(/\D/g,'')})}}});
+      if(pi>=1){M='resp';var tds=r.querySelectorAll('td'),ub=parseInt(getComputedStyle(tds[pi-1]||tds[0]).fontWeight,10)>=600,jb0=(cs[pi+2]||'');if(ub&&/^(有意願|面試同意)/.test(cs[pi])&&/全台擴大招募/.test(jb0)&&/特力屋管家/.test(jb0)&&/居家修繕顧問/.test(jb0))L2.push({name:cs[pi-1],progress:cs[pi],snippet:(cs[pi+1]||'').slice(0,200),full:tx.replace(/\s+/g,' ').slice(0,3000),job:(cs[pi+2]||'').slice(0,60),phone:((tx.match(/09\d{2}[-\s]?\d{3}[-\s]?\d{3}/)||[''])[0]).replace(/\D/g,'')})}}});
   if(!M){var bt=document.body.innerText||'',am,re2=/([^\s，。:：]{2,8})\s*在\s*(\d{1,2}:\d{2})\s*已(接受|拒絕|婉拒)/g;while((am=re2.exec(bt)))L2.push({name:am[1],state:am[3]==='接受'?'接受':'拒絕',at:am[2]});if(L2.length)M='accept'}
-  if(M){if(!L2.length){alert(M==='resp'?'這一頁沒有「有意願」或「面試同意」的人。':'找不到可帶入的訊息。');return}
+  if(M){if(!L2.length){alert(M==='resp'?'這一頁沒有「未讀（粗體）＋有意願／面試同意＋特力屋管家全台擴大招募」的人。若職缺欄看不到，請把頁面往右捲或縮小再按一次。':'找不到可帶入的訊息。');return}
     var j2=JSON.stringify({v:1,m:M,list:L2.slice(0,100)}),b2=btoa(unescape(encodeURIComponent(j2))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
     if(!window.open(APP+'#imp='+b2,'_blank'))alert('瀏覽器擋住了彈出視窗，請允許後再按一次。');return}
     var L=[].slice.call(document.querySelectorAll('[data-qa-id="resumeCard"], .resume-info.user-info')).map(one).filter(function(x){return x.name||x.id104});
