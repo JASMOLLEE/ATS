@@ -1275,8 +1275,7 @@ function amWaitCard(c,free){const ts=free||c.offeredSlots||[],lr=c.lastReply,sg=
   <div class="acts" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px">${acts.join('')}</div></div>`}
 function amLists(){const act=S.cands.filter(c=>c.intent==='yes'&&c.stage==='invite'&&!c.amSkip),R=act.filter(c=>c.replyTime&&!c.callAppt&&!c.sentSlotsAt).sort((a,b)=>(a.lastReply?.at||0)-(b.lastReply?.at||0)),L=act.filter(c=>!(c.replyTime&&!c.callAppt&&!c.sentSlotsAt)).filter(c=>(!c.callAppt&&!c.sentSlotsAt)||(c.callAppt&&!c.sentConfirmAt)).sort((a,b)=>(a.firstReply||0)-(b.firstReply||0)),W=act.filter(c=>c.sentSlotsAt&&!c.callAppt).sort((a,b)=>a.sentSlotsAt-b.sentSlotsAt);
   const grp=k=>{const g=L.filter(c=>(c.respKind||'有意願')===k);return g.length?`<h3 style="margin:14px 0 0">${k}（${g.length}）</h3>${g.map(c=>amCard(c,false)).join('')}`:''};
-  return `<section class="card" style="margin-bottom:16px"><h2>待回覆訊息（${L.length}）</h2>${grp('有意願')}${grp('面試同意')}${L.length?'':'<p class="mute" style="margin:10px 0 0">目前沒有待回覆的人。</p>'}</section>
-  ${R.length?`<section class="card" style="margin-bottom:16px"><h2>對方已回覆時間、待安排（${R.length}）</h2>${(()=>{const fr=allFree();return R.map(c=>amWaitCard(c,fr)).join('')})()}</section>`:''}
+  return `${W.length||R.length?'':'<section class="card" style="margin-bottom:16px"><h2>104 一鍵帶入</h2><p class="small mute" style="margin:6px 0 0">到 104「聯絡」頁點書籤，系統會自動讀取符合職缺的對話，由 AI 分類，再回到這裡處理。</p></section>'}${R.length?`<section class="card" style="margin-bottom:16px"><h2>對方已回覆時間、待安排（${R.length}）</h2>${(()=>{const fr=allFree();return R.map(c=>amWaitCard(c,fr)).join('')})()}</section>`:''}
   ${W.length?`<section class="card" style="margin-bottom:16px"><h2>已傳時段、待對方回覆（${W.length}）</h2>${W.map(c=>amWaitCard(c)).join('')}</section>`:''}`}
 
 /* ---------- 實習生首頁（只留今日電訪與待辦） ---------- */
