@@ -1061,7 +1061,7 @@ const BM2_SRC=function(){var TPL=__TPL__,vis=function(e){return e.offsetParent!=
   ta.dispatchEvent(new Event('input',{bubbles:true}));ta.dispatchEvent(new Event('change',{bubbles:true}));ta.focus()}.toString();
 const bm2Href=()=>'javascript:('+encodeURIComponent(BM2_SRC.replace('__TPL__',JSON.stringify(invTpl())).replace(/^function\s*\(\)\s*/,'function()').replace(/\n\s*/g,' ')).replace(/'/g,'%27')+')()';
 const bmHref=()=>'javascript:('+encodeURIComponent(BM_SRC.replace('__APP__',location.origin+location.pathname).replace(/^function\s*\(\)\s*/,'function()').replace(/\n\s*/g,' ')).replace(/'/g,'%27')+')()';
-const impData=()=>{try{const s=sessionStorage.getItem('tlw-imp');if(!s)return null;const o=JSON.parse(decodeURIComponent(escape(atob(s.replace(/-/g,'+').replace(/_/g,'/')))));if(o&&o.m==='resp'&&o.list)o.list=o.list.filter(x=>/^(有意願|面試同意)/.test(x.progress||''));return o}catch(e){return null}};
+const impData=()=>{try{const s=sessionStorage.getItem('tlw-imp');if(!s)return null;const o=JSON.parse(decodeURIComponent(escape(atob(s.replace(/-/g,'+').replace(/_/g,'/')))));if(o&&o.m==='resp'&&o.list){o.list=o.list.filter(x=>/^(有意願|面試同意)/.test(x.progress||''));const n0=o.list.length;o.list=o.list.filter(x=>!x.job||(/特力屋管家/.test(x.job)&&/居家修繕顧問/.test(x.job)));o.skipped=n0-o.list.length}return o}catch(e){return null}};
 const impFind=x=>S.cands.find(c=>(x.id104&&c.id104===x.id104)||c.name===x.name);
 function importPage(tools){const d=impData();
   const setup=`<section class="card"><h2>一次設定：把「帶入特力屋ATS」加進書籤列</h2><ol style="margin:6px 0 0;padding-left:20px;line-height:1.9"><li>按 Ctrl+Shift+B（Mac 是 ⌘+Shift+B）顯示書籤列。</li><li>把下面橘色按鈕用滑鼠<b>拖到書籤列</b>。</li><li>到 104 的搜尋結果頁或履歷頁，<b>點一下書籤</b>，就會在這個系統開啟確認頁。</li></ol>
@@ -1071,13 +1071,20 @@ function importPage(tools){const d=impData();
    <label class="small mute">邀約訊息範本（{姓名} 會換成收件者；改完按儲存後，需重新拖一次書籤）<textarea id="f-invtpl" rows="9">${esc(invTpl())}</textarea></label><div class="acts"><button data-a="invtplsave">儲存範本</button><button data-a="invtplreset">還原預設</button></div></section>`;
   if(tools)return shell('tools',`<div class="hdr"><h1>功能設定</h1></div>${setup}${setup2}`);
   if(!d||!d.list?.length)return shell('import',`<div class="hdr"><h1>104 一鍵帶入</h1></div>${amLists()}`);
-  const kindOf=x=>/^面試同意/.test(x.progress||'')?1:0,order=d.m==='resp'?d.list.map((x,i)=>i).sort((a,b)=>kindOf(d.list[a])-kindOf(d.list[b])||a-b):d.list.map((x,i)=>i),cntK=[0,1].map(k=>d.list.filter(x=>kindOf(x)===k).length);let lastK=-1;
-  const rows=order.map(i=>{const x=d.list[i];const e=impFind(x),st=!e?['新名單','gr']:e.stage==='reject'?['曾婉拒／已淘汰','r']:['系統已有：'+(e.status||SL[e.stage]),'a'],isR=d.m==='resp'||d.m==='accept',yes=isR&&/^(有意願|面試同意)/.test(x.progress||''),chk=d.m==='accept'?!!e&&x.state==='接受':isR?yes&&!(e&&e.stage==='reject'):!e;
-    const hd=d.m==='resp'&&kindOf(x)!==lastK?(lastK=kindOf(x),`<tr><td colspan="5"><b>${kindOf(x)?'面試同意':'有意願'}（${cntK[kindOf(x)]}）</b></td></tr>`):'';
+  const catOf=x=>{const e=impFind(x);if(d.m!=='resp')return {r:0,e};if(!e)return {r:0,e,t:'新名單：系統裡還沒有這個人',c:1};
+    if(e.stage==='reject')return {r:4,e,t:'曾婉拒／已淘汰：不會自動處理',c:0};
+    if(e.callAppt&&e.callAppt.confirmed===false)return {r:2,e,t:'已登記暫定電訪：對方回了面試同意，勾選可確認時間',c:/^面試同意/.test(x.progress||'')?1:0};
+    if(e.callAppt||e.stage!=='invite')return {r:3,e,t:'已在第二步（已約電訪時間）：不需再處理，預設不勾選',c:0};
+    return {r:1,e,t:'已在系統、還在第一步（待約時間）：有新回覆才會更新',c:1}};
+  const cats=d.list.map(catOf),order=d.list.map((x,i)=>i).sort((a,b)=>cats[a].r-cats[b].r||a-b),cnt=[0,1,2,3,4].map(r=>cats[0]&&cats.filter(c=>c.r===r).length);let lastR=-1;
+  const HD=['新名單','已在系統・待約時間','已登記暫定電訪・待確認','已約好電訪時間（第二步）','曾婉拒／已淘汰'];
+  const rows=order.map(i=>{const x=d.list[i],K=cats[i],e=K.e,st=d.m==='resp'?[K.t.split('：')[0],['gr','a','a','gr','r'][K.r]]:!e?['新名單','gr']:e.stage==='reject'?['曾婉拒／已淘汰','r']:['系統已有：'+(e.status||SL[e.stage]),'a'],isR=d.m==='resp'||d.m==='accept',yes=isR&&/^(有意願|面試同意)/.test(x.progress||''),chk=d.m==='accept'?!!e&&x.state==='接受':isR?!!K.c:!e;
+    const hd=d.m==='resp'&&K.r!==lastR?(lastR=K.r,`<tr><td colspan="5" style="background:#FFF3E6"><b>${HD[K.r]}（${cnt[K.r]}）</b><br><span class="small mute">${esc(K.t.split('：').slice(1).join('：')||'')}</span></td></tr>`):'';
     return hd+`<tr><td><input type="checkbox" data-imp="${i}" ${chk?'checked':''} aria-label="選取"></td><td><b>${esc(x.name)}</b><br><span class="small mute">${esc(x.id104)}</span></td><td>${esc(d.m==='accept'?'對方'+x.state+'邀約（'+x.at+'）':isR?(x.progress+'｜'+(x.snippet||'')):(x.recentExperience||'—'))}</td><td>${esc(x.preferredArea||'—')}</td><td><span class="pill ${st[1]}">${st[0]}</span></td></tr>`}).join('');
+  const sum=d.m==='resp'?`<p class="small" style="margin:0 0 10px">這批共 ${d.list.length} 人：<b>新名單 ${cnt[0]}</b>｜在系統待約時間 ${cnt[1]}｜待確認暫定電訪 ${cnt[2]}｜<b>已約好電訪（不用再處理）${cnt[3]}</b>${cnt[4]?'｜曾婉拒 '+cnt[4]:''}${d.skipped?`<br><span class="mute">只帶入「特力屋管家（居家修繕顧問）」職缺，已略過其他職缺 ${d.skipped} 筆。</span>`:'<br><span class="mute">只帶入「特力屋管家（居家修繕顧問）」職缺的有意願／面試同意。</span>'}</p>`:'';
   return shell('import',`<div class="hdr"><h1>${d.m==='accept'?'104 對方是否接受邀約':d.m==='resp'?'104 聯絡訊息':'確認要帶入的人選'}（${d.list.length}）</h1><span class="sp"></span><button data-a="impclear">取消</button></div>
-   <section class="card"><div class="tw"><table class="stack"><thead><tr><th></th><th>姓名／識別碼</th><th>最近經歷</th><th>希望工作地</th><th>系統狀態</th></tr></thead><tbody>${rows}</tbody></table></div>
-   <div class="acts" style="margin-top:12px"><button class="p" data-a="impgo">${d.m==='accept'?'套用：已接受者確認電訪':d.m==='resp'?'套用：有意願者轉待約電訪':'帶入選取的人（建立候選人）'}</button>${d.m==='resp'?'':'<button data-a="impdecl">標記為訊息婉拒</button>'}</div>
+   <section class="card">${sum}<div class="tw"><table class="stack"><thead><tr><th></th><th>姓名／識別碼</th><th>${d.m==='resp'?'104 進度｜對方回覆':'最近經歷'}</th><th>希望工作地</th><th>系統狀態</th></tr></thead><tbody>${rows}</tbody></table></div>
+   <div class="acts" style="margin-top:12px"><button class="p" data-a="impgo">${d.m==='accept'?'套用：已接受者確認電訪':d.m==='resp'?'套用：勾選的人':'帶入選取的人（建立候選人）'}</button>${d.m==='resp'?'':'<button data-a="impdecl">標記為訊息婉拒</button>'}</div>
    <p class="small mute" style="margin:8px 0 0">已在系統裡的人不會重複建立，只會補上履歷連結。</p></section>${amLists()}`)}
 function setAppStore(e,job){e.job104=job;const m=job.match(/特力[屋家居]*[_＿\s]*([^()（）\s]{2,6}?)(店|館)/);if(!m)return;const key=m[1].replace(/\/.*/,'').slice(0,2),L=STORES.filter(s=>s.startsWith(key));e.appHint=m[1]+m[2];if(L.length===1)e.appStore=L[0]}
 function impMake(x,d,decl){let e=impFind(x);const by=me.name;
