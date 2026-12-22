@@ -1021,6 +1021,13 @@ const BM_SRC=function(){var q=function(r,s){return r.querySelector(s)},t=functio
     ar=t(q(c,'li[data-qa-id="cardPreferArea"]')).replace(/^希望工作地\s*[：:]\s*/,''),ex=q(c,'[data-qa-id="cardRecentExp"], [data-qa-id="cardJobExp"], [data-qa-id*="Exp"]')||q(c,'.experience-item, .work-exp');
     var rs=[].slice.call(c.querySelectorAll('li')).map(t).filter(function(s){return /^居住地/.test(s)})[0]||'';rs=rs.replace(/^居住地\s*[：:]\s*/,'');var ph=((c.innerText||'').match(/09\d{2}[-\s]?\d{3}[-\s]?\d{3}/)||[''])[0].replace(/\D/g,'');
     return {name:t(a),phone:ph,residence:rs,id104:id,resumeUrl:id?O+'/search/SearchResumeMaster?idno='+id:h.split('?')[0],recentExperience:t(ex).slice(0,80),preferredArea:ar}}
+  var dt=[].slice.call(document.querySelectorAll('.chat-dialog-text'));
+  if(dt.length){var ti=[].slice.call(document.querySelectorAll('.chat-list-title')),pk=null;ti.forEach(function(e){if(!pk&&e.closest('[class*="active"],[class*="select"],[class*="current"]'))pk=e});
+    var tt=((pk||ti[0]||{}).getAttribute?(pk||ti[0]).getAttribute('title'):'')||'',nm=tt.split(/\s+/)[0]||'',jb=tt.split(/\s+/).slice(1).join(' '),W=window.innerWidth,
+    th=dt.map(function(e){var r=e.getBoundingClientRect();return ((r.left+r.width/2)>W*0.55?'我方：':'對方：')+e.textContent.trim().replace(/\s+/g,' ')}).join('\n').slice(-6000);
+    if(!window.__atsFill){window.__atsFill=1;var ao=APP.replace(/^(https?:\/\/[^\/]+).*$/,'$1');window.addEventListener('message',function(ev){if(ev.origin!==ao||!ev.data||ev.data.ats!=='fill')return;var ta=document.querySelector('textarea.inputbox-textarea')||document.querySelector('textarea');if(!ta){alert('找不到 104 的訊息輸入框');return}var st=Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set;st.call(ta,String(ev.data.text||''));ta.dispatchEvent(new Event('input',{bubbles:true}));ta.focus()})}
+    var j3=JSON.stringify({v:1,m:'chat',name:nm,job:jb.slice(0,80),thread:th}),b3=btoa(unescape(encodeURIComponent(j3))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+    if(!window.open(APP+'#imp='+b3,'_blank'))alert('瀏覽器擋住了彈出視窗，請允許後再按一次。');return}
   var rows=[].slice.call(document.querySelectorAll('tr')),M='',L2=[],now=new Date(),dk=now.getFullYear()+'/'+('0'+(now.getMonth()+1)).slice(-2)+'/'+('0'+now.getDate()).slice(-2);
   rows.forEach(function(r){var tx=r.innerText||'',tm=tx.match(/(\d{4})\/(\d{2})\/(\d{2})\s+(\d{2}):(\d{2})/);
     if(0){}
@@ -1063,7 +1070,7 @@ const bm2Href=()=>'javascript:('+encodeURIComponent(BM2_SRC.replace('__TPL__',JS
 const bmHref=()=>'javascript:('+encodeURIComponent(BM_SRC.replace('__APP__',location.origin+location.pathname).replace(/^function\s*\(\)\s*/,'function()').replace(/\n\s*/g,' ')).replace(/'/g,'%27')+')()';
 const impData=()=>{try{const s=sessionStorage.getItem('tlw-imp');if(!s)return null;const o=JSON.parse(decodeURIComponent(escape(atob(s.replace(/-/g,'+').replace(/_/g,'/')))));if(o&&o.m==='resp'&&o.list){o.list=o.list.filter(x=>/^(有意願|面試同意)/.test(x.progress||''));const n0=o.list.length;o.list=o.list.filter(x=>!x.job||(/特力屋管家/.test(x.job)&&/居家修繕顧問/.test(x.job)));o.skipped=n0-o.list.length}return o}catch(e){return null}};
 const impFind=x=>S.cands.find(c=>(x.id104&&c.id104===x.id104)||c.name===x.name);
-function importPage(tools){const d=impData();
+function importPage(tools){const d=impData();if(!tools&&d&&d.m==='chat')return chatPage(d);
   const setup=`<section class="card"><h2>一次設定：把「帶入特力屋ATS」加進書籤列</h2><ol style="margin:6px 0 0;padding-left:20px;line-height:1.9"><li>按 Ctrl+Shift+B（Mac 是 ⌘+Shift+B）顯示書籤列。</li><li>把下面橘色按鈕用滑鼠<b>拖到書籤列</b>。</li><li>到 104 的搜尋結果頁或履歷頁，<b>點一下書籤</b>，就會在這個系統開啟確認頁。</li></ol>
    <p style="margin:12px 0 4px"><a class="btn p" id="bm" href="${esc(bmHref())}" style="display:inline-block;padding:10px 18px;background:#EC6C00;color:#fff;border-radius:8px;text-decoration:none;font-weight:700" onclick="alert('請用拖曳的，把這個按鈕拖到書籤列。');return false">＋ 帶入特力屋ATS</a></p></section>`;
   const setup2=`<section class="card"><h2>詢問意願：一鍵填入聯絡內容</h2><ol style="margin:6px 0 0;padding-left:20px;line-height:1.9"><li>把下面按鈕拖到書籤列（同上，只做一次）。</li><li>在 104 對人選按「邀約」→「詢問意願」，視窗開啟後<b>點一下書籤</b>，聯絡內容會自動填好（姓名取自收件者）。</li><li>確認內容後，由你自己按 104 的「確認」送出。</li></ol>
@@ -1092,6 +1099,21 @@ function importPage(tools){const d=impData();
    <section class="card">${sum}<div class="tw"><table class="stack"><thead><tr><th></th><th>姓名／識別碼</th><th>${d.m==='resp'?'104 進度｜對方回覆':'最近經歷'}</th><th>希望工作地</th><th>系統狀態</th></tr></thead><tbody>${rows}</tbody></table></div>
    <div class="acts" style="margin-top:12px"><button class="p" data-a="impgo">${d.m==='accept'?'套用：已接受者確認電訪':d.m==='resp'?'套用勾選的人':'帶入選取的人（建立候選人）'}</button>${d.m==='resp'?'':'<button data-a="impdecl">標記為訊息婉拒</button>'}</div>
    </section>${amLists()}`)}
+let chatSt={sig:'',busy:false,res:null,err:'',msg:''};
+const chatLastTheirs=th=>{const L=String(th||'').split('\n').filter(l=>/^對方：/.test(l));return (L[L.length-1]||'').replace(/^對方：/,'')};
+function chatPage(d){const x={name:d.name||'',progress:'有意願',job:d.job||'',snippet:chatLastTheirs(d.thread).slice(0,200),full:d.thread||''},e=impFind(x),sig=x.name+'|'+(d.thread||'').length;
+  if(chatSt.sig!==sig){chatSt={sig,busy:true,res:null,err:'',msg:''};setTimeout(async()=>{try{if(!aiInfo.ok)await aiCheck();if(!aiInfo.ok)throw new Error('AI 還沒連線');const r=await aiCall('/api/ai/classify',{items:[{i:0,name:x.name,progress:'',text:impText(x,e)}]});if(chatSt.sig!==sig)return;chatSt={sig,busy:false,res:(r.items||[])[0]||null,err:'',msg:''}}catch(er){if(chatSt.sig!==sig)return;chatSt={sig,busy:false,res:null,err:er.message||String(er),msg:''}}if(location.hash.slice(1)==='import')render()},0)}
+  const cl=chatSt.res||{},cat=cl.cat===3||cl.cat===4?cl.cat:2,c0=e||{id:'chat-'+x.name,name:x.name,prefer:cl.prefer,lastReply:{text:x.snippet}};if(!e){c0.prefer=cl.prefer}else if(cl.prefer){e.prefer=cl.prefer}
+  const sl=cat===2?assignSlots(c0,3):[];let msg=chatSt.msg;if(!msg){msg=cat===3?(cl.reply||`${x.name} 您好，感謝您的回覆，也祝福您一切順利。之後若有合適的機會，歡迎再與我們聯繫，謝謝！`):cat===2?(c0.callAppt?'':amMsg(c0)):''}
+  const T={2:'待給時段',3:'不能電訪',4:'已約好時間'}[cat];
+  return shell('import',`<div class="hdr"><h1>${esc(x.name||'104 對話')}</h1><span class="sp"></span><button data-a="impclear">關閉</button></div>
+  <section class="card"><p class="small mute" style="margin:0 0 8px">${esc(x.job)}</p>
+   <h3 style="margin:0 0 6px">整段對話</h3><div style="white-space:pre-wrap;background:#F5F5F5;border-radius:8px;padding:10px;max-height:34vh;overflow:auto;font-size:14px">${esc(d.thread||'（沒有內容）')}</div>
+   <p style="margin:14px 0 6px">${chatSt.busy?'<b>AI 正在讀整段對話…</b>':chatSt.err?'<span style="color:#E60012">AI 分類失敗（'+esc(chatSt.err)+'）</span>':`判讀：<span class="pill a">${T}</span>${cl.prefer?'　對方偏好：'+esc(cl.prefer):''}${cl.agreed?'　約定：'+esc(cl.agreed):''}`}</p>
+   ${cat===4?'<p class="small">看起來雙方已敲定時間，請到電訪行事曆登記，不需再傳訊息。</p><div class="acts"><a class="btn p" href="#calls">到電訪行事曆</a></div>'
+   :`<label style="display:block">${cat===3?'禮貌回覆':'要傳給對方的訊息（時段來自排班，且不與其他人重複）'}<textarea id="f-chat" rows="8" style="width:100%;box-sizing:border-box">${esc(msg)}</textarea></label>
+   <div class="acts"><button class="p" data-a="chatfill">填入 104 輸入框</button><button data-a="chatcopy">複製</button><button data-a="chatrec" data-cat="${cat}">我已在 104 送出，記錄到系統</button></div>
+   <p class="small mute" style="margin:8px 0 0">「填入」只會把文字放進 104 的輸入框，請你確認後自己按「傳送訊息」。</p>`}</section>`)}
 let impCls={sig:'',busy:false,res:{},err:''},impK=[],impPaste={};
 const impText=(x,e)=>{const a=[];const add=t=>{t=String(t||'').trim();if(t&&!a.some(y=>y.includes(t)))a.push(t)};add(impPaste[x.name]);(e?.msgHist||[]).forEach(h=>add(h.text));add(x.full||x.snippet);return a.join('\n---\n').slice(0,3500)};
 const impHist=(e,x)=>{const t=impText(x,null).trim();if(!t)return;e.msgHist=e.msgHist||[];if(!e.msgHist.some(h=>h.text===t))e.msgHist.push({at:Date.now(),text:t});if(e.msgHist.length>12)e.msgHist.shift()};
@@ -1495,6 +1517,12 @@ document.addEventListener('click',e=>{
      try{sessionStorage.removeItem('tlw-imp')}catch(e){}save();toast(`已建立 ${n} 位${u?`，${u} 位已在系統（已補履歷連結）`:''}`);location.hash='list'},
    impfull(){const d=impData();if(!d)return;const x=d.list[+b.dataset.i],e=impFind(x),H=(e?.msgHist||[]).slice().reverse();
      modal('完整訊息：'+x.name,`<p class="small mute" style="margin:0">這是從 104 列表抓到的內容；AI 判讀時會一併讀系統累積的歷史訊息與你貼上的對話。</p><h3 style="margin:10px 0 4px">本次抓到</h3><div style="white-space:pre-wrap;background:#F5F5F5;border-radius:8px;padding:10px;max-height:30vh;overflow:auto">${esc(x.full||x.snippet||'（沒有內容）')}</div>${H.length?`<h3 style="margin:10px 0 4px">系統累積的歷史</h3><div style="white-space:pre-wrap;background:#F5F5F5;border-radius:8px;padding:10px;max-height:24vh;overflow:auto">${H.map(h=>esc(fmtD(h.at)+'\n'+h.text)).join('\n\n')}</div>`:''}<label style="display:block;margin-top:10px">補貼更早的對話（選填）<textarea name="p" rows="5" style="width:100%;box-sizing:border-box" placeholder="在 104 打開這個人的對話，複製整段貼在這裡">${esc(impPaste[x.name]||'')}</textarea></label>`,f=>{impPaste[x.name]=(f.p||'').trim();impCls={sig:'',busy:false,res:{},err:''};render()},'儲存並重新判讀')},
+   chatfill(){const t=val('f-chat');if(!t.trim())return toast('沒有內容');if(window.opener&&!window.opener.closed){window.opener.postMessage({ats:'fill',text:t},'*');toast('已填入 104 輸入框，請確認後自己按傳送')}else navigator.clipboard.writeText(t).then(()=>toast('找不到 104 視窗，已複製，請貼到 104'),()=>toast('找不到 104 視窗，請手動複製'))},
+   chatcopy(){navigator.clipboard.writeText(val('f-chat')).then(()=>toast('已複製'),()=>toast('無法自動複製，請手動選取'))},
+   chatrec(){const d=impData();if(!d||d.m!=='chat')return;const cat=+b.dataset.cat,txt=val('f-chat'),x={name:d.name,progress:'有意願',job:d.job,snippet:chatLastTheirs(d.thread).slice(0,200),full:d.thread};let e=impFind(x);
+     if(cat===3){impMake(x,{m:'resp'},true);toast('已標記為訊息婉拒');}
+     else{e=impMake(x,{m:'resp'},false);if(e){const sl=(hlp.amS?.[e.id]||hlp.amS?.['chat-'+x.name]||e.pendSlots||[]);e.offeredSlots=sl.slice();e.sentSlotsAt=Date.now();e.status='已傳時段，待對方回覆';e.pendSlots=[];log(e,'104 傳送電訪時段：'+sl.map(t=>fmtD(t).slice(5)+' '+fmt(t).slice(6)).join('、'));toast('已記錄，等對方回覆')}}
+     try{sessionStorage.removeItem('tlw-imp')}catch(er){}save();location.hash='home'},
    impcopy(){const t=document.querySelector('[data-impr="'+b.dataset.i+'"]');if(t)navigator.clipboard.writeText(t.value).then(()=>toast('已複製，貼到 104 回覆即可'),()=>toast('無法自動複製，請手動選取'))},
    impreclass(){const d=impData();if(d){impCls={sig:'',busy:false,res:{},err:''};render()}},
    impdecl(){const d=impData();if(!d)return;const ix=[...document.querySelectorAll('[data-imp]:checked')].map(e=>+e.dataset.imp);if(!ix.length)return toast('請先勾選');ix.forEach(i=>impMake(d.list[i],d,true));
