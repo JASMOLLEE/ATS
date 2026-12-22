@@ -70,33 +70,6 @@ function twMap(A){const cnt={};let other=0;A.forEach(c=>{const k=twCity(c.region
   const names=TW_CITY.filter(c=>cnt[c[0]]).map(c=>`<text x="${X(c[1])+ (c[1]>121?22:-22)}" y="${Y(c[2])+4}" text-anchor="${c[1]>121?'start':'end'}" font-size="11" fill="currentColor" opacity=".7">${c[0]}</text>`).join('');
   const rank=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).map(([k,n])=>`<li><span>${k}</span><b>${n}</b></li>`).join('')||'<li class="mute">還沒有居住地資料</li>';
   return `<div class="twm"><svg viewBox="-40 -30 340 470" role="img" aria-label="台灣各縣市人數"><polygon points="${pts}" fill="currentColor" fill-opacity=".08" stroke="currentColor" stroke-opacity=".3" stroke-width="1.5" stroke-linejoin="round"/>${names}${dots}</svg><ul class="pr">${rank}${other?`<li class="mute"><span>其他／未填</span><b>${other}</b></li>`:''}</ul></div>`}
-function dash(){const A=S.cands,now=Date.now(),cnt=fn=>A.filter(fn).length,R=view.dr||30,t0=dayStart(now),since=t0-(R-1)*D,prevS=since-R*D;
-  const made=c=>c.contactAt||c.timeline?.[c.timeline.length-1]?.t||0,inR=(t,a,b)=>t>=a&&t<b;
-  const nNew=cnt(c=>inR(made(c),since,t0+D)),pNew=cnt(c=>inR(made(c),prevS,since));
-  const nApp=cnt(c=>c.callAppt&&inR(c.callAppt.t||c.callAppt.at,since,t0+D)),pApp=cnt(c=>c.callAppt&&inR(c.callAppt.t||c.callAppt.at,prevS,since));
-  const days=[...Array(R)].map((_,i)=>since+i*D),s1=days.map(d=>cnt(c=>dayStart(made(c))===d)),s2=days.map(d=>cnt(c=>c.callAppt&&dayStart(c.callAppt.t||c.callAppt.at)===d)),lab=days.map(d=>`${new Date(d).getMonth()+1}/${new Date(d).getDate()}`);
-  const pend=cnt(c=>c.review?.state==='pending'),late=cnt(c=>c.review?.state==='pending'&&c.review.sentAt<now-48*H),hired=cnt(c=>c.onboard?.done),active=cnt(c=>c.stage!=='reject');
-  const tel=cnt(c=>c.summary),pass=cnt(c=>c.review?.state==='pass'),offer=cnt(c=>['offer','onboard'].includes(c.stage)||c.onboard?.done);
-  // calendar
-  const dn=new Date(now),y=dn.getFullYear(),m=dn.getMonth(),first=new Date(y,m,1),len=new Date(y,m+1,0).getDate(),lead=(first.getDay()+6)%7,ivs=new Set(A.filter(c=>c.interview?.at&&c.stage!=='reject').map(c=>c.interview.at).filter(t=>{const d=new Date(t);return d.getFullYear()===y&&d.getMonth()===m}).map(t=>new Date(t).getDate()));
-  const cal=[...WK].map(w=>`<i class="h">${w}</i>`).join('')+[...Array(lead)].map(()=>'<i></i>').join('')+[...Array(len)].map((_,i)=>`<i class="${ivs.has(i+1)?'on':''} ${i+1===dn.getDate()?'td':''}">${i+1}</i>`).join('');
-  // weekday bars
-  const wk=[...Array(7)].map(()=>[0,0]);A.filter(c=>c.callAppt&&inR(c.callAppt.at,since,t0+8*D)).forEach(c=>{wk[wdOf(c.callAppt.at)][c.callAppt.confirmed===false?1:0]++});const wmx=Math.max(1,...wk.map(x=>x[0]+x[1])),peak=wk.reduce((b,x,i)=>x[0]+x[1]>wk[b][0]+wk[b][1]?i:b,0);
-  const bars=wk.map((x,i)=>`<div class="wb"><div class="col"><div class="stk" style="height:${(x[0]+x[1])/wmx*100}%">${i===peak&&x[0]+x[1]?`<em>${x[0]+x[1]}</em>`:''}<b class="t" style="flex:${x[1]}"></b><b class="c ${i===peak?'pk':''}" style="flex:${x[0]}"></b></div></div><span>週${WK[i]}</span></div>`).join('');
-  // bubbles
-  const src=tally(A.map(c=>c.source)).slice(0,3),tot=Math.max(1,src.reduce((s,x)=>s+x[1],0)),bub=src.map(([l,n],i)=>{const pc=Math.round(n/tot*100),sz=Math.round(70+pc*1.3);return `<div class="bb b${i}" style="width:${sz}px;height:${sz}px"><b>${pc}%</b><small>${esc(l)}</small></div>`}).join('');
-  const stg=STAGES.map(([k,l])=>[l,cnt(c=>c.stage===k)]),rej=tally(A.filter(c=>c.stage==='reject').map(c=>c.reject?.hrCat||c.reject?.cat||c.reject?.reason||'未填')).slice(0,5),sto=tally(A.map(c=>c.interview?.store)).slice(0,5),ivN=cnt(c=>c.interview?.at);
-  const rk=(L,empty)=>L.length?L.map(([l,n])=>`<li><span>${esc(l)}</span><b>${n}</b></li>`).join(''):`<li class="mute">${empty}</li>`;
-  const appS=tally(A.map(c=>c.appStore||c.appHint)).slice(0,8),appN=cnt(c=>c.appStore||c.appHint);
-  const rg=[[7,'近 7 天'],[30,'近 30 天'],[90,'近 90 天']];
-  return shell('dash',`<div class="hdr"><h1>整體招募概況</h1><span class="sp"></span><div class="seg">${rg.map(([v,l])=>`<button data-a="drange" data-v="${v}" class="${R===v?'on':''}">${l}</button>`).join('')}</div></div>
-  <div class="dx"><section class="dc w8 hero"><div class="dtop"><h2>招募趨勢</h2><span class="lg2"><i style="background:#EC6C00"></i>新增邀約　<i style="background:#F5B642"></i>約到電訪</span></div>
-   <div class="big2"><div><b>${nNew}</b>${dlt(nNew,pNew)}<small>新增邀約（${R} 天）</small></div><div><b>${nApp}</b>${dlt(nApp,pApp)}<small>約到電訪</small></div><div class="chips"><span>進行中 <b>${active}</b></span><span>等主管審核 <b>${pend}</b></span><span class="${late?'hot':''}">逾 48 小時未審 <b>${late}</b></span><span>已到職 <b>${hired}</b></span></div></div>${lineSvg(s1,s2,lab)}</section>
-   <section class="dc w4"><div class="dtop"><h2>${m+1} 月面試</h2></div><div class="dcal">${cal}</div><div class="bigline"><b>${ivs.size}</b><small>個面試日｜今天 ${dn.getMonth()+1}/${dn.getDate()}</small></div></section>
-   <section class="dc w7"><div class="dtop"><h2>各縣市人選分布</h2><span class="lg2">依居住地</span></div>${twMap(A)}</section>
-   <section class="dc w5"><div class="dtop"><h2>應徵門市（104 職務）</h2></div><div class="bigline"><b>${appN}</b><small>已對應門市的人選</small></div><ul class="pr">${rk(appS,'尚無 104 職務資料')}</ul></section>
-   <section class="dc w6"><div class="dtop"><h2>婉拒／淘汰原因</h2></div><ul class="pr">${rk(rej,'目前沒有')}</ul></section>
-   <section class="dc w6"><div class="dtop"><h2>面談門市</h2></div><div class="bigline"><b>${ivN}</b><small>面談人次</small></div><ul class="pr">${rk(sto,'尚未安排')}</ul></section></div>`)}
 function msgsPage(){const L=S.msgs.slice().sort((a,b)=>b.at-a.at),un=L.filter(m=>!m.read).length;
   return shell('msgs',`<div class="hdr"><h1>訊息</h1><span class="sp"></span><span class="pill ${un?'a':''}">未讀 ${un}</span></div>${L.map(m=>`<article class="card" style="margin-bottom:10px"><div class="row"><b>${esc(m.from)}</b><span class="small mute">${esc(m.role)}｜${fmt(m.at)}</span><span class="sp"></span>${m.read?'<span class="small mute">已讀</span>':`<button class="s" data-a="dirread" data-id="${m.id}">標示已讀</button>`}</div><p style="margin:6px 0 0;white-space:pre-wrap">${esc(m.text)}</p></article>`).join('')||'<p class="mute">目前沒有訊息。</p>'}`)}
 async function offerPage(){const app=document.getElementById('app'),tok=decodeURIComponent(location.hash.slice(7));

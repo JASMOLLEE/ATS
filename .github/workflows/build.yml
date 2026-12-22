@@ -15,6 +15,10 @@ jobs:
       - run: npm ci
       - name: 語法檢查（dev 版建置）
         run: npm run check
+      - name: 冒煙測試（5 種角色逛全頁面）
+        run: |
+          npx playwright install --with-deps chromium
+          npm test
       - name: 重新建置正式版 index.html 並提交（只在 main 上）
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |

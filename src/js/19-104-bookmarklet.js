@@ -69,7 +69,7 @@ const bm2Href=()=>'javascript:('+encodeURIComponent(BM2_SRC.replace('__TPL__',JS
 const bmHref=()=>'javascript:('+encodeURIComponent(BM_SRC.replace('__APP__',location.origin+location.pathname).replace(/^function\s*\(\)\s*/,'function()').replace(/\n\s*/g,' ')).replace(/'/g,'%27')+')()';
 const impData=()=>{try{const s=sessionStorage.getItem('tlw-imp');if(!s)return null;const o=JSON.parse(decodeURIComponent(escape(atob(s.replace(/-/g,'+').replace(/_/g,'/')))));if(o&&o.m==='chats'&&o.list){o.m='resp';o.list=o.list.filter(x=>x.name&&x.thread).map(x=>({url:x.url||'',name:x.name,job:x.job,progress:'有意願',snippet:chatLastTheirs(x.thread).slice(0,200),full:x.thread}))}if(o&&o.m==='resp'&&o.list){o.list=o.list.filter(x=>/^(有意願|面試同意)/.test(x.progress||''));const n0=o.list.length;o.list=o.list.filter(x=>!x.job||(/全台擴大招募/.test(x.job)&&/特力屋管家/.test(x.job)&&/居家修繕顧問/.test(x.job)));o.skipped=n0-o.list.length;const n1=o.list.length;o.list=o.list.filter(x=>{const e=impFind(x);if(e&&x.url)e.chatUrl=x.url;return !(e&&((e.callAppt&&e.callAppt.confirmed!==false)||['interview','offer','onboard'].includes(e.stage)))});o.booked=n1-o.list.length}return o}catch(e){return null}};
 const impFind=x=>S.cands.find(c=>(x.id104&&c.id104===x.id104)||c.name===x.name);
-function importPage(tools){const d=impData();if(!tools&&d&&d.m==='chat')return chatPage(d);
+function importPage(tools){const d=impData();
   const setup=`<section class="card"><h2>一次設定：把「帶入特力屋ATS」加進書籤列</h2><ol style="margin:6px 0 0;padding-left:20px;line-height:1.9"><li>按 Ctrl+Shift+B（Mac 是 ⌘+Shift+B）顯示書籤列。</li><li>把下面橘色按鈕用滑鼠<b>拖到書籤列</b>。</li><li>到 104 的搜尋結果頁或履歷頁，<b>點一下書籤</b>，就會在這個系統開啟確認頁。</li></ol>
    <p style="margin:12px 0 4px"><a class="btn p" id="bm" href="${esc(bmHref())}" style="display:inline-block;padding:10px 18px;background:#EC6C00;color:#fff;border-radius:8px;text-decoration:none;font-weight:700" onclick="alert('請用拖曳的，把這個按鈕拖到書籤列。');return false">＋ 帶入特力屋ATS</a></p></section>`;
   const setup2=`<section class="card"><h2>詢問意願：一鍵填入聯絡內容</h2><ol style="margin:6px 0 0;padding-left:20px;line-height:1.9"><li>把下面按鈕拖到書籤列（同上，只做一次）。</li><li>在 104 對人選按「邀約」→「詢問意願」，視窗開啟後<b>點一下書籤</b>，聯絡內容會自動填好（姓名取自收件者）。</li><li>確認內容後，由你自己按 104 的「確認」送出。</li></ol>
@@ -104,21 +104,7 @@ function recSent(x,cat,keys){let e=impFind(x);
   e=impMake(x,{m:'resp'},false);if(!e)return;let sl=[];(keys||[]).concat([e.id]).some(k=>{const v=hlp.amS?.[k];if(v&&v.length){sl=v;return true}});if(!sl.length)sl=e.pendSlots||[];
   if(!sl.length){log(e,'104 已傳訊息');toast('已記錄');save();return}
   e.offeredSlots=sl.slice();e.sentSlotsAt=Date.now();e.status='已傳時段，待對方回覆';e.pendSlots=[];log(e,'104 傳送電訪時段：'+sl.map(t=>fmtD(t).slice(5)+' '+fmt(t).slice(6)).join('、'));toast('已記錄，等對方回覆');save()}
-let chatSt={sig:'',busy:false,res:null,err:'',msg:''};
 const chatLastTheirs=th=>{const L=String(th||'').split('\n').filter(l=>/^對方：/.test(l));return (L[L.length-1]||'').replace(/^對方：/,'')};
-function chatPage(d){const x={name:d.name||'',progress:'有意願',job:d.job||'',snippet:chatLastTheirs(d.thread).slice(0,200),full:d.thread||''},e=impFind(x),sig=x.name+'|'+(d.thread||'').length;
-  if(chatSt.sig!==sig){chatSt={sig,busy:true,res:null,err:'',msg:''};setTimeout(async()=>{try{if(!aiInfo.ok)await aiCheck();if(!aiInfo.ok)throw new Error('AI 還沒連線');const r=await aiCall('/api/ai/classify',{items:[{i:0,name:x.name,progress:'',text:impText(x,e)}]});if(chatSt.sig!==sig)return;chatSt={sig,busy:false,res:(r.items||[])[0]||null,err:'',msg:''}}catch(er){if(chatSt.sig!==sig)return;chatSt={sig,busy:false,res:null,err:er.message||String(er),msg:''}}if(location.hash.slice(1)==='import')render()},0)}
-  const cl=chatSt.res||{},cat=cl.cat===3||cl.cat===4?cl.cat:2,c0=e||{id:'chat-'+x.name,name:x.name,prefer:cl.prefer,lastReply:{text:x.snippet}};if(!e){c0.prefer=cl.prefer}else if(cl.prefer){e.prefer=cl.prefer}
-  const sl=cat===2?assignSlots(c0,3):[];let msg=chatSt.msg;if(!msg){msg=cat===3?(cl.reply||`${x.name} 您好，感謝您的回覆，也祝福您一切順利。之後若有合適的機會，歡迎再與我們聯繫，謝謝！`):cat===2?(c0.callAppt?'':amMsg(c0)):''}
-  const T={2:'待給時段',3:'不能電訪',4:'已約好時間'}[cat];
-  return shell('import',`<div class="hdr"><h1>${esc(x.name||'104 對話')}</h1><span class="sp"></span><button data-a="impclear">關閉</button></div>
-  <section class="card"><p class="small mute" style="margin:0 0 8px">${esc(x.job)}</p>
-   <h3 style="margin:0 0 6px">整段對話</h3><div style="white-space:pre-wrap;background:#F5F5F5;border-radius:8px;padding:10px;max-height:34vh;overflow:auto;font-size:14px">${esc(d.thread||'（沒有內容）')}</div>
-   <p style="margin:14px 0 6px">${chatSt.busy?'<b>AI 正在讀整段對話…</b>':chatSt.err?'<span style="color:#E60012">AI 分類失敗（'+esc(chatSt.err)+'）</span>':`判讀：<span class="pill a">${T}</span>${cl.prefer?'　對方偏好：'+esc(cl.prefer):''}${cl.agreed?'　約定：'+esc(cl.agreed):''}`}</p>
-   ${cat===4?'<p class="small">看起來雙方已敲定時間，請到電訪行事曆登記，不需再傳訊息。</p><div class="acts"><a class="btn p" href="#calls">到電訪行事曆</a></div>'
-   :`<label style="display:block">${cat===3?'禮貌回覆':'要傳給對方的訊息（時段來自排班，且不與其他人重複）'}<textarea id="f-chat" rows="8" style="width:100%;box-sizing:border-box">${esc(msg)}</textarea></label>
-   <div class="acts"><button class="p" data-a="chatfill">填入 104 輸入框</button><button data-a="chatcopy">複製</button><button data-a="chatrec" data-cat="${cat}">我已在 104 送出，記錄到系統</button></div>
-   <p class="small mute" style="margin:8px 0 0">「填入」只會把文字放進 104 的輸入框，請你確認後自己按「傳送訊息」。</p>`}</section>`)}
 let impCls={sig:'',busy:false,res:{},err:''},impK=[],impPaste={};
 const impText=(x,e)=>{const a=[];const add=t=>{t=String(t||'').trim();if(t&&!a.some(y=>y.includes(t)))a.push(t)};add(impPaste[x.name]);(e?.msgHist||[]).forEach(h=>add(h.text));add(x.full||x.snippet);return a.join('\n---\n').slice(0,3500)};
 const impHist=(e,x)=>{if(x.url)e.chatUrl=x.url;const t=impText(x,null).trim();if(!t)return;e.msgHist=e.msgHist||[];if(!e.msgHist.some(h=>h.text===t))e.msgHist.push({at:Date.now(),text:t});if(e.msgHist.length>12)e.msgHist.shift()};

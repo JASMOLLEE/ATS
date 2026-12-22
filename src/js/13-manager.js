@@ -1,13 +1,4 @@
 /* ---------- manager ---------- */
-function rvCard(c,full,rank){const r=c.review,s=c.summary,g=grade(c);const st={pending:['待審核','a'],pass:['已通過','gr'],fail:['不通過','r'],followup:['補問中','o']}[r.state];
-  return `<article class="card"><div class="row" style="flex-wrap:nowrap;gap:12px"><span class="gb g${g}" title="評級 ${g}">${g}</span><div style="flex:1 1 auto"><h2>${rank?`<span class="mute" style="font-weight:500">#${rank}　</span>`:''}${esc(c.name)}</h2><span class="small mute">${c.jobType}｜${esc(c.ta||'未分類')}｜負責 實習生：${esc(UN(c.owner))}</span></div><div style="text-align:right;flex:none"><b style="font-size:30px;line-height:1">${s.fit}</b><br><span class="small mute">匹配度</span></div></div>
- <div class="fit"><i style="width:${s.fit}%"></i></div>
- <div class="row" style="gap:6px"><span class="pill ${st[1]}">${st[0]}</span><span class="pill ${recCls(s.rec)}">初判：${esc(s.rec)}</span>${r.state==='pending'?`${light(c)}<span class="small mute">${waitTxt(c)}</span>`:''}<span class="small mute">目前：${SL[c.stage]}</span></div>
- <ul style="margin:0;padding-left:20px">${s.points.map(p=>`<li>${esc(p)}</li>`).join('')}</ul>
- ${s.comment?`<p class="small" style="margin:0"><span class="mute">初判原因：</span>${esc(s.comment)}</p>`:''}${s.todo?`<p class="small" style="margin:0"><span class="mute">待確認：</span>${esc(s.todo)}</p>`:''}${r.note?`<p class="small" style="margin:0"><span class="mute">實習生 備註：</span>${esc(r.note)}</p>`:''}
- ${r.ask&&r.reply?`<p class="small" style="margin:0"><span class="mute">先前補問：</span>${esc(r.ask)}<br><span class="mute">實習生 回覆：</span>${esc(r.reply)}</p>`:''}${r.state==='followup'?`<p class="small" style="margin:0"><span class="mute">已退回補問：</span>${esc(r.ask)}</p>`:''}
- ${r.state==='pending'?`<div class="acts"><button data-a="m-fail" data-id="${c.id}">不通過</button><button data-a="m-ask" data-id="${c.id}">補問</button><button class="p" data-a="m-pass" data-id="${c.id}">通過</button></div>`:''}
- ${full?'':`<a class="small" href="#cand-${c.id}">看完整進度</a>`}</article>`}
 function review(){const all=S.cands.filter(c=>c.summary&&c.review);const tab=view.mt||'pending';
   const cnt=k=>k==='all'?all.length:all.filter(c=>c.review.state===k).length;
   const laterL=S.cands.filter(c=>c.stage==='later');const L=tab==='later'?laterL:all.filter(c=>tab==='all'||c.review.state===tab).sort((a,b)=>grade(a).localeCompare(grade(b))||b.summary.fit-a.summary.fit||a.review.sentAt-b.review.sentAt);
