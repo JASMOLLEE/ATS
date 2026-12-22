@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>特力屋ATS</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;
 /* 特力屋品牌色：--red 為品牌橘（沿用變數名），--al 為語意紅 */
@@ -17,7 +17,7 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:15px/1.55 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+body{background:var(--bg);color:var(--ink);font:15px/1.6 "Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;font-variant-numeric:tabular-nums;overflow-x:clip}
 button,input,select,textarea{font:inherit;color:inherit}
 input,select,textarea{font-size:16px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-height:40px;width:100%}
 textarea{min-height:64px;resize:vertical}
@@ -217,6 +217,7 @@ dialog label.inl{flex-direction:row;align-items:center;gap:8px;color:var(--ink);
 .kpi.k5{grid-template-columns:repeat(5,minmax(0,1fr))}.kpi a{color:inherit;text-decoration:none}
 .kpi div b.hot{color:var(--red)}
 @media(max-width:900px){.dash{grid-template-columns:minmax(0,1fr)}.kpi.k5{grid-template-columns:repeat(2,minmax(0,1fr))}}
+h1,h2,h3,h4{letter-spacing:.015em}h1,h2{font-weight:700}table{font-variant-numeric:tabular-nums}
 .sync{font-size:12px;padding:2px 8px;border-radius:10px;background:var(--chip);color:var(--grn);white-space:nowrap}.sync.saving{color:var(--amber)}.sync.err{color:var(--ald);background:var(--albg)}
 .fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
 main{max-width:none}
@@ -600,7 +601,7 @@ function login(){const need=!cfg.url||!cfg.key;
  ${need?`<p class="mute small" style="margin:0">第一次使用：填入 Supabase 專案網址與 anon（publishable）key，只會存在這台瀏覽器。也可以直接寫進檔案開頭的 SUPABASE_URL／SUPABASE_ANON_KEY。</p>
  <label>專案網址<input id="f-url" placeholder="https://xxxx.supabase.co" value="${esc(cfg.url)}"></label><label>anon key<input id="f-key" value="${esc(cfg.key)}"></label>
  <p id="lerr" role="alert" style="color:var(--ald);margin:0;font-weight:700"></p><button class="p" data-a="savecfg" style="min-height:44px">儲存並繼續</button>`
- :`${loginList.length?`<label>我是<select id="f-who" data-a-ch="who">${loginList.map(r=>`<option value="${esc(r.email)}">${esc(r.name)}（${ROLE_N[r.role]||r.role}）</option>`).join('')}<option value="">其他帳號（用 Email）</option></select></label>`:''}
+ :`${loginList.length?`<label>我是<select id="f-who" data-a-ch="who">${loginList.map(r=>`<option value="${esc(r.email)}"${r.email===(localStorage.getItem('ats_last')||'')?' selected':''}>${esc(r.name)}（${ROLE_N[r.role]||r.role}）</option>`).join('')}<option value="">其他帳號（用 Email）</option></select></label>`:''}
  <label id="f-acctw" style="${loginList.length?'display:none':''}">Email<input id="f-acct" type="email" autocomplete="username"></label><label>${loginList.length?'團隊通關碼':'密碼'}<input id="f-pw" type="password" autocomplete="current-password"></label>
  <p id="lerr" role="alert" style="color:var(--ald);margin:0;font-weight:700">${esc(authMsg||(window.supabase?'':'無法載入連線元件'))}</p>
  <button class="p" data-a="dologin" style="min-height:44px">登入</button>
@@ -666,7 +667,7 @@ function bookPanel(c){const t0=at(1,11);
   <div class="grid2" style="gap:10px"><label class="small mute">電訪時間<input type="datetime-local" id="f-bk" step="900" value="${toLocalInput(t0)}"></label>
   <label class="small mute">撥打人<select id="f-bkhr">${dutyOpts(t0)}</select></label></div>
   <p class="small" id="bkduty" style="margin:8px 0">${dutyTxt(t0)}</p>
-  <label class="inl"><input type="checkbox" id="f-bkc" checked> 對方已在 104 確認這個時間（沒勾＝暫定，電話班先不撥）</label>${upBlock()}
+  <input type="checkbox" id="f-bkc" checked hidden>${upBlock()}
   <label class="small mute" style="display:block;margin-top:8px">給電話班的備註<textarea id="f-bkn" placeholder="例如：候選人下班後才方便接、想先了解排班"></textarea></label>
   <div class="row" style="margin-top:10px"><span class="sp"></span><button class="p" data-a="book">登記並交給電話班</button></div></section>`}
 function apptCard(c){const a=c.callAppt;if(!a)return '';const tent=a.confirmed===false,due=!a.done&&!tent&&a.at<=Date.now();
@@ -705,7 +706,7 @@ function openBook(t,cid,note){const cs=S.cands.filter(c=>c.stage==='invite'&&!c.
   <label>電訪時間（電話班有上班的時段）${slotPicker(t)}</label>
   <select name="hr" id="f-bthr" style="display:none">${dutyOpts(t)}</select>
   <p class="small" id="bkduty2" style="margin:0">${dutyTxt(t)}</p>
-  <label class="inl"><input type="checkbox" name="conf" id="f-btc" checked> 對方已在 104 確認這個時間（沒勾＝暫定）</label>
+  <input type="checkbox" name="conf" id="f-btc" checked hidden>
   <label>給電話班的備註<textarea name="note" id="f-btn" placeholder="例如：候選人下班後才方便接">${esc(note||'')}</textarea></label>${upBlock()}`,f=>{
    const t2=+new Date(f.t);let c;
    if(f.cid==='new'||!f.cid){if(!f.nn.trim()){toast('請填電訪人姓名');return false}
@@ -1019,6 +1020,7 @@ function recontactBar(c){if(c.stage==='reject')return '';
 
 /* ===== 104 書籤小工具：在 104 頁面點一下，把人選帶到系統 ===== */
 const BM_SRC=function(){var q=function(r,s){return r.querySelector(s)},t=function(e){return e?e.textContent.trim().replace(/\s+/g,' '):''},O=location.origin,APP='__APP__';
+  var hf=location.hash.match(/[#&]atsfill=([^&]*)/);if(hf){var tx0='';try{tx0=decodeURIComponent(hf[1])}catch(e){}var ta0=document.querySelector('textarea.inputbox-textarea')||document.querySelector('textarea');if(!ta0){alert('找不到 104 的訊息輸入框，請先點進這個人的對話再按一次');return}Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(ta0,tx0);ta0.dispatchEvent(new Event('input',{bubbles:true}));ta0.focus();try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}return}
   function one(c){var a=q(c,'h2[data-qa-id="cardBasicData"] .userInfo-wrap a.name')||q(c,'.userInfo-wrap a.name')||q(c,'a[href*="SearchResumeMaster"]'),h=a?a.href:'',m=h.match(/[?&]idno=([0-9a-zA-Z_-]+)/i),id=m?m[1]:'',
     ar=t(q(c,'li[data-qa-id="cardPreferArea"]')).replace(/^希望工作地\s*[：:]\s*/,''),ex=q(c,'[data-qa-id="cardRecentExp"], [data-qa-id="cardJobExp"], [data-qa-id*="Exp"]')||q(c,'.experience-item, .work-exp');
     var rs=[].slice.call(c.querySelectorAll('li')).map(t).filter(function(s){return /^居住地/.test(s)})[0]||'';rs=rs.replace(/^居住地\s*[：:]\s*/,'');var ph=((c.innerText||'').match(/09\d{2}[-\s]?\d{3}[-\s]?\d{3}/)||[''])[0].replace(/\D/g,'');
@@ -1108,7 +1110,7 @@ function importPage(tools){const d=impData();if(!tools&&d&&d.m==='chat')return c
   const rows=order.map(i=>{const x=d.list[i],K=cats[i],e=K.e,st=d.m==='resp'?[K.sysBooked?'系統已約好':e?'系統已有':'新名單',K.sysBooked?'gr':e?'a':'gr']:!e?['新名單','gr']:e.stage==='reject'?['曾婉拒／已淘汰','r']:['系統已有：'+(e.status||SL[e.stage]),'a'],isR=d.m==='resp'||d.m==='accept',chk=d.m==='accept'?!!e&&x.state==='接受':isR?!!K.def:!e;
     const hd=d.m==='resp'&&K.c!==lastR?(lastR=K.c,`<tr><td colspan="5" style="background:#FFF3E6"><b>${KT[K.c]}（${cnt[K.c]}）</b></td></tr>`):'';
     const extra=d.m==='resp'?`<div style="margin-top:6px"><button type="button" data-a="impfull" data-i="${i}">看完整訊息</button></div>`+(K.c===2&&K.cl.prefer?`<div class="small mute" style="margin-top:4px">對方偏好：${esc(K.cl.prefer)}</div>`:K.c===4&&K.cl.agreed?`<div class="small mute" style="margin-top:4px">約定：${esc(K.cl.agreed)}</div>`:'')+sg(i):'';
-    return hd+`<tr><td><input type="checkbox" data-imp="${i}" ${chk?'checked':''}  aria-label="選取"></td><td><b>${esc(x.name)}</b><br><span class="small mute">${esc(x.id104)}</span></td><td>${esc(d.m==='accept'?'對方'+x.state+'邀約（'+x.at+'）':isR?(x.progress+'｜'+(x.snippet||'')):(x.recentExperience||'—'))}${extra}</td><td>${esc(x.preferredArea||'—')}</td><td><span class="pill ${st[1]}">${st[0]}</span></td></tr>`}).join('');
+    return hd+`<tr><td><input type="checkbox" data-imp="${i}" ${chk?'checked':''}  aria-label="選取"></td><td><b>${esc(x.name)}</b><br><span class="small mute">${esc(x.id104)}</span></td><td>${esc(d.m==='accept'?'對方'+x.state+'邀約（'+x.at+'）':isR?((K.c===3?'暫不考慮':x.progress)+'｜'+(x.snippet||'')):(x.recentExperience||'—'))}${extra}</td><td>${esc(x.preferredArea||'—')}</td><td><span class="pill ${st[1]}">${st[0]}</span></td></tr>`}).join('');
   const sum=d.m==='resp'?`<p class="small" style="margin:0 0 12px">${impCls.busy?'<b>AI 正在判讀訊息…</b>':impCls.err?'<span style="color:#E60012">AI 分類失敗（'+esc(impCls.err)+'），已改用簡易規則。</span> <button type="button" data-a="impreclass">重新用 AI 分類</button>':''}${[2,3,4].map(k=>`${KT[k]} <b>${cnt[k]}</b>`).join('　｜　')}${cnt[5]?'　｜　曾婉拒 <b>'+cnt[5]+'</b>':''}${d.skipped?`　｜　略過其他職缺 ${d.skipped}`:''}${d.booked?`　｜　已約好的 ${d.booked} 人不再追蹤`:''}</p>`:'';
   return shell('import',`<div class="hdr"><h1>${d.m==='accept'?'104 對方是否接受邀約':d.m==='resp'?'104 聯絡訊息':'確認要帶入的人選'}（${d.list.length}）</h1><span class="sp"></span><button data-a="impclear">取消</button></div>
    <section class="card">${sum}<div class="tw"><table class="stack"><thead><tr><th></th><th>姓名／識別碼</th><th>${d.m==='resp'?'104 進度｜對方回覆':'最近經歷'}</th><th>希望工作地</th><th>系統狀態</th></tr></thead><tbody>${rows}</tbody></table></div>
@@ -1501,7 +1503,7 @@ document.addEventListener('click',e=>{
    snapnew(){modal('建立還原點','<label>名稱<input name="label" placeholder="例：週五下班前" value="手動還原點"></label>',f=>{snapSave(f.label||'手動還原點').then(()=>{toast('已建立還原點');snapList=null;render()}).catch(e=>toast('建立失敗：'+(e.message||e)))},'建立')},
    snaprestore(){const id=b.dataset.id;modal('還原到此版本','<p>候選人、排班、發送登記與設定都會回到那個時間的狀態，之後的修改會消失。<br>還原前會先自動存一份目前資料，可再還原回來。</p>',()=>{snapRestore(id)},'確定還原')},
    goalsave(){S.goal={text:val('f-goal').trim(),by:me.name,at:Date.now()};save();render();toast('已更新招募目標方向')},
-   ambook(){openBook(+b.dataset.t,b.dataset.id,'104 訊息約定，待對方確認');setTimeout(()=>{const e=document.getElementById('f-btc');if(e)e.checked=false},0)},
+   ambook(){openBook(+b.dataset.t,b.dataset.id,'104 訊息約定')},
    rmode(){view.rm=b.dataset.v;save();render()},
    rgsel(){view.rgSel=b.dataset.n;render()},
    amback(){const k=byId(b.dataset.id);if(k){k.replyTime=false;k.sentSlotsAt=0;k.offeredSlots=[];k.lastReply=null;log(k,'改傳可約時段訊息');save();render()}},
@@ -1525,7 +1527,7 @@ document.addEventListener('click',e=>{
      hlp.busy=true;hlp.err='';hlp.res=null;render();const sl=freeSlots();
      try{hlp.res=await aiCall('/api/ai/reply',{message:msg,name:hlp.name,slots:sl.map(s=>({label:s.label}))});hlp.slots=sl}catch(e){hlp.err='AI 失敗：'+e.message}
      hlp.busy=false;render()},
-   hlpbook(){const nm=hlp.name||val('f-hn').trim(),k=nm&&S.cands.find(x=>x.name===nm&&x.stage==='invite'&&!x.callAppt);openBook(+b.dataset.t,k?k.id:'', '104 訊息約定，待對方確認');setTimeout(()=>{const e=document.getElementById('f-btc');if(e)e.checked=false},0)},
+   hlpbook(){const nm=hlp.name||val('f-hn').trim(),k=nm&&S.cands.find(x=>x.name===nm&&x.stage==='invite'&&!x.callAppt);openBook(+b.dataset.t,k?k.id:'', '104 訊息約定')},
    editappt(){const k=byId(b.dataset.id);if(!k?.callAppt)return;const ap=k.callAppt;openBook(ap.at,k.id,ap.note||'');setTimeout(()=>{const c=document.getElementById('f-btc');if(c)c.checked=ap.confirmed!==false;const h=document.getElementById('f-bthr');if(h&&[...h.options].some(o=>o.value===ap.hr))h.value=ap.hr},0)},
    hlpcopy(){navigator.clipboard.writeText(val('f-hr')).then(()=>toast('已複製，貼到 104 回覆即可'),()=>toast('無法自動複製，請手動選取'))},
    hlplater(){const name=hlp.name||val('f-hn').trim();if(!name)return toast('請先填應徵者姓名');const d=hlp.res.recontactDate,note=hlp.msg.slice(0,80);let k=S.cands.find(x=>x.name===name&&x.stage!=='reject');
@@ -1560,7 +1562,7 @@ document.addEventListener('click',e=>{
    impchip(){window.__impAuto=!!window.__impSlotChip&&+b.dataset.k===0;const t=window.__impSug?.[+b.dataset.k];const ta=document.getElementById('f-chat');if(ta&&t!=null){ta.value=t;ta.focus()}},
    impfill(){const t=val('f-chat');if(!t.trim())return toast('沒有內容');const d=impData(),x=d?.list?.[+b.dataset.i];
      const cp=()=>navigator.clipboard.writeText(t).then(()=>true,()=>false);
-     if(x&&x.url){cp().then(ok=>{toast(ok?'訊息已複製，在 104 輸入框貼上後確認並自己按傳送':'請自行複製上方訊息');});if(!window.open(x.url,'_blank'))toast('瀏覽器擋住了新分頁，請允許彈出視窗')}
+     if(x&&x.url){cp().then(ok=>{toast(ok?'訊息已複製，在 104 輸入框貼上後確認並自己按傳送':'請自行複製上方訊息');});if(!window.open(x.url+'#atsfill='+encodeURIComponent(t),'_blank'))toast('瀏覽器擋住了新分頁，請允許彈出視窗')}
      else if(window.opener&&!window.opener.closed){window.opener.postMessage({ats:'fill',name:x?.name||'',text:t},'*');toast('已填入 104 輸入框，請確認後自己按傳送')}
      else cp().then(()=>toast('已複製，請到 104 貼上'),()=>toast('請手動複製'))},
    chatfill(){const t=val('f-chat');if(!t.trim())return toast('沒有內容');if(window.opener&&!window.opener.closed){window.opener.postMessage({ats:'fill',text:t},'*');toast('已填入 104 輸入框，請確認後自己按傳送')}else navigator.clipboard.writeText(t).then(()=>toast('找不到 104 視窗，已複製，請貼到 104'),()=>toast('找不到 104 視窗，請手動複製'))},
@@ -1585,7 +1587,7 @@ document.addEventListener('click',e=>{
      catch(e){b.disabled=false;toast('AI 失敗：'+e.message)}},
    async dologin(){const who=document.getElementById('f-who'),email=(who&&who.value)||val('f-acct').trim(),pw=val('f-pw'),er=document.getElementById('lerr');if(!sb){er.textContent='連線元件沒有載入，請重新整理';return}if(!email||!pw){er.textContent=who?'請輸入通關碼':'請輸入 Email 與密碼';return}
      b.disabled=true;er.textContent='';const {data,error}=await sb.auth.signInWithPassword({email,password:pw});b.disabled=false;
-     if(error){er.textContent=/invalid/i.test(error.message)?(who&&who.value?'通關碼錯誤':'Email 或密碼錯誤'):'登入失敗：'+error.message;return}await enter(data.user)},
+     if(error){er.textContent=/invalid/i.test(error.message)?(who&&who.value?'通關碼錯誤':'Email 或密碼錯誤'):'登入失敗：'+error.message;return}try{localStorage.setItem('ats_last',email)}catch(e){}await enter(data.user)},
    savecfg(){const u=val('f-url').trim().replace(/\/+$/,''),k=val('f-key').trim();const er=document.getElementById('lerr');
      if(!/^https:\/\/[a-z0-9-]+\.supabase\.(co|in)$/i.test(u)){er.textContent='專案網址格式不對，應像 https://xxxx.supabase.co';return}
      if(k.split('.').length!==3&&!/^sb_publishable_/.test(k)){er.textContent='這不像 anon／publishable key';return}

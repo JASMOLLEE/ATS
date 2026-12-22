@@ -1,9 +1,11 @@
 {
   "manifest_version": 3,
   "name": "特力屋管家 ATS — 104 後台側邊欄助手",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "description": "104 招募後台側邊欄助手：即時查重、一鍵帶入候選人、HR 排面談與結果回寫，支援串接 GAS 或自建後端 API。",
-  "permissions": ["storage"],
+  "permissions": [
+    "storage"
+  ],
   "host_permissions": [
     "https://*.104.com.tw/*",
     "https://*/*",
@@ -15,9 +17,22 @@
   },
   "content_scripts": [
     {
-      "matches": ["https://*.104.com.tw/*"],
-      "js": ["content.js"],
+      "matches": [
+        "https://*.104.com.tw/*"
+      ],
+      "js": [
+        "content.js"
+      ],
       "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://vip.104.com.tw/message/*"
+      ],
+      "js": [
+        "fill104.js"
+      ],
+      "run_at": "document_start"
     }
   ]
 }
