@@ -23,7 +23,7 @@ function nextAct(c){const r=c.review,st=c.stage;
   if(r?.state==='pending'||r?.state==='followup')return '請特力屋評估是否邀約面談';return ''}
 function ivResult(c){if(c.stage==='offer'||c.stage==='onboard')return '錄取';const p=c.prevStage;if(c.stage==='reject'){if(p==='interview')return '不錄取';if(p==='offer'||p==='onboard')return '錄取後婉拒'}return ''}
 function rowOf(c,n){const a=c.callAppt,s=c.summary,r=c.review,A=ansOf(c);
-  return [n,xd(c.contactAt||c.createdAt),a?UN(a.hr):'',c.name,c.resume||a?.info?.file||'',[c.pre,a?.note].filter(Boolean).join('\n'),c.card||(callStatus(c)==='已完成電訪'?location.origin+location.pathname+'#card-'+c.id:''),c.ta||'',c.bg||'',callStatus(c),xd(a?.at),
+  return [n,xd(c.contactAt||c.createdAt),a?UN(a.hr):'',c.name,c.resume||a?.info?.file||c.chatUrl||'',[c.pre,a?.note].filter(Boolean).join('\n'),c.card||(callStatus(c)==='已完成電訪'?location.origin+location.pathname+'#card-'+c.id:''),c.ta||'',c.bg||'',callStatus(c),xd(a?.at),
    ...ANS_KEYS.map(k=>A[k]||''),
    s?.rec||'',s?.comment||'',s?.todo||'',[c.note,r?.note?'給店長：'+r.note:''].filter(Boolean).join('\n'),
    c.mg?.nextAct||nextAct(c),c.interview?.store||'',xd(c.interview?.at),c.mg?.result||ivResult(c),c.reject?.hrCat||'',xdd(c.mg?.start||c.onboard?.start||c.offer?.start),c.stay90||'',c.via||'',xdd(c.firstReply),
@@ -56,7 +56,7 @@ function bkWork(wb,all){const L=all.filter(c=>c.reject?.reason!=='訊息婉拒'&
     L.map(c=>[c.name,callStatus(c),xd(c.callAppt?.at),c.callAppt?.hr?UN(c.callAppt.hr):(c.owner?UN(c.owner):''),xdd(c.callback),[c.pre,c.callAppt?.note].filter(Boolean).join('\n')]),[16,14,18,14,14,50]);bkDT(ws,[3],'yyyy/mm/dd hh:mm');bkDT(ws,[5])}
 function bkOverview(wb,all){const L=all.filter(c=>c.reject?.reason!=='訊息婉拒'&&(c.callAppt||c.summary||['interview','offer','onboard'].includes(c.stage)||callStatus(c)==='已完成電訪')).sort((a,b)=>(a.createdAt||0)-(b.createdAt||0));
   const ws=bkSheet(wb,'候選人總覽','候選人總覽','已約或已完成電訪的人選；面談資料以「1 候選人紀錄」為準。',['姓名','履歷','電訪圖卡','初判','待確認問題','下一步行動','TA 族群','背景','電訪狀態','電訪時間','面談門市','面談日期','面試結果','編號'],
-    L.map((c,i)=>[c.name,c.resume||c.callAppt?.info?.file||'',callStatus(c)==='已完成電訪'?location.origin+location.pathname+'#card-'+c.id:(c.card||''),c.summary?.rec||'',c.summary?.todo||'',c.mg?.nextAct||nextAct(c),c.ta||'',c.bg||'',callStatus(c),xd(c.callAppt?.at),c.interview?.store||'',xd(c.interview?.at),c.mg?.result||ivResult(c),i+1]),[14,22,30,10,36,22,12,22,12,17,14,17,12,7]);bkDT(ws,[10,12],'yyyy/mm/dd hh:mm')}
+    L.map((c,i)=>[c.name,c.resume||c.callAppt?.info?.file||c.chatUrl||'',callStatus(c)==='已完成電訪'?location.origin+location.pathname+'#card-'+c.id:(c.card||''),c.summary?.rec||'',c.summary?.todo||'',c.mg?.nextAct||nextAct(c),c.ta||'',c.bg||'',callStatus(c),xd(c.callAppt?.at),c.interview?.store||'',xd(c.interview?.at),c.mg?.result||ivResult(c),i+1]),[14,22,30,10,36,22,12,22,12,17,14,17,12,7]);bkDT(ws,[10,12],'yyyy/mm/dd hh:mm')}
 function bkDash(wb,all){const ws=wb.addWorksheet('招募儀表板');ws.getColumn(1).width=26;[2,3,4,5,6,7].forEach(i=>ws.getColumn(i).width=16);
   const main=all.filter(c=>c.reject?.reason!=='訊息婉拒'),done=main.filter(c=>callStatus(c)==='已完成電訪'),rec=done.filter(c=>c.summary?.rec==='推薦'||['interview','offer','onboard'].includes(c.stage)||nextAct(c)==='推薦安排門市面談');
   const sent=(S.outreach||[]).reduce((a,x)=>a+(+x.n||0),0),inv=(S.outreach||[]).filter(x=>x.kind==='invite').reduce((a,x)=>a+(+x.n||0),0);

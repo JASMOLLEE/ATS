@@ -58,10 +58,11 @@ async function aiClassify({items}){
    +'2＝待給時段：對方願意／可以電訪（可能附上方便的時段偏好），或是只有我方提出電訪邀請／時間、對方尚未回覆確認，都還沒敲定；3＝對方回覆不能電訪、無意願或暫時不方便；4＝雙方已敲定具體日期與時間（對方選了我們提供的時段或明確確認）。cat 只能是 2、3、4，不要用 1。判斷以「對方最後一則」為準：若對方沒有同意電訪，而是客套收尾（如「謝謝您的邀約，祝您找人順利」「目前暫不考慮」）、說明薪資期待或條件不符、已有工作、不轉職，一律是 3，不要因為對話裡出現我方的時段就判 2。'
    +'prefer：cat 2 時用一句話摘要對方的時間偏好（例：平日晚上、週三下午），沒有就留空。agreed：cat 4 時填對方確認的時間原文，否則留空。'
    +'reply：只有 cat 3 才寫，一則可直接貼回 104 的禮貌回覆（80 字內、親切、感謝、保留之後有機會再聯絡，不要承諾薪資福利），其他留空。reason：一句話說明判斷依據。human：對方若提出需要人工個別回答的問題（薪資、福利、地點、職務細節、其他特殊狀況），設 true，humanNote 用一句話寫出對方問了什麼；一般的約時間、婉拒不用設。'+RULES
-   +'輸出格式：{"items":[{"i":0,"cat":1,"reason":"","human":false,"humanNote":"","prefer":"","agreed":"","reply":""}]}，i 要對應輸入的 i。';
+   +'ta：依對話判斷應徵者最像哪個族群，只能填 1 門市服務／2 業務／3 居家產業／4 重返職場／5 修繕愛好者／6 應屆生／其他，看不出來填空字串。bg：一句話（30 字內）背景，例：前家電賣場銷售 3 年、目前待業；對話沒提就留空，不要編造。'
+   +'輸出格式：{"items":[{"i":0,"cat":1,"ta":"","bg":"","reason":"","human":false,"humanNote":"","prefer":"","agreed":"","reply":""}]}，i 要對應輸入的 i。';
   const list=(items||[]).slice(0,40).map(x=>({i:x.i,姓名:String(x.name||'').slice(0,30),進度:String(x.progress||'').slice(0,20),聯絡訊息:String(x.text||'').slice(0,3500)}));
   const out=await llmJson(sys,JSON.stringify({今天:new Date().toISOString().slice(0,10),應徵者:list}),Math.min(8000,400*list.length+400));
-  const r=(Array.isArray(out.items)?out.items:[]).map(x=>({i:+x.i,cat:[2,3,4].includes(+x.cat)?+x.cat:(+x.cat===1?2:0),reason:String(x.reason||'').slice(0,200),prefer:String(x.prefer||'').slice(0,60),agreed:String(x.agreed||'').slice(0,60),human:!!x.human,humanNote:String(x.humanNote||'').slice(0,120),reply:+x.cat===3?String(x.reply||'').slice(0,600):''}));
+  const r=(Array.isArray(out.items)?out.items:[]).map(x=>({i:+x.i,cat:[2,3,4].includes(+x.cat)?+x.cat:(+x.cat===1?2:0),reason:String(x.reason||'').slice(0,200),prefer:String(x.prefer||'').slice(0,60),agreed:String(x.agreed||'').slice(0,60),human:!!x.human,humanNote:String(x.humanNote||'').slice(0,120),reply:+x.cat===3?String(x.reply||'').slice(0,600):'',ta:String(x.ta||'').slice(0,12),bg:String(x.bg||'').slice(0,60)}));
   return {items:r}}
 async function authed(r){const t=(r.headers.authorization||'').replace(/^Bearer\s+/i,'');if(!t)return false;
   if(!SB_URL||!SB_KEY)return E.ALLOW_NO_AUTH==='1';

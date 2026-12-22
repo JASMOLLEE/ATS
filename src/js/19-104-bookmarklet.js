@@ -112,7 +112,7 @@ const impRuleCat=(x,e)=>{const t=impText(x,e);if(e&&e.callAppt&&e.callAppt.confi
 async function impRunCls(d,sig){try{if(!aiInfo.ok)await aiCheck();if(!aiInfo.ok)throw new Error('AI 還沒連線');
     const all=d.list.map((x,i)=>({i,name:x.name,progress:x.progress,text:impText(x,impFind(x))})),parts=[];for(let k=0;k<all.length;k+=6)parts.push(all.slice(k,k+6));
     const rs=await Promise.all(parts.map(async p=>{try{return await aiCall('/api/ai/classify',{items:p})}catch(e1){return await aiCall('/api/ai/classify',{items:p})}}));
-    if(impCls.sig!==sig)return;const m={};rs.forEach(r=>(r.items||[]).forEach(o=>{if(o.cat)m[o.i]=o}));impCls={sig,busy:false,res:m,err:''}}
+    if(impCls.sig!==sig)return;const m={};rs.forEach(r=>(r.items||[]).forEach(o=>{if(o.cat){m[o.i]=o;const x=d.list[o.i];if(x){x.aiTa=o.ta;x.aiBg=o.bg;const e=impFind(x);if(e)impProfile(e,x)}}}));impCls={sig,busy:false,res:m,err:''}}
   catch(e){if(impCls.sig!==sig)return;impCls={sig,busy:false,res:{},err:e.message||String(e)}}
   if(location.hash.slice(1)==='import')render()}
 function takenSet(cid){const t=new Set();S.cands.forEach(k=>{if(k.id!==cid&&!k.callAppt&&k.stage==='invite'){(k.offeredSlots||[]).forEach(x=>t.add(x));(hlp.amS?.[k.id]||[]).forEach(x=>t.add(x));(k.pendSlots||[]).forEach(x=>t.add(x))}});return t}
@@ -128,11 +128,12 @@ function assignSlots(c,n=3,peek,rsv){const now=Date.now(),pool=allFree(),taken=n
   if(out.length<n)p.forEach(t=>{if(out.length<n&&!out.includes(t))out.push(t)});out.sort((a,b)=>a-b);if(rsv)out.forEach(t=>rsv.add(t));
   if(!peek){hlp.amS=hlp.amS||{};hlp.amS[c.id]=out;c.pendSlots=out}return out}
 function setAppStore(e,job){e.job104=job;const m=job.match(/特力[屋家居]*[_＿\s]*([^()（）\s]{2,6}?)(店|館)/);if(!m)return;const key=m[1].replace(/\/.*/,'').slice(0,2),L=STORES.filter(s=>s.startsWith(key));e.appHint=m[1]+m[2];if(L.length===1)e.appStore=L[0]}
+function impProfile(e,x){if(!e.ta&&x.aiTa&&TAS.includes(x.aiTa))e.ta=x.aiTa;if(!e.bg&&(x.aiBg||x.recentExperience))e.bg=x.aiBg||x.recentExperience;if(!e.resume&&x.resumeUrl)e.resume=x.resumeUrl}
 function impMake(x,d,decl){let e=impFind(x);const by=me.name;
   if(d.m==='accept'){if(!e)return null;const ca=e.callAppt;if(x.state==='接受'){if(ca&&ca.confirmed===false){ca.confirmed=true;if(e.status==='電訪暫定')e.status='已約電訪';log(e,'104：對方已接受邀約，電訪時間確認 '+fmt(ca.at))}else if(!ca){e.intent='yes';if(e.status!=='已約電訪')e.status='有意願，待約電訪';log(e,'104：對方已接受邀約，待登記電訪')}}else{log(e,'104：對方拒絕邀約');if(ca&&ca.confirmed===false)e.status='對方拒絕，請聯絡改時間'}return e}
   if(d.m==='resp'){const yes=/^(有意願|面試同意)/.test(x.progress||'');
     if(!e){if(!yes&&!decl)return null;e=mk({id:uid('c'),name:x.name,phone:x.phone||'',source:'104 應徵',owner:me.id,contactAt:Date.now()});if(x.job)setAppStore(e,x.job);e.timeline.unshift({t:Date.now(),by,text:'104 聯絡訊息帶入：'+(x.progress||'')});S.cands.unshift(e)}
-    impHist(e,x);
+    impHist(e,x);impProfile(e,x);
     if(decl){if(e.stage!=='reject'){e.prevStage=e.stage;e.stage='reject';e.firstReply=e.firstReply||Date.now();e.status='已結案';e.reject={reason:'訊息婉拒',note:x.snippet||'',cat:'',hrCat:''};log(e,'104 聯絡訊息：對方無意願，標記訊息婉拒')}return e}
     if(/^面試同意/.test(x.progress||'')&&e.callAppt&&e.callAppt.confirmed===false){e.callAppt.confirmed=true;if(e.status==='電訪暫定')e.status='已約電訪';log(e,'104 聯絡訊息：面試同意，電訪時間確認 '+fmt(e.callAppt.at))}
     if(yes&&e.stage==='invite'&&!e.callAppt&&!e.sentSlotsAt&&e.intent==='yes'&&TT(x.snippet)&&(x.snippet||'')!==(e.lastReply?.text||'')){e.amSkip=0;e.lastReply={text:x.snippet||'',at:Date.now()};e.replyTime=true;e.respKind=/^面試同意/.test(x.progress||'')?'面試同意':'有意願';log(e,'104 聯絡訊息：對方回覆時間「'+(x.snippet||'').slice(0,60)+'」');return e}
