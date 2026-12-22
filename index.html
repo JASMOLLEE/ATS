@@ -1025,7 +1025,7 @@ const BM_SRC=function(){var q=function(r,s){return r.querySelector(s)},t=functio
   rows.forEach(function(r){var tx=r.innerText||'',tm=tx.match(/(\d{4})\/(\d{2})\/(\d{2})\s+(\d{2}):(\d{2})/);
     if(0){}
     else{var cs=[].slice.call(r.querySelectorAll('td')).map(function(c){return c.innerText.trim().replace(/\s+/g,' ')}),pi=-1;cs.forEach(function(c,k){if(/^(有意願|無意願|面試同意|面試未回覆|未回覆|不確定)/.test(c)&&pi<0)pi=k});
-      if(pi>=1){M='resp';if(/^(有意願|面試同意)/.test(cs[pi]))L2.push({name:cs[pi-1],progress:cs[pi],snippet:(cs[pi+1]||'').slice(0,200),full:tx.replace(/\s+/g,' ').slice(0,900),job:(cs[pi+2]||'').slice(0,60),phone:((tx.match(/09\d{2}[-\s]?\d{3}[-\s]?\d{3}/)||[''])[0]).replace(/\D/g,'')})}}});
+      if(pi>=1){M='resp';if(/^(有意願|面試同意)/.test(cs[pi]))L2.push({name:cs[pi-1],progress:cs[pi],snippet:(cs[pi+1]||'').slice(0,200),full:tx.replace(/\s+/g,' ').slice(0,3000),job:(cs[pi+2]||'').slice(0,60),phone:((tx.match(/09\d{2}[-\s]?\d{3}[-\s]?\d{3}/)||[''])[0]).replace(/\D/g,'')})}}});
   if(!M){var bt=document.body.innerText||'',am,re2=/([^\s，。:：]{2,8})\s*在\s*(\d{1,2}:\d{2})\s*已(接受|拒絕|婉拒)/g;while((am=re2.exec(bt)))L2.push({name:am[1],state:am[3]==='接受'?'接受':'拒絕',at:am[2]});if(L2.length)M='accept'}
   if(M){if(!L2.length){alert(M==='resp'?'這一頁沒有「有意願」或「面試同意」的人。':'找不到可帶入的訊息。');return}
     var j2=JSON.stringify({v:1,m:M,list:L2.slice(0,100)}),b2=btoa(unescape(encodeURIComponent(j2))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
@@ -1071,7 +1071,7 @@ function importPage(tools){const d=impData();
    <label class="small mute">邀約訊息範本（{姓名} 會換成收件者；改完按儲存後，需重新拖一次書籤）<textarea id="f-invtpl" rows="9">${esc(invTpl())}</textarea></label><div class="acts"><button data-a="invtplsave">儲存範本</button><button data-a="invtplreset">還原預設</button></div></section>`;
   if(tools)return shell('tools',`<div class="hdr"><h1>功能設定</h1></div>${setup}${setup2}`);
   if(!d||!d.list?.length)return shell('import',`<div class="hdr"><h1>104 一鍵帶入</h1></div>${amLists()}`);
-  const sig=d.m==='resp'?d.list.map(x=>x.name+'|'+(x.full||x.snippet||'').length).join(';'):'';
+  const sig=d.m==='resp'?d.list.map(x=>x.name+'|'+impText(x,impFind(x)).length).join(';'):'';
   if(d.m==='resp'&&impCls.sig!==sig){impCls={sig,busy:true,res:{},err:''};setTimeout(()=>impRunCls(d,sig),0)}
   const KT={2:'待給時段',3:'不能電訪',4:'已約好時間',5:'曾婉拒／已淘汰'};
   const catOf=(x,i)=>{const e=impFind(x),cl=impCls.res?.[i]||{};let c=cl.cat||0;
@@ -1085,35 +1085,38 @@ function importPage(tools){const d=impData();
   const rsvSet=new Set();const sg=i=>{const k=cats[i];if(k.c!==2)return '';const x=d.list[i],ts=assignSlots({id:'imp'+i,prefer:k.cl.prefer,lastReply:{text:x.snippet||''}},3,true,rsvSet);return ts.length?`<div class="small" style="margin-top:6px">${ts.map(t=>`<span class="pill">${fmtD(t).slice(5)}（週${WK[wdOf(t)]}）${fmt(t).slice(6)}</span>`).join(' ')}</div>`:'<div class="small mute" style="margin-top:6px">近期沒有可給的空檔，請先到「排班」登記上班時段</div>'};
   const rows=order.map(i=>{const x=d.list[i],K=cats[i],e=K.e,st=d.m==='resp'?[K.sysBooked?'系統已約好':e?'系統已有':'新名單',K.sysBooked?'gr':e?'a':'gr']:!e?['新名單','gr']:e.stage==='reject'?['曾婉拒／已淘汰','r']:['系統已有：'+(e.status||SL[e.stage]),'a'],isR=d.m==='resp'||d.m==='accept',chk=d.m==='accept'?!!e&&x.state==='接受':isR?!!K.def:!e;
     const hd=d.m==='resp'&&K.c!==lastR?(lastR=K.c,`<tr><td colspan="5" style="background:#FFF3E6"><b>${KT[K.c]}（${cnt[K.c]}）</b></td></tr>`):'';
-    const extra=d.m==='resp'?(K.c===2&&K.cl.prefer?`<div class="small mute" style="margin-top:4px">對方偏好：${esc(K.cl.prefer)}</div>`:K.c===4&&K.cl.agreed?`<div class="small mute" style="margin-top:4px">約定：${esc(K.cl.agreed)}</div>`:'')+sg(i)+(K.c===3&&K.cl.reply?`<div style="margin-top:8px"><textarea rows="3" data-impr="${i}" style="width:100%;box-sizing:border-box">${esc(K.cl.reply)}</textarea><button type="button" data-a="impcopy" data-i="${i}" style="margin-top:6px">複製回覆</button></div>`:''):'';
+    const extra=d.m==='resp'?`<div style="margin-top:6px"><button type="button" data-a="impfull" data-i="${i}">看完整訊息</button></div>`+(K.c===2&&K.cl.prefer?`<div class="small mute" style="margin-top:4px">對方偏好：${esc(K.cl.prefer)}</div>`:K.c===4&&K.cl.agreed?`<div class="small mute" style="margin-top:4px">約定：${esc(K.cl.agreed)}</div>`:'')+sg(i)+(K.c===3&&K.cl.reply?`<div style="margin-top:8px"><textarea rows="3" data-impr="${i}" style="width:100%;box-sizing:border-box">${esc(K.cl.reply)}</textarea><button type="button" data-a="impcopy" data-i="${i}" style="margin-top:6px">複製回覆</button></div>`:''):'';
     return hd+`<tr><td><input type="checkbox" data-imp="${i}" ${chk?'checked':''}  aria-label="選取"></td><td><b>${esc(x.name)}</b><br><span class="small mute">${esc(x.id104)}</span></td><td>${esc(d.m==='accept'?'對方'+x.state+'邀約（'+x.at+'）':isR?(x.progress+'｜'+(x.snippet||'')):(x.recentExperience||'—'))}${extra}</td><td>${esc(x.preferredArea||'—')}</td><td><span class="pill ${st[1]}">${st[0]}</span></td></tr>`}).join('');
   const sum=d.m==='resp'?`<p class="small" style="margin:0 0 12px">${impCls.busy?'<b>AI 正在判讀訊息…</b>':impCls.err?'<span style="color:#E60012">AI 分類失敗（'+esc(impCls.err)+'），已改用簡易規則。</span> <button type="button" data-a="impreclass">重新用 AI 分類</button>':''}${[2,3,4].map(k=>`${KT[k]} <b>${cnt[k]}</b>`).join('　｜　')}${cnt[5]?'　｜　曾婉拒 <b>'+cnt[5]+'</b>':''}${d.skipped?`　｜　略過其他職缺 ${d.skipped}`:''}</p>`:'';
   return shell('import',`<div class="hdr"><h1>${d.m==='accept'?'104 對方是否接受邀約':d.m==='resp'?'104 聯絡訊息':'確認要帶入的人選'}（${d.list.length}）</h1><span class="sp"></span><button data-a="impclear">取消</button></div>
    <section class="card">${sum}<div class="tw"><table class="stack"><thead><tr><th></th><th>姓名／識別碼</th><th>${d.m==='resp'?'104 進度｜對方回覆':'最近經歷'}</th><th>希望工作地</th><th>系統狀態</th></tr></thead><tbody>${rows}</tbody></table></div>
    <div class="acts" style="margin-top:12px"><button class="p" data-a="impgo">${d.m==='accept'?'套用：已接受者確認電訪':d.m==='resp'?'套用勾選的人':'帶入選取的人（建立候選人）'}</button>${d.m==='resp'?'':'<button data-a="impdecl">標記為訊息婉拒</button>'}</div>
    </section>${amLists()}`)}
-let impCls={sig:'',busy:false,res:{},err:''},impK=[];
-const impRuleCat=(x,e)=>{const t=x.full||x.snippet||'';if(e&&e.callAppt&&e.callAppt.confirmed===false&&/^面試同意/.test(x.progress||''))return 4;if(NEG.test(t)&&!TT(t))return 3;return 2};
+let impCls={sig:'',busy:false,res:{},err:''},impK=[],impPaste={};
+const impText=(x,e)=>{const a=[];const add=t=>{t=String(t||'').trim();if(t&&!a.some(y=>y.includes(t)))a.push(t)};add(impPaste[x.name]);(e?.msgHist||[]).forEach(h=>add(h.text));add(x.full||x.snippet);return a.join('\n---\n').slice(0,3500)};
+const impHist=(e,x)=>{const t=impText(x,null).trim();if(!t)return;e.msgHist=e.msgHist||[];if(!e.msgHist.some(h=>h.text===t))e.msgHist.push({at:Date.now(),text:t});if(e.msgHist.length>12)e.msgHist.shift()};
+const impRuleCat=(x,e)=>{const t=impText(x,e);if(e&&e.callAppt&&e.callAppt.confirmed===false&&/^面試同意/.test(x.progress||''))return 4;if(NEG.test(t)&&!TT(t))return 3;return 2};
 async function impRunCls(d,sig){try{if(!aiInfo.ok)await aiCheck();if(!aiInfo.ok)throw new Error('AI 還沒連線');
-    const r=await aiCall('/api/ai/classify',{items:d.list.map((x,i)=>({i,name:x.name,progress:x.progress,text:x.full||x.snippet||''}))});
+    const r=await aiCall('/api/ai/classify',{items:d.list.map((x,i)=>({i,name:x.name,progress:x.progress,text:impText(x,impFind(x))}))});
     if(impCls.sig!==sig)return;const m={};(r.items||[]).forEach(o=>{if(o.cat)m[o.i]=o});impCls={sig,busy:false,res:m,err:''}}
   catch(e){if(impCls.sig!==sig)return;impCls={sig,busy:false,res:{},err:e.message||String(e)}}
   if(location.hash.slice(1)==='import')render()}
 function assignSlots(c,n=3,peek,rsv){const now=Date.now(),pool=allFree(),taken=new Set(rsv||[]);
-  S.cands.forEach(k=>{if(k.id!==c.id&&!k.callAppt&&k.stage==='invite'){(k.offeredSlots||[]).forEach(t=>taken.add(t));(hlp.amS?.[k.id]||[]).forEach(t=>taken.add(t))}});
-  const cached=!peek&&hlp.amS?.[c.id];if(cached&&cached.length&&cached.every(t=>pool.includes(t)&&!taken.has(t)))return cached;
+  S.cands.forEach(k=>{if(k.id!==c.id&&!k.callAppt&&k.stage==='invite'){(k.offeredSlots||[]).forEach(t=>taken.add(t));(hlp.amS?.[k.id]||[]).forEach(t=>taken.add(t));(k.pendSlots||[]).forEach(t=>taken.add(t))}});
+  const cached=!peek&&(hlp.amS?.[c.id]||c.pendSlots);if(cached&&cached.length&&cached.every(t=>pool.includes(t)&&!taken.has(t)))return cached;
   const txt=(c.prefer||'')+' '+(c.lastReply?.text||''),tod=/上午|早上|早班/.test(txt)?[9,12]:/下午|午後/.test(txt)?[12,17]:/晚上|晚班|下班後/.test(txt)?[17,21]:/中午/.test(txt)?[11,14]:null,wk=/週末|假日|六日/.test(txt)?'we':/平日/.test(txt)?'wd':null;
   let p=pool.filter(t=>!taken.has(t));
   const f1=tod?p.filter(t=>{const h=new Date(t).getHours();return h>=tod[0]&&h<tod[1]}):p;if(f1.length)p=f1;
   if(wk){const f2=p.filter(t=>{const w=new Date(t).getDay();return wk==='we'?(w===0||w===6):(w>0&&w<6)});if(f2.length)p=f2}
   const out=[],days=new Set();p.forEach(t=>{const dk=dayStart(t);if(out.length<n&&!days.has(dk)){days.add(dk);out.push(t)}});
   if(out.length<n)p.forEach(t=>{if(out.length<n&&!out.includes(t))out.push(t)});out.sort((a,b)=>a-b);if(rsv)out.forEach(t=>rsv.add(t));
-  if(!peek){hlp.amS=hlp.amS||{};hlp.amS[c.id]=out}return out}
+  if(!peek){hlp.amS=hlp.amS||{};hlp.amS[c.id]=out;c.pendSlots=out}return out}
 function setAppStore(e,job){e.job104=job;const m=job.match(/特力[屋家居]*[_＿\s]*([^()（）\s]{2,6}?)(店|館)/);if(!m)return;const key=m[1].replace(/\/.*/,'').slice(0,2),L=STORES.filter(s=>s.startsWith(key));e.appHint=m[1]+m[2];if(L.length===1)e.appStore=L[0]}
 function impMake(x,d,decl){let e=impFind(x);const by=me.name;
   if(d.m==='accept'){if(!e)return null;const ca=e.callAppt;if(x.state==='接受'){if(ca&&ca.confirmed===false){ca.confirmed=true;if(e.status==='電訪暫定')e.status='已約電訪';log(e,'104：對方已接受邀約，電訪時間確認 '+fmt(ca.at))}else if(!ca){e.intent='yes';if(e.status!=='已約電訪')e.status='有意願，待約電訪';log(e,'104：對方已接受邀約，待登記電訪')}}else{log(e,'104：對方拒絕邀約');if(ca&&ca.confirmed===false)e.status='對方拒絕，請聯絡改時間'}return e}
   if(d.m==='resp'){const yes=/^(有意願|面試同意)/.test(x.progress||'');
     if(!e){if(!yes&&!decl)return null;e=mk({id:uid('c'),name:x.name,phone:x.phone||'',source:'104 應徵',owner:me.id,contactAt:Date.now()});if(x.job)setAppStore(e,x.job);e.timeline.unshift({t:Date.now(),by,text:'104 聯絡訊息帶入：'+(x.progress||'')});S.cands.unshift(e)}
+    impHist(e,x);
     if(decl){if(e.stage!=='reject'){e.prevStage=e.stage;e.stage='reject';e.firstReply=e.firstReply||Date.now();e.status='已結案';e.reject={reason:'訊息婉拒',note:x.snippet||'',cat:'',hrCat:''};log(e,'104 聯絡訊息：對方無意願，標記訊息婉拒')}return e}
     if(/^面試同意/.test(x.progress||'')&&e.callAppt&&e.callAppt.confirmed===false){e.callAppt.confirmed=true;if(e.status==='電訪暫定')e.status='已約電訪';log(e,'104 聯絡訊息：面試同意，電訪時間確認 '+fmt(e.callAppt.at))}
     if(yes&&e.stage==='invite'&&!e.callAppt&&!e.sentSlotsAt&&e.intent==='yes'&&TT(x.snippet)&&(x.snippet||'')!==(e.lastReply?.text||'')){e.amSkip=0;e.lastReply={text:x.snippet||'',at:Date.now()};e.replyTime=true;e.respKind=/^面試同意/.test(x.progress||'')?'面試同意':'有意願';log(e,'104 聯絡訊息：對方回覆時間「'+(x.snippet||'').slice(0,60)+'」');return e}
@@ -1490,6 +1493,8 @@ document.addEventListener('click',e=>{
    impclear(){try{sessionStorage.removeItem('tlw-imp')}catch(e){}render()},
    impgo(){const d=impData();if(!d)return;const ix=[...document.querySelectorAll('[data-imp]:checked')].map(e=>+e.dataset.imp);if(!ix.length)return toast('請先勾選要帶入的人');let n=0,u=0;ix.forEach(i=>{const x=d.list[i],ex=impFind(x),ct=d.m==='resp'?impK[i]:0;if(ct===1||ct===5)return;const cl=impCls.res?.[i];if(ct===3){impMake(x,d,true);return}const e2=impMake(x,d,false);if(e2&&ct===2&&cl?.prefer)e2.prefer=cl.prefer;ex?u++:n++});
      try{sessionStorage.removeItem('tlw-imp')}catch(e){}save();toast(`已建立 ${n} 位${u?`，${u} 位已在系統（已補履歷連結）`:''}`);location.hash='list'},
+   impfull(){const d=impData();if(!d)return;const x=d.list[+b.dataset.i],e=impFind(x),H=(e?.msgHist||[]).slice().reverse();
+     modal('完整訊息：'+x.name,`<p class="small mute" style="margin:0">這是從 104 列表抓到的內容；AI 判讀時會一併讀系統累積的歷史訊息與你貼上的對話。</p><h3 style="margin:10px 0 4px">本次抓到</h3><div style="white-space:pre-wrap;background:#F5F5F5;border-radius:8px;padding:10px;max-height:30vh;overflow:auto">${esc(x.full||x.snippet||'（沒有內容）')}</div>${H.length?`<h3 style="margin:10px 0 4px">系統累積的歷史</h3><div style="white-space:pre-wrap;background:#F5F5F5;border-radius:8px;padding:10px;max-height:24vh;overflow:auto">${H.map(h=>esc(fmtD(h.at)+'\n'+h.text)).join('\n\n')}</div>`:''}<label style="display:block;margin-top:10px">補貼更早的對話（選填）<textarea name="p" rows="5" style="width:100%;box-sizing:border-box" placeholder="在 104 打開這個人的對話，複製整段貼在這裡">${esc(impPaste[x.name]||'')}</textarea></label>`,f=>{impPaste[x.name]=(f.p||'').trim();impCls={sig:'',busy:false,res:{},err:''};render()},'儲存並重新判讀')},
    impcopy(){const t=document.querySelector('[data-impr="'+b.dataset.i+'"]');if(t)navigator.clipboard.writeText(t.value).then(()=>toast('已複製，貼到 104 回覆即可'),()=>toast('無法自動複製，請手動選取'))},
    impreclass(){const d=impData();if(d){impCls={sig:'',busy:false,res:{},err:''};render()}},
    impdecl(){const d=impData();if(!d)return;const ix=[...document.querySelectorAll('[data-imp]:checked')].map(e=>+e.dataset.imp);if(!ix.length)return toast('請先勾選');ix.forEach(i=>impMake(d.list[i],d,true));
