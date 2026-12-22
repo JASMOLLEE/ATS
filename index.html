@@ -1022,9 +1022,19 @@ const BM_SRC=function(){var q=function(r,s){return r.querySelector(s)},t=functio
     var rs=[].slice.call(c.querySelectorAll('li')).map(t).filter(function(s){return /^居住地/.test(s)})[0]||'';rs=rs.replace(/^居住地\s*[：:]\s*/,'');var ph=((c.innerText||'').match(/09\d{2}[-\s]?\d{3}[-\s]?\d{3}/)||[''])[0].replace(/\D/g,'');
     return {name:t(a),phone:ph,residence:rs,id104:id,resumeUrl:id?O+'/search/SearchResumeMaster?idno='+id:h.split('?')[0],recentExperience:t(ex).slice(0,80),preferredArea:ar}}
   var dt=[].slice.call(document.querySelectorAll('.chat-dialog-text'));
+  if(dt.length||document.querySelector('.chat-list-title')){
+    var sd=function(e){var c=e.parentElement;while(c&&c!==document.body){var ov=getComputedStyle(c).overflowY;if((ov==='auto'||ov==='scroll')&&c.scrollHeight>c.clientHeight)break;c=c.parentElement}c=c||document.body;var a=c.getBoundingClientRect(),r=e.getBoundingClientRect();return (a.right-r.right)<(r.left-a.left)?'我方：':'對方：'};
+    var rd=function(){var d2=[].slice.call(document.querySelectorAll('.chat-dialog-text')),W=window.innerWidth;return d2.map(function(e){return sd(e)+e.textContent.trim().replace(/\s+/g,' ')}).join('\n').slice(-6000)},
+    all=[].slice.call(document.querySelectorAll('.chat-list-title')).filter(function(e){return /特力屋管家/.test(e.getAttribute('title')||'')&&/居家修繕顧問/.test(e.getAttribute('title')||'')});
+    if(all.length>1&&confirm('偵測到左側有 '+all.length+' 位「特力屋管家（居家修繕顧問）」的對話。\n按「確定」＝依序自動點開並讀取全部（會變成已讀）；\n按「取消」＝只讀目前打開的這一位。')){
+      var out=[],i=0,sg=function(){return rd().length+'|'+(document.querySelectorAll('.chat-dialog-text').length)},tick=function(){
+        if(i>=Math.min(all.length,40)){var j4=JSON.stringify({v:1,m:'chats',list:out}),b4=btoa(unescape(encodeURIComponent(j4))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+          if(!window.open(APP+'#imp='+b4,'_blank'))alert('瀏覽器擋住了彈出視窗，請允許後再按一次。');document.title=document.title.replace(/^\[.*?\]\s*/,'');return}
+        var e=all[i],tt2=e.getAttribute('title')||'',before=sg();document.title='['+(i+1)+'/'+Math.min(all.length,40)+' 讀取中] '+document.title.replace(/^\[.*?\]\s*/,'');e.click();var tries=0,w=function(){tries++;if(sg()!==before||tries>12){setTimeout(function(){out.push({name:tt2.split(/\s+/)[0],job:tt2.split(/\s+/).slice(1).join(' ').slice(0,80),thread:rd()});i++;tick()},350)}else setTimeout(w,250)};setTimeout(w,300)};
+      tick();return}}
   if(dt.length){var ti=[].slice.call(document.querySelectorAll('.chat-list-title')),pk=null;ti.forEach(function(e){if(!pk&&e.closest('[class*="active"],[class*="select"],[class*="current"]'))pk=e});
     var tt=((pk||ti[0]||{}).getAttribute?(pk||ti[0]).getAttribute('title'):'')||'',nm=tt.split(/\s+/)[0]||'',jb=tt.split(/\s+/).slice(1).join(' '),W=window.innerWidth,
-    th=dt.map(function(e){var r=e.getBoundingClientRect();return ((r.left+r.width/2)>W*0.55?'我方：':'對方：')+e.textContent.trim().replace(/\s+/g,' ')}).join('\n').slice(-6000);
+    th=dt.map(function(e){return sd(e)+e.textContent.trim().replace(/\s+/g,' ')}).join('\n').slice(-6000);
     if(!window.__atsFill){window.__atsFill=1;var ao=APP.replace(/^(https?:\/\/[^\/]+).*$/,'$1');window.addEventListener('message',function(ev){if(ev.origin!==ao||!ev.data||ev.data.ats!=='fill')return;var ta=document.querySelector('textarea.inputbox-textarea')||document.querySelector('textarea');if(!ta){alert('找不到 104 的訊息輸入框');return}var st=Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set;st.call(ta,String(ev.data.text||''));ta.dispatchEvent(new Event('input',{bubbles:true}));ta.focus()})}
     var j3=JSON.stringify({v:1,m:'chat',name:nm,job:jb.slice(0,80),thread:th}),b3=btoa(unescape(encodeURIComponent(j3))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
     if(!window.open(APP+'#imp='+b3,'_blank'))alert('瀏覽器擋住了彈出視窗，請允許後再按一次。');return}
@@ -1068,7 +1078,7 @@ const BM2_SRC=function(){var TPL=__TPL__,vis=function(e){return e.offsetParent!=
   ta.dispatchEvent(new Event('input',{bubbles:true}));ta.dispatchEvent(new Event('change',{bubbles:true}));ta.focus()}.toString();
 const bm2Href=()=>'javascript:('+encodeURIComponent(BM2_SRC.replace('__TPL__',JSON.stringify(invTpl())).replace(/^function\s*\(\)\s*/,'function()').replace(/\n\s*/g,' ')).replace(/'/g,'%27')+')()';
 const bmHref=()=>'javascript:('+encodeURIComponent(BM_SRC.replace('__APP__',location.origin+location.pathname).replace(/^function\s*\(\)\s*/,'function()').replace(/\n\s*/g,' ')).replace(/'/g,'%27')+')()';
-const impData=()=>{try{const s=sessionStorage.getItem('tlw-imp');if(!s)return null;const o=JSON.parse(decodeURIComponent(escape(atob(s.replace(/-/g,'+').replace(/_/g,'/')))));if(o&&o.m==='resp'&&o.list){o.list=o.list.filter(x=>/^(有意願|面試同意)/.test(x.progress||''));const n0=o.list.length;o.list=o.list.filter(x=>!x.job||(/特力屋管家/.test(x.job)&&/居家修繕顧問/.test(x.job)));o.skipped=n0-o.list.length}return o}catch(e){return null}};
+const impData=()=>{try{const s=sessionStorage.getItem('tlw-imp');if(!s)return null;const o=JSON.parse(decodeURIComponent(escape(atob(s.replace(/-/g,'+').replace(/_/g,'/')))));if(o&&o.m==='chats'&&o.list){o.m='resp';o.list=o.list.filter(x=>x.name&&x.thread).map(x=>({name:x.name,job:x.job,progress:'有意願',snippet:chatLastTheirs(x.thread).slice(0,200),full:x.thread}))}if(o&&o.m==='resp'&&o.list){o.list=o.list.filter(x=>/^(有意願|面試同意)/.test(x.progress||''));const n0=o.list.length;o.list=o.list.filter(x=>!x.job||(/特力屋管家/.test(x.job)&&/居家修繕顧問/.test(x.job)));o.skipped=n0-o.list.length}return o}catch(e){return null}};
 const impFind=x=>S.cands.find(c=>(x.id104&&c.id104===x.id104)||c.name===x.name);
 function importPage(tools){const d=impData();if(!tools&&d&&d.m==='chat')return chatPage(d);
   const setup=`<section class="card"><h2>一次設定：把「帶入特力屋ATS」加進書籤列</h2><ol style="margin:6px 0 0;padding-left:20px;line-height:1.9"><li>按 Ctrl+Shift+B（Mac 是 ⌘+Shift+B）顯示書籤列。</li><li>把下面橘色按鈕用滑鼠<b>拖到書籤列</b>。</li><li>到 104 的搜尋結果頁或履歷頁，<b>點一下書籤</b>，就會在這個系統開啟確認頁。</li></ol>
