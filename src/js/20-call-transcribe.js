@@ -1,0 +1,20 @@
+/* ===== 通話錄音 → 逐字稿（後端 /api/ai/transcribe）→ AI 填答 ===== */
+async function aiRaw(path,bytes){const {data}=await sb.auth.getSession();const tok=data.session?.access_token;if(!tok)throw new Error('登入已過期，請重新登入');
+  const r=await fetch(AI_URL+path,{method:'POST',headers:{'content-type':'application/octet-stream',authorization:'Bearer '+tok},body:bytes});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||('後端回 '+r.status));return j}
+function wavOf(seg,sr){const n=seg.length,v=new DataView(new ArrayBuffer(44+n*2)),w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
+  w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
+  for(let i=0;i<n;i++){const x=Math.max(-1,Math.min(1,seg[i]));v.setInt16(44+i*2,x<0?x*0x8000:x*0x7fff,true)}return new Uint8Array(v.buffer)}
+async function wavChunks(file,sec){const AC=window.AudioContext||window.webkitAudioContext,ctx=new AC(),buf=await ctx.decodeAudioData(await file.arrayBuffer());ctx.close();
+  const sr=16000,oc=new OfflineAudioContext(1,Math.max(1,Math.ceil(buf.duration*sr)),sr),src=oc.createBufferSource();src.buffer=buf;src.connect(oc.destination);src.start();
+  const d=(await oc.startRendering()).getChannelData(0),per=sr*sec,out=[];for(let o=0;o<d.length;o+=per)out.push(wavOf(d.subarray(o,Math.min(d.length,o+per)),sr));return out}
+async function sttRun(cid,file){const k=byId(cid);if(!k)return;
+  try{toast('解碼錄音中…');const parts=await wavChunks(file,75);let text='';
+    for(let i=0;i<parts.length;i++){toast(`轉逐字稿 ${i+1}／${parts.length}…`);const r=await aiRaw('/api/ai/transcribe',parts[i]);text+=(text?'\n':'')+(r.text||'')}
+    if(!text.trim())return toast('沒有辨識到內容，請確認錄音');
+    const ta=document.getElementById('f-tr');if(ta){ta.value=text;toast('逐字稿完成，AI 填答中…');const bt=document.querySelector('[data-a=aifill]');if(bt)bt.click()}else toast('逐字稿完成，但 AI 填答區未開啟')}
+  catch(e){toast('錄音轉文字失敗：'+e.message)}}
+
+async function sendMgr(c,answers,note){genSummary(c);if(c.callAppt&&!c.callAppt.done){c.callAppt.done=true;c.callAppt.doneAt=Date.now()}
+  c.review={state:'pending',sentAt:Date.now(),note:note||''};c.status='待主管審核';log(c,'確認送出給主管'+(note?'：'+note:''));save();render();toast('已送出，圖卡已產生');
+  if(aiInfo.ok&&aiInfo.configured){try{const r=await aiCall('/api/ai/summary',{answers});const k=byId(c.id);k.summary=Object.assign({},k.summary,{points:r.points,pros:r.pros||[],cons:r.cons||[],fit:r.fit,fitAI:r.fit,rec:r.rec,comment:r.comment||'',todo:r.todo,at:Date.now()});log(k,`AI 整理摘要圖卡（匹配度 ${r.fit}，${r.rec}）`,'AI');save();render();toast('AI 摘要圖卡已更新')}catch(e){toast('AI 摘要失敗，保留基本版圖卡：'+e.message)}}}
+

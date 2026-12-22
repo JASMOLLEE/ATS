@@ -1,0 +1,9 @@
+/* ---------- roster ---------- */
+function roster(){const today=dayStart(Date.now());const mon=weekMon();const ph=isHR();const mm=isMgr()?view.rm==='msg':isMsg();const now=Date.now();
+  const days=[...Array(7)].map((_,i)=>mon+i*D);let empty=0,myN=0;
+  const head='<div class="h"></div>'+days.map((d,i)=>`<div class="h ${d===today?'t':''}">週${WK[i]} ${new Date(d).getMonth()+1}/${new Date(d).getDate()}${ph&&d>=today?`<div class="blk">${SHIFTS.map((x,b)=>`<button class="s ${mineBlk(dkey(d+12*H),b)?'on':''}" data-a="dutyblk" data-d="${dkey(d+12*H)}" data-b="${b}" title="${x[0]} ${x[1]}:00–${x[2]}:00 整段">${x[0][0]}</button>`).join('')}</div>`:''}</div>`).join('');
+  const rows=[...Array(26)].map((_,q)=>`<div class="tm">${slotTxt(q)}</div>`+days.map(d=>{const k=dkey(d+12*H),L=S.duty.filter(o=>o.d===k&&o.s===q&&!o.g===!mm).map(o=>o.u),on=L.includes(me.id),ts=d+9*H+q*H/2,past=ts+H/2<=now;if(!L.length&&!past)empty++;if(on)myN++;
+    return `<div class="rc ${L.length?'':'none'} ${on?'mine':''} ${past?'past':''}" ${ph&&!past?`data-a="duty" data-d="${k}" data-s="${q}" title="${slotTxt(q)}｜點擊${on?'取消':'登記'}上班"`:''}>${L.map(u=>`<i class="ini ${u===me.id?'me':''}">${esc(UN(u))}</i>`).join('')}</div>`}).join('')).join('');
+  return shell('roster',`<div class="hdr"><h1>${mm?'訊息班':'電話班'}排班</h1>${isMgr()?`<span class="seg"><button data-a="rmode" data-v="phone" class="${mm?'':'on'}">電話班</button><button data-a="rmode" data-v="msg" class="${mm?'on':''}">訊息班</button></span>`:''}<span class="pill ${ph&&myN?'gr':''}" title="本週我登記的上班時數">${ph?'本週我 '+(myN/2)+' 小時':'本週排班'}</span><span class="sp"></span>${ph?`<button data-a="copyweek">複製上週我的班</button><button data-a="clearweek">清除本週我的班</button>`:''}<span class="seg"><button data-a="wk" data-v="-1">← 上週</button><button data-a="wk" data-v="0">本週</button><button data-a="wk" data-v="1">下週 →</button></span></div>
+  <div style="overflow-x:auto"><div class="cal rost">${head}${rows}</div></div>`)}
+

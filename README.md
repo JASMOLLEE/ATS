@@ -69,3 +69,6 @@ Vercel → Project → Settings → Environment Variables 新增 `ANTHROPIC_API_
 
 ### AI 用量（管理員頁）
 在 Supabase SQL Editor 執行 `admin2.sql`，管理員的「AI 用量與設定」頁就會累計每次 AI 呼叫（功能、使用者、tokens）。
+
+## 開發與共編
+原始碼在 `src/`，用 `npm run dev` 即可在本機跑起來（模擬後端加假資料，不需要 Supabase）。詳見 [DEV.md](DEV.md)。

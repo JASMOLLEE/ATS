@@ -1,0 +1,28 @@
+name: build
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm }
+      - run: npm ci
+      - name: 語法檢查（dev 版建置）
+        run: npm run check
+      - name: 重新建置正式版 index.html 並提交（只在 main 上）
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          npm run build
+          if [ -n "$(git status --porcelain index.html)" ]; then
+            git config user.name "build-bot"
+            git config user.email "build-bot@users.noreply.github.com"
+            git add index.html
+            git commit -m "chore: 重新建置 index.html [skip ci]"
+            git push
+          fi

@@ -1,0 +1,119 @@
+// 本機模擬 Supabase（不需要安裝資料庫、不需要網路）：auth、資料表 REST、Realtime 都在記憶體裡跑。
+// 啟動：npm run dev → 開 http://localhost:8787 ；資料是 dev/seed.js 產生的假資料，重新啟動就還原。
+// 每次重新整理頁面都會重新建置 src/，所以改完程式存檔後按 F5 即可。
+const http = require('http'), path = require('path');
+const { WebSocketServer } = require('ws');
+const { build } = require('../build');
+const { make, profiles, PW } = require('./seed');
+const PORT = +process.env.PORT || 8787;
+
+let DB = {};
+function reset() { DB = make(); }
+reset();
+const TABLES = ['candidates', 'duty', 'outreach', 'offers', 'msgs', 'app_kv'];
+
+const b64 = o => Buffer.from(JSON.stringify(o)).toString('base64url');
+const exp = () => Math.floor(Date.now() / 1e3) + 3600;
+const jwt = (u) => `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: u.id, email: u.email, role: 'authenticated', aud: 'authenticated', exp: exp() })}.dev`;
+const subOf = h => { try { return JSON.parse(Buffer.from((h || '').replace('Bearer ', '').split('.')[1], 'base64url')).sub } catch (e) { return null } };
+const userOf = h => profiles.find(p => p.id === subOf(h));
+const session = u => ({ access_token: jwt(u), token_type: 'bearer', expires_in: 3600, expires_at: exp(), refresh_token: 'r-' + u.email,
+  user: { id: u.id, aud: 'authenticated', role: 'authenticated', email: u.email, app_metadata: {}, user_metadata: {}, created_at: u.created_at } });
+
+const send = (res, code, obj) => { res.writeHead(code, { 'content-type': 'application/json', 'access-control-allow-origin': '*' }); res.end(obj === undefined ? '' : JSON.stringify(obj)) };
+const body = req => new Promise(r => { let s = ''; req.on('data', d => s += d); req.on('end', () => { try { r(s ? JSON.parse(s) : null) } catch (e) { r(null) } }) });
+
+const clients = new Set();
+const enc = (c, o) => c.v2 ? JSON.stringify([o.join_ref ?? null, o.ref ?? null, o.topic, o.event, o.payload]) : JSON.stringify(o);
+function broadcast(table, type, rec) {
+  for (const c of clients) for (const b of c.binds) if (b.table === table && (b.event === '*' || b.event === type))
+    c.ws.send(enc(c, { topic: c.topic, event: 'postgres_changes', payload: { ids: [b.id], data: { schema: 'public', table, commit_timestamp: new Date().toISOString(), type, record: type === 'DELETE' ? {} : rec, old_record: type === 'DELETE' ? rec : {}, columns: [], errors: null } }, ref: null }));
+}
+
+const srv = http.createServer(async (req, res) => {
+  const u = new URL(req.url, 'http://x'), p = u.pathname;
+  if (req.method === 'OPTIONS') { res.writeHead(204, { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' }); return res.end() }
+  try {
+    if (p === '/' || p === '/index.html') { res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' }); return res.end(build({ dev: true, port: PORT })) }
+    if (p === '/api/ai/status') return send(res, 200, { ok: true, model: '本機模擬（不是真的 AI）', stt: false });
+    if (p === '/api/ai/classify' && req.method === 'POST') {   // 簡易規則假裝 AI，讓畫面可以測；真的 AI 請看 server/server.js
+      const b = await body(req) || {};
+      return send(res, 200, { items: (b.items || []).map(x => {
+        const t = String(x.text || ''), last = (t.split('\n').filter(l => /^對方：/.test(l)).pop() || t);
+        const no = /暫不考慮|不考慮|婉拒|祝您找人順利|謝謝您的邀約|不方便|沒辦法|不用了/.test(last);
+        return { i: x.i, cat: no ? 3 : 2, reason: '（本機模擬）', prefer: '', agreed: '', human: false, humanNote: '', reply: no ? '您好，謝謝您撥空回覆，祝您接下來求職順利，也希望未來有機會再與您交流！' : '' };
+      }) });
+    }
+    if (p.startsWith('/api/ai/')) return send(res, 503, { error: '本機模擬環境沒有這項 AI 功能，請用真的 server/server.js 測' });
+    if (p === '/dev/reset') { reset(); return send(res, 200, { ok: true, msg: '假資料已還原' }) }
+    if (p === '/auth/v1/token') {
+      const b = await body(req);
+      if (u.searchParams.get('grant_type') === 'refresh_token') { const e = String(b.refresh_token).slice(2), x = profiles.find(q => q.email === e); return x ? send(res, 200, session(x)) : send(res, 400, { message: 'bad refresh' }) }
+      const x = profiles.find(q => q.email === b.email);
+      if (!x || b.password !== PW) return send(res, 400, { code: 400, error_code: 'invalid_credentials', msg: 'Invalid login credentials', message: 'Invalid login credentials' });
+      return send(res, 200, session(x));
+    }
+    if (p === '/auth/v1/user') { const x = userOf(req.headers.authorization); return x ? send(res, 200, session(x).user) : send(res, 401, { msg: 'bad' }) }
+    if (p === '/auth/v1/logout') return send(res, 204);
+    const rp = p.match(/^\/rest\/v1\/rpc\/(\w+)$/);
+    if (rp) {
+      if (rp[1] === 'login_roster') return send(res, 200, profiles.filter(x => x.active).map(({ name, role, email }) => ({ name, role, email })));
+      return send(res, 200, null);   // snap_if_due 等：本機不做
+    }
+    const m = p.match(/^\/rest\/v1\/(\w+)$/);
+    if (m) {
+      const t = m[1], sub = subOf(req.headers.authorization);
+      if (!sub) return send(res, 401, { message: 'no jwt' });
+      if (t === 'profiles') return send(res, 200, profiles.map(({ id, name, role, base, active, created_at }) => ({ id, name, role, base, active, created_at })));
+      if (!TABLES.includes(t)) return send(res, req.method === 'GET' ? 200 : 201, req.method === 'GET' ? [] : null);   // snapshots、ai_usage 等：本機回空
+      const rows = DB[t];
+      if (req.method === 'GET') {
+        const lim = +u.searchParams.get('limit') || 1000, off = +u.searchParams.get('offset') || 0;
+        let r = rows.slice().sort((a, b) => a.id < b.id ? -1 : 1);
+        for (const [k, v] of u.searchParams) {
+          if (k === 'id') r = r.filter(x => x.id === v.replace(/^eq\./, ''));
+          else if (k.startsWith('data->>')) r = r.filter(x => String(x.data[k.slice(7)]) === v.replace(/^eq\./, ''));
+        }
+        return send(res, 200, r.slice(off, off + lim));
+      }
+      if (req.method === 'POST') {
+        const inc = await body(req) || [];
+        for (const x of inc) {
+          const i = rows.findIndex(r => r.id === x.id), type = i >= 0 ? 'UPDATE' : 'INSERT';
+          if (i >= 0) rows[i] = { id: x.id, data: x.data }; else rows.push({ id: x.id, data: x.data });
+          broadcast(t, type, { id: x.id, data: x.data });
+        }
+        return send(res, 201);
+      }
+      if (req.method === 'DELETE') {
+        const f = u.searchParams.get('id') || '';
+        const ids = [...f.replace(/^in\.\(|\)$/g, '').matchAll(/"((?:[^"\\]|\\.)*)"|([^,]+)/g)].map(a => (a[1] ?? a[2]).replace(/\\(.)/g, '$1'));
+        DB[t] = rows.filter(r => !ids.includes(r.id)); ids.forEach(id => broadcast(t, 'DELETE', { id }));
+        return send(res, 204);
+      }
+    }
+    send(res, 404, { message: 'not found ' + p });
+  } catch (e) { console.error('ERR', req.method, req.url, e.message); send(res, 500, { message: e.message }) }
+});
+
+const wss = new WebSocketServer({ server: srv, path: '/realtime/v1/websocket' });
+wss.on('connection', (ws, rq) => {
+  const c = { ws, binds: [], topic: '', v2: /vsn=2/.test(rq.url) }; clients.add(c);
+  ws.on('close', () => clients.delete(c));
+  ws.on('message', m => {
+    let d = JSON.parse(m); if (Array.isArray(d)) d = { join_ref: d[0], ref: d[1], topic: d[2], event: d[3], payload: d[4] };
+    if (d.event === 'heartbeat') return ws.send(enc(c, { topic: 'phoenix', event: 'phx_reply', payload: { status: 'ok', response: {} }, ref: d.ref }));
+    if (d.event === 'phx_join') {
+      c.topic = d.topic; const pc = (d.payload.config && d.payload.config.postgres_changes) || [];
+      c.binds = pc.map((x, i) => ({ id: i + 1, table: x.table, event: x.event }));
+      ws.send(enc(c, { topic: d.topic, event: 'phx_reply', payload: { status: 'ok', response: { postgres_changes: c.binds.map(b => ({ id: b.id, event: b.event, schema: 'public', table: b.table })) } }, ref: d.ref, join_ref: d.join_ref }));
+    }
+    if (d.event === 'phx_leave') { clients.delete(c); ws.send(enc(c, { topic: d.topic, event: 'phx_reply', payload: { status: 'ok', response: {} }, ref: d.ref, join_ref: d.join_ref })) }
+  });
+});
+srv.listen(PORT, () => {
+  console.log(`\n特力屋 ATS 本機開發站：http://localhost:${PORT}`);
+  console.log('登入：用「我是」選單挑任一測試帳號，團隊通關碼 ' + PW);
+  console.log('帳號：' + profiles.map(p => `${p.name}（${p.role === 'hr' ? (p.base === 'phone' ? '電話班' : '訊息班') : p.role === 'mgr' ? '主管' : p.role === 'dir' ? '總監' : '管理員'}）`).join('、'));
+  console.log('假資料只存在記憶體，重新啟動或開 http://localhost:' + PORT + '/dev/reset 就還原。\n');
+});
