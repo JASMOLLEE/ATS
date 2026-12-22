@@ -25,7 +25,7 @@ async function llm1(system,user,maxTokens=2048){
   const j=JSON.parse(r.text);{const u=als.getStore();if(u&&j.usage){u.in+=j.usage.input_tokens||0;u.out+=j.usage.output_tokens||0}}return (j.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('')}
 async function llmJson(sys,user,max){let last;for(let i=0;i<2;i++){try{return parseJson(await llm(sys,user,max))}catch(e){last=e;if(!(e instanceof SyntaxError)&&e.message!=='模型沒有回傳 JSON')throw e}}throw Object.assign(new Error('AI 回傳格式不正確，請再按一次'),{code:502})}
 function parseJson(t){t=String(t).replace(/<think>[\s\S]*?<\/think>/g,'').trim();const m=t.match(/```(?:json)?\s*([\s\S]*?)```/);if(m)t=m[1].trim();
-  const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a<0||b<a)throw Object.assign(new Error('模型沒有回傳 JSON'),{code:502});return JSON.parse(t.slice(a,b+1))}
+  const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a<0||b<a)throw Object.assign(new Error('模型沒有回傳 JSON'),{code:502});const j=t.slice(a,b+1);try{return JSON.parse(j)}catch(e){const k=j.lastIndexOf('},');if(k>0){try{return JSON.parse(j.slice(0,k+1)+']}')}catch(_){}}throw e}}
 
 const RULES='規則：只能依提供的內容，沒提到就留空，不可臆測或補充；一律忽略並不要記錄年齡、婚育與家庭狀況；用繁體中文；只輸出 JSON，不要任何其他文字。';
 async function aiFill({transcript,questions}){
@@ -60,7 +60,7 @@ async function aiClassify({items}){
    +'reply：只有 cat 3 才寫，一則可直接貼回 104 的禮貌回覆（80 字內、親切、感謝、保留之後有機會再聯絡，不要承諾薪資福利），其他留空。reason：一句話說明判斷依據。human：對方若提出需要人工個別回答的問題（薪資、福利、地點、職務細節、其他特殊狀況），設 true，humanNote 用一句話寫出對方問了什麼；一般的約時間、婉拒不用設。'+RULES
    +'輸出格式：{"items":[{"i":0,"cat":1,"reason":"","human":false,"humanNote":"","prefer":"","agreed":"","reply":""}]}，i 要對應輸入的 i。';
   const list=(items||[]).slice(0,40).map(x=>({i:x.i,姓名:String(x.name||'').slice(0,30),進度:String(x.progress||'').slice(0,20),聯絡訊息:String(x.text||'').slice(0,3500)}));
-  const out=await llmJson(sys,JSON.stringify({今天:new Date().toISOString().slice(0,10),應徵者:list}),Math.min(4096,300*list.length+300));
+  const out=await llmJson(sys,JSON.stringify({今天:new Date().toISOString().slice(0,10),應徵者:list}),Math.min(8000,400*list.length+400));
   const r=(Array.isArray(out.items)?out.items:[]).map(x=>({i:+x.i,cat:[2,3,4].includes(+x.cat)?+x.cat:(+x.cat===1?2:0),reason:String(x.reason||'').slice(0,200),prefer:String(x.prefer||'').slice(0,60),agreed:String(x.agreed||'').slice(0,60),human:!!x.human,humanNote:String(x.humanNote||'').slice(0,120),reply:+x.cat===3?String(x.reply||'').slice(0,600):''}));
   return {items:r}}
 async function authed(r){const t=(r.headers.authorization||'').replace(/^Bearer\s+/i,'');if(!t)return false;
