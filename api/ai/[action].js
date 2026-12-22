@@ -14,6 +14,7 @@ async function handle(req,res){
     if(a==='fill'){if(!b.transcript||!Array.isArray(b.questions))return send(400,{error:'缺少 transcript 或 questions'});{const o=await core.aiFill(b);await core.logUsage(req,a,true);return send(200,o)}}
     if(a==='summary'){if(!Array.isArray(b.answers))return send(400,{error:'缺少 answers'});{const o=await core.aiSummary(b);await core.logUsage(req,a,true);return send(200,o)}}
     if(a==='reply'){if(!b.message)return send(400,{error:'缺少 message'});{const o=await core.aiReply(b);await core.logUsage(req,a,true);return send(200,o)}}
+    if(a==='classify'){if(!Array.isArray(b.items))return send(400,{error:'缺少 items'});{const o=await core.aiClassify(b);await core.logUsage(req,a,true);return send(200,o)}}
     send(404,{error:'not found'});
-  }catch(e){console.error(a,e.message);if(['fill','summary','reply'].includes(a))await core.logUsage(req,a,false);send(e.code>=400&&e.code<600?e.code:502,{error:e.message})}
+  }catch(e){console.error(a,e.message);if(['fill','summary','reply','classify'].includes(a))await core.logUsage(req,a,false);send(e.code>=400&&e.code<600?e.code:502,{error:e.message})}
 }

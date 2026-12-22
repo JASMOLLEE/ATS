@@ -8,7 +8,7 @@ function loadEnv(f){try{for(const l of fs.readFileSync(f,'utf8').split(/\r?\n/))
 loadEnv(path.join(DIR,'.env'));
 const E=process.env;
 const PORT=+E.PORT||8787,HOST=E.HOST||'127.0.0.1';
-const {PROVIDER,CFG,aiFill,aiSummary,aiReply,authed,transcribe,sttOn}=require('./ai-core');
+const {PROVIDER,CFG,aiFill,aiSummary,aiReply,aiClassify,authed,transcribe,sttOn}=require('./ai-core');
 const SB_URL=(E.SUPABASE_URL||'');
 const ORIGINS=(E.ALLOW_ORIGIN||'').split(',').map(s=>s.trim()).filter(Boolean);
 const HTML=path.resolve(DIR,E.HTML_FILE||'../index.html');
@@ -30,6 +30,7 @@ const srv=http.createServer(async(r,res)=>{cors(r,res);const p=new URL(r.url,'ht
       const b=await readBody(r);
       if(p==='/api/ai/fill'){if(!b.transcript||!Array.isArray(b.questions))return send(res,400,{error:'缺少 transcript 或 questions'});return send(res,200,await aiFill(b))}
       if(p==='/api/ai/reply'){if(!b.message)return send(res,400,{error:'缺少 message'});return send(res,200,await aiReply(b))}
+      if(p==='/api/ai/classify'){if(!Array.isArray(b.items))return send(res,400,{error:'缺少 items'});return send(res,200,await aiClassify(b))}
       if(p==='/api/ai/summary'){if(!Array.isArray(b.answers))return send(res,400,{error:'缺少 answers'});return send(res,200,await aiSummary(b))}
     }
     send(res,404,{error:'not found'})}
