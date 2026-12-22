@@ -55,13 +55,13 @@ async function aiReply({message,slots,name}){
   return {intent,reply:human?'':String(out.reply||'').slice(0,1200),pickedSlot:picked,recontactDate:rd,needHuman:human,reason:String(out.reason||'').slice(0,300)}}
 async function aiClassify({items}){
   const sys='你是特力屋「管家」招募的訊息班助理。每筆資料是 104 上一位應徵者與我們的整段聯絡訊息（最新在前或在後皆可）。請判斷目前狀況 cat，只能是：'
-   +'1＝剛發出電訪邀請，對方尚未實質回覆；2＝對方回覆願意／可以電訪（可能附上方便的時段偏好），但還沒敲定具體日期時間；3＝對方回覆不能電訪、無意願或暫時不方便；4＝雙方已敲定具體日期與時間（對方選了我們提供的時段或明確確認）。'
+   +'2＝待給時段：對方願意／可以電訪（可能附上方便的時段偏好），或是只有我方提出電訪邀請／時間、對方尚未回覆確認，都還沒敲定；3＝對方回覆不能電訪、無意願或暫時不方便；4＝雙方已敲定具體日期與時間（對方選了我們提供的時段或明確確認）。cat 只能是 2、3、4，不要用 1。'
    +'prefer：cat 2 時用一句話摘要對方的時間偏好（例：平日晚上、週三下午），沒有就留空。agreed：cat 4 時填對方確認的時間原文，否則留空。'
    +'reply：只有 cat 3 才寫，一則可直接貼回 104 的禮貌回覆（80 字內、親切、感謝、保留之後有機會再聯絡，不要承諾薪資福利），其他留空。reason：一句話說明判斷依據。'+RULES
    +'輸出格式：{"items":[{"i":0,"cat":1,"reason":"","prefer":"","agreed":"","reply":""}]}，i 要對應輸入的 i。';
   const list=(items||[]).slice(0,40).map(x=>({i:x.i,姓名:String(x.name||'').slice(0,30),進度:String(x.progress||'').slice(0,20),聯絡訊息:String(x.text||'').slice(0,900)}));
   const out=await llmJson(sys,JSON.stringify({今天:new Date().toISOString().slice(0,10),應徵者:list}),Math.min(4096,300*list.length+200));
-  const r=(Array.isArray(out.items)?out.items:[]).map(x=>({i:+x.i,cat:[1,2,3,4].includes(+x.cat)?+x.cat:0,reason:String(x.reason||'').slice(0,200),prefer:String(x.prefer||'').slice(0,60),agreed:String(x.agreed||'').slice(0,60),reply:+x.cat===3?String(x.reply||'').slice(0,600):''}));
+  const r=(Array.isArray(out.items)?out.items:[]).map(x=>({i:+x.i,cat:[2,3,4].includes(+x.cat)?+x.cat:(+x.cat===1?2:0),reason:String(x.reason||'').slice(0,200),prefer:String(x.prefer||'').slice(0,60),agreed:String(x.agreed||'').slice(0,60),reply:+x.cat===3?String(x.reply||'').slice(0,600):''}));
   return {items:r}}
 async function authed(r){const t=(r.headers.authorization||'').replace(/^Bearer\s+/i,'');if(!t)return false;
   if(!SB_URL||!SB_KEY)return E.ALLOW_NO_AUTH==='1';
