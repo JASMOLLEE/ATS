@@ -3,3 +3,25 @@
 !.env.example
 node_modules/
 dist/
+
+# 金鑰與機密（任何情況都不要提交）
+*.pem
+*.key
+*.p12
+*.pfx
+service-account*.json
+server/.env
+server/.env.*
+!server/.env.example
+.claude/settings.local.json
+
+# 系統與編輯器雜物
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log
+test-results/
+playwright-report/
+*.xlsx
+*.csv
