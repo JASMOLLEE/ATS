@@ -14,7 +14,9 @@ async function sttRun(cid,file){const k=byId(cid);if(!k)return;
     const ta=document.getElementById('f-tr');if(ta){ta.value=text;toast('逐字稿完成，AI 填答中…');const bt=document.querySelector('[data-a=aifill]');if(bt)bt.click()}else toast('逐字稿完成，但 AI 填答區未開啟')}
   catch(e){toast('錄音轉文字失敗：'+e.message)}}
 
-async function sendMgr(c,answers,note){genSummary(c);if(c.callAppt&&!c.callAppt.done){c.callAppt.done=true;c.callAppt.doneAt=Date.now()}
+async function sendMgr(c,answers,note){genSummary(c);
+  const j={...(c.call.judge||{})};j.comment=(j.comment||'').trim();if(j.rec){c.summary.rec=j.rec;c.summary.fit={'推薦':80,'待確認':65,'不推薦':40}[j.rec]}if(j.comment)c.summary.comment=j.comment;/* 電話班選的初判優先於 AI */
+  if(c.callAppt&&!c.callAppt.done){c.callAppt.done=true;c.callAppt.doneAt=Date.now()}
   c.review={state:'pending',sentAt:Date.now(),note:note||''};c.status='待主管審核';log(c,'確認送出給主管'+(note?'：'+note:''));save();render();toast('已送出，圖卡已產生');
-  if(aiInfo.ok&&aiInfo.configured){try{const r=await aiCall('/api/ai/summary',{answers});const k=byId(c.id);k.summary=Object.assign({},k.summary,{points:r.points,pros:r.pros||[],cons:r.cons||[],fit:r.fit,fitAI:r.fit,rec:r.rec,comment:r.comment||'',todo:r.todo,at:Date.now()});log(k,`AI 整理摘要圖卡（匹配度 ${r.fit}，${r.rec}）`,'AI');save();render();toast('AI 摘要圖卡已更新')}catch(e){toast('AI 摘要失敗，保留基本版圖卡：'+e.message)}}}
+  if(aiInfo.ok&&aiInfo.configured){try{const r=await aiCall('/api/ai/summary',{answers});const k=byId(c.id);k.summary=Object.assign({},k.summary,{points:r.points,pros:r.pros||[],cons:r.cons||[],fit:r.fit,fitAI:r.fit,rec:j.rec||r.rec,comment:j.comment||(j.rec&&j.rec!==r.rec?'':r.comment||''),todo:r.todo,at:Date.now()});log(k,`AI 整理摘要圖卡（匹配度 ${r.fit}，${j.rec?`AI 建議${r.rec}，初判依電話班選的「${j.rec}」`:r.rec}）`,'AI');save();render();toast('AI 摘要圖卡已更新')}catch(e){toast('AI 摘要失敗，保留基本版圖卡：'+e.message)}}}
 
