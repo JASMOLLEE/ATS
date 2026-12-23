@@ -1,10 +1,11 @@
 /* ---------- actions ---------- */
 const dutyBusy=(u,d,q)=>S.cands.filter(k=>k.callAppt&&!k.callAppt.done&&k.callAppt.hr===u&&k.stage!=='reject'&&dkey(k.callAppt.at)===d&&slotIdx(k.callAppt.at)===q);
 let phoneSel=null;const cur=()=>{const h=location.hash.slice(1);return h.startsWith('cand-')?byId(h.slice(5)):h.startsWith('phone-')?byId(h.slice(6)):h==='phone'?byId(phoneSel):null};
+const autoReview=c=>{if(!c.review){c.review={state:'pending',sentAt:Date.now(),note:''};c.status='待主管審核';log(c,'電訪完成，自動送主管審核')}};
 const val=id=>document.getElementById(id)?.value??'';
 function genSummary(c){const qs=script(c),A=c.call.answers;const pts=qs.map(q=>{const a=A[q.id];const v=a&&[a.pick,a.text].filter(Boolean).join('｜');return v?`${q.key}：${v.replace(/\n+/g,' ')}`:''}).filter(Boolean);
   const keep=c.summary;const rec=keep?.rec||'待確認';const fit=keep?.fit??({'推薦':80,'待確認':65,'不推薦':40}[rec]);
-  c.summary={points:pts,fit,rec,comment:keep?.comment||'',todo:keep?.todo||'',at:Date.now()};if(c.callAppt&&!c.callAppt.done){c.callAppt.done=true;c.callAppt.doneAt=Date.now()}c.status='電訪完成';log(c,`整理通話記錄成重點摘要（${pts.length} 題）`)}
+  c.summary={points:pts,fit,rec,comment:keep?.comment||'',todo:keep?.todo||'',at:Date.now()};if(c.callAppt&&!c.callAppt.done){c.callAppt.done=true;c.callAppt.doneAt=Date.now()}autoReview(c);log(c,`整理通話記錄成重點摘要（${pts.length} 題）`)}
 function readAnswers(c){document.querySelectorAll('[data-ans]').forEach(t=>{const q=t.dataset.ans;const a=c.call.answers[q]||(c.call.answers[q]={text:'',pick:''});a.text=t.value});document.querySelectorAll('[data-pick]').forEach(t=>{const q=t.dataset.pick;const a=c.call.answers[q]||(c.call.answers[q]={text:'',pick:''});a.pick=t.value})}
 function csv(){const L=filtered();const cols=['姓名','階段','狀態','職缺類型','TA 族群','來源','電話','負責人','班別','匹配度','初判','面談門市','面試時間','聯繫日期'];
   const q=v=>`"${String(v??'').replace(/"/g,'""')}"`;

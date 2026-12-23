@@ -62,6 +62,6 @@ ACT_PARTS.push(({e,b,a,c})=>({
      catch(e){b.disabled=false;toast('AI 失敗：'+e.message)}},
    async aisum(){readAnswers(c);const A=c.call.answers;const answers=script(c).map(q=>({key:q.key,text:A[q.id]?.text||'',pick:A[q.id]?.pick||''})).filter(a=>a.text||a.pick);if(!answers.length)return toast('還沒有填任何題目');b.disabled=true;toast('AI 處理中…');
      try{const r=await aiCall('/api/ai/summary',{answers});const keep=c.summary;c.summary={points:r.points,fit:r.fit,rec:r.rec,comment:r.comment,todo:r.todo,at:Date.now()};
-       if(c.callAppt&&!c.callAppt.done){c.callAppt.done=true;c.callAppt.doneAt=Date.now()}c.status='電訪完成';log(c,`AI 整理重點摘要（匹配度 ${r.fit}，${r.rec}）`,'AI');save();render();toast('已整理，請確認初判與匹配度後送主管')}
+       if(c.callAppt&&!c.callAppt.done){c.callAppt.done=true;c.callAppt.doneAt=Date.now()}autoReview(c);log(c,`AI 整理重點摘要（匹配度 ${r.fit}，${r.rec}）`,'AI');save();render();toast('已整理，請確認初判與匹配度後送主管')}
      catch(e){b.disabled=false;toast('AI 失敗：'+e.message)}},
 }));
