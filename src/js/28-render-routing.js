@@ -2,7 +2,7 @@ function render(){if(/^#offer=/.test(location.hash))return;const app=document.ge
   if(!me){app.innerHTML=login();return}
   let h=location.hash.slice(1)||'home';const route=h.split('-')[0];
   const allow=isAdm()?['admin']:isDir()?['dash']:isMgr()?['pending','review','calendar','calls','list','cand','card','msgs','roster','log',...(isAdm()?['admin']:[])]:isMsg()?['home','helper','calls','sent','roster','list','cand']:isMgr()?['review','calendar','list','cand']:['home','list','calls','roster','phone','cand'];
-  allow.push('region');if(isHR())allow.push('import','tools');
+  allow.push('region','mlog');if(isHR())allow.push('import','tools');
   if(!allow.includes(route)){h=land();history.replaceState(null,'','#'+h)}
   let html;
   if(h.startsWith('cand-'))html=detail(h.slice(5));
@@ -12,6 +12,7 @@ function render(){if(/^#offer=/.test(location.hash))return;const app=document.ge
   else if(h==='calendar')html=calendar();
   else if(h==='calls'&&(isHR()||isMgr()))html=calls();
   else if(h.startsWith('phone')&&isHR()&&!isMsg())html=phonePage(h.slice(6));
+  else if(h==='mlog')html=mlogPage();
   else if(h==='review')html=review();
   else if(h==='import'&&isHR())html=importPage();
   else if(route==='card'&&isMgr())html=cardPage();
