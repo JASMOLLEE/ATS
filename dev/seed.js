@@ -41,10 +41,21 @@ function make(now = Date.now()) {
     C('吳佩珊', { owner: P.m2, intent: 'yes', status: '有意願，待約電訪', sentSlotsAt: now - 5 * H, offeredSlots: [at(1, 14, 0)], pendSlots: [at(1, 14, 0)], firstReply: now - 6 * H, respKind: '有意願' }),
     C('蔡宗翰', { owner: P.m1, intent: 'yes', status: '有意願，待約電訪', firstReply: now - 30 * 60e3, respKind: '有意願' }),
     // 電訪階段
-    C('鄭雅婷', { owner: P.p1, stage: 'phone', status: '已約電訪', reached: ['invite', 'phone'], callAppt: appt(1, 15, 0, P.p1, P.m1) }),
-    C('周冠宇', { owner: P.p2, stage: 'phone', status: '已約電訪', reached: ['invite', 'phone'], callAppt: appt(1, 19, 0, P.p2, P.m2) }),
+    C('鄭雅婷', { resumeText: '最高學歷 虛構大學 企業管理系\n工作經歷\n家電門市 銷售專員 3 年：接待客戶、需求了解、商品介紹\n希望地點 台北市、新北市', owner: P.p1, stage: 'phone', status: '已約電訪', reached: ['invite', 'phone'], callAppt: appt(1, 15, 0, P.p1, P.m1) }),
+    C('周冠宇', { resumeText: '最高學歷 虛構高工 室內配線科\n工作經歷\n水電行 技師 5 年：到府安裝、維修估價\n希望地點 桃園市', owner: P.p2, stage: 'phone', status: '已約電訪', reached: ['invite', 'phone'], callAppt: appt(1, 19, 0, P.p2, P.m2) }),
     C('許家豪', { owner: P.p1, stage: 'phone', status: '電訪暫定', reached: ['invite', 'phone'], callAppt: appt(2, 10, 30, P.p1, P.m1, { confirmed: false }) }),
     C('楊淑芬', { owner: P.p3, stage: 'phone', status: '已約電訪', reached: ['invite', 'phone'], callAppt: appt(0, Math.min(21, new Date(now).getHours() + 1), 0, P.p3, P.m1) }),
+    // 長內容＋錄音＋已確認地區：用來檢查排版
+    C('歐陽芷涵', { owner: P.p2, stage: 'phone', status: '待主管審核', region: '新北市新莊區', county: '新北市', store: '新莊幸福店', ta: '1 門市服務', reached: ['invite', 'phone'], callAppt: appt(-1, 11, 0, P.p2, P.m1, { done: true }),
+      call: { rec: 'demo.wav', audio: { path: 'dev/demo.wav', name: '20261223_電訪錄音_歐陽芷涵.wav', size: 96044, dur: 6, at: now - 2 * D, by: P.p2 }, answers: {
+        q1: { text: '原本以為是門市銷售，聽完覺得到府丈量很新鮮，但會擔心前三個月的業績壓力', pick: '' }, q2: { text: '百貨家飾專櫃 4 年，負責寢具、窗簾與客製化訂單，旺季一天要接待 30 組以上客人', pick: '' }, q3: { text: '主要銷售寢具與窗簾，客戶多為自來客，月目標 45 萬，達成率約九成', pick: '' },
+        q4: { text: '百貨營業時間長，輪班到晚上十點，加上品牌縮編，希望找產品線更廣、可以長期發展的公司，也想離家近一點', pick: '' }, q5: { text: '重視底薪穩定、主管願意帶人，希望有完整教育訓練', pick: '' }, q6: { text: '可以外出，但希望集中在新北市', pick: '可' }, q7: { text: '有機車，沒有汽車；外縣市會搭大眾運輸再轉乘', pick: '機車' }, q8: { text: '可以接受，但希望新人期目標能逐步增加', pick: '可' }, q9: { text: '平日晚上可以，假日每月希望能休一個週末', pick: '可' },
+        q11: { text: '新莊、三重、板橋都可以，基隆太遠沒辦法', pick: '' }, q13: { text: '期望底薪 38,000 到 42,000', pick: '' }, q14: { text: '需要一個月交接，最快二月初', pick: '' }, q17: { text: '', pick: '有' } } },
+      summary: { points: ['百貨家飾專櫃 4 年，熟悉客製化訂單', '可配合外勤與平日晚班', '最快二月初到職'], pros: ['百貨家飾專櫃 4 年，熟悉寢具、窗簾等客製化訂單，能獨立處理客訴', '有機車，新莊、三重、板橋皆可到府服務，不排斥外勤', '業績達成率約九成，表達清楚有條理'], cons: ['假日希望每月固定休一個週末，需確認門市排班彈性', '到職時間較晚，需要一個月交接', '沒有汽車，丈量工具與樣品攜帶方式待確認'], fit: 78, rec: '推薦', comment: '經驗相符，假日排班需再確認', todo: '確認每月可休假日數與樣品運送方式', at: now - 30 * H },
+      review: { state: 'pending', sentAt: now - 30 * H, note: '本人很積極，希望本週內知道結果' } }),
+    C('范姜士傑', { owner: P.p1, stage: 'phone', status: '待主管審核', region: '高雄市三民區', county: '高雄市', reached: ['invite', 'phone'], callAppt: appt(-9, 11, 0, P.p1, P.m1, { done: true }),
+      call: { rec: 'old.wav', audio: { path: 'dev/old.wav', name: 'old.wav', size: 96044, dur: 6, at: now - 8 * D, by: P.p1 }, answers: {} },
+      summary: { points: ['水電工班 6 年'], fit: 61, rec: '待確認', comment: '', todo: '', at: now - 8 * D }, review: { state: 'pending', sentAt: now - 60 * H, note: '' } }),
     C('劉俊傑', { owner: P.p1, stage: 'phone', status: '電訪完成，待主管審核', reached: ['invite', 'phone'], callAppt: appt(-1, 14, 0, P.p1, P.m1, { done: true }),
       summary: { points: ['有居家修繕與業務經驗', '可配合外勤與輪班', '期望月薪 4 萬'], fit: 82, rec: '推薦', comment: '經驗相符，溝通清楚', todo: '確認到職日', at: now - 20 * H },
       review: { state: 'pending', sentAt: now - 19 * H, note: '' } }),
@@ -56,6 +67,7 @@ function make(now = Date.now()) {
     // 淘汰
     C('賴建良', { owner: P.m1, stage: 'reject', prevStage: 'invite', status: '已結案', firstReply: now - 2 * D, reject: { reason: '訊息婉拒', note: '目前暫不考慮此機會，造成不便，敬請見諒', cat: '暫不考慮', hrCat: '' } }),
     C('沈芳瑜', { owner: P.m2, stage: 'reject', prevStage: 'invite', status: '已結案', firstReply: now - D, reject: { reason: '訊息婉拒', note: '薪水理想是 40000 起，謝謝您的邀約', cat: '薪資', hrCat: '' } }),
+    C('孫立群', { owner: P.p1, stage: 'reject', prevStage: 'phone', status: '已結案', reached: ['invite', 'phone'], callAppt: appt(-3, 15, 0, P.p1, P.m1, { done: true, doneAt: now - 3 * D }), summary: { points: ['有餐飲經驗'], fit: 52, rec: '待確認', comment: '', todo: '', at: now - 3 * D }, review: { state: 'fail', sentAt: now - 3 * D, decidedAt: now - D, note: '' }, reject: { reason: '主管未通過', note: '沒有問清楚能不能接受外勤到府，薪資期待也沒寫', cat: '', hrCat: '' } }),
     C('葉冠廷', { owner: P.p2, stage: 'reject', prevStage: 'phone', status: '已結案', reached: ['invite', 'phone'], callAppt: appt(-2, 11, 0, P.p2, P.m1, { done: true }), reject: { reason: '電訪後不推薦', note: '無法配合外勤', cat: '', hrCat: '工作內容不符期待' } }),
   ];
   cands.forEach(c => { if (!c.timeline.length) c.timeline = tl([c.createdAt, '系統', '假資料建立']) });

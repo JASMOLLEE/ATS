@@ -2,6 +2,8 @@
 
 門市招募系統（單一 `index.html`，後端用 Supabase）。HR 分電話班／訊息班，主管看重點摘要。資料全在 Supabase，登入後才讀得到。
 
+> **功能規格與使用流程**：見 [docs/](docs/README.md)。
+
 ## 一、第一次設定（約 10 分鐘）
 
 1. **建資料表**：Supabase 後台 → SQL Editor → 貼上 `schema.sql` 全部內容 → Run（可重複執行）。
@@ -18,7 +20,7 @@
 
 ## 二、備份
 
-右上角「備份」→「下載備份檔」，得到與「特力屋管家招募工作台」同格式的 `.xlsx`（候選人紀錄、訊息婉拒清單、排班與當班回報、電訪腳本、訊息範本）。隱藏的 `_系統資料` 工作表是還原用，請勿修改；「備份」→「從備份檔還原」可還原。
+右上角「備份」→「下載備份檔」，得到與「特力屋管家招募工作台」同格式的 `.xlsx`（候選人紀錄、訊息婉拒清單、排班與當班回報等）。備份檔不能匯回系統，要還原請用管理員的「版本還原」。
 
 ## 三、AI（選用，本機後端）
 
@@ -59,7 +61,12 @@ Vercel → Project → Settings → Environment Variables 新增 `ANTHROPIC_API_
 系統「104 一鍵帶入」頁有一顆橘色按鈕，拖到瀏覽器書籤列即可。在 104 搜尋結果頁／履歷頁點書籤，會開啟系統的確認頁（查重後一鍵建檔或標記訊息婉拒）。只抓姓名、識別碼、履歷連結、最近經歷、希望工作地，不含年齡與性別。
 
 ## 通話錄音轉逐字稿（選填）
-在 Vercel 環境變數新增 `STT_API_KEY`（OpenAI 金鑰，用 Whisper 轉中文），Redeploy。電訪頁選錄音檔後，瀏覽器會先轉成 16kHz 單聲道、每 75 秒切一段傳到 `/api/ai/transcribe`，轉完的逐字稿直接交給 AI 填入各題。音檔與逐字稿都不會存進資料庫。
+在 Vercel 環境變數新增 `STT_API_KEY`（OpenAI 金鑰，用 Whisper 轉中文），Redeploy。電訪頁選錄音檔後，瀏覽器會先轉成 16kHz 單聲道、每 75 秒切一段傳到 `/api/ai/transcribe`，轉完的逐字稿直接交給 AI 填入各題。逐字稿不會另外保存。音檔會存到 Supabase 的私有空間供主管播放，7 天後自動刪除，見下一節。
+
+## 電訪錄音（7 天自動刪除）
+1. Supabase SQL Editor 執行 `audio.sql`（建立私有空間 `call-audio` 與讀寫權限，可重複執行）。
+2. 刪檔排程寫在 `vercel.json`，部署後自動生效，每天呼叫一次 `/api/purge-audio`。可在 Vercel → Project → Settings → Cron Jobs 查看。
+3. 沒有設定 `STT_API_KEY` 也能上傳與播放。
 
 ## 管理員與版本還原
 1. Supabase SQL Editor 先執行 `admin.sql`（新增管理員角色與 `snapshots` 版本表），再重跑 `seed_users.sql`（會建立 `管理員` 帳號，通關碼同 `ats2026`）。
@@ -68,6 +75,8 @@ Vercel → Project → Settings → Environment Variables 新增 `ANTHROPIC_API_
 
 
 ### AI 用量（管理員頁）
+聊天室需要先在 Supabase SQL Editor 執行 `chat.sql`（實習生群組的權限由資料庫控管）。
+
 在 Supabase SQL Editor 執行 `admin2.sql`，管理員的「AI 用量與設定」頁就會累計每次 AI 呼叫（功能、使用者、tokens）。
 
 ## 開發與共編
