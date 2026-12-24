@@ -1,7 +1,7 @@
 /* ---------- 台灣地圖：缺額／已招募／重點地區 ---------- */
 const TWM=[['桃園市',1,0,'桃園'],['新北市',2,0,'新北'],['基隆市',3,0,'基隆'],['新竹市',0,1,'新竹市'],['新竹縣',1,1,'新竹縣'],['臺北市',2,1,'台北'],['宜蘭縣',3,1,'宜蘭'],['苗栗縣',1,2,'苗栗'],['臺中市',2,2,'台中'],['彰化縣',1,3,'彰化'],['南投縣',2,3,'南投'],['花蓮縣',3,3,'花蓮'],['雲林縣',1,4,'雲林'],['嘉義縣',2,4,'嘉義縣'],['嘉義市',0,5,'嘉義市'],['臺南市',1,5,'台南'],['高雄市',2,5,'高雄'],['臺東縣',3,5,'台東'],['屏東縣',2,6,'屏東']];
 const twCounty=r=>{const s=String(r||'').replace(/台/g,'臺');for(const [n] of TWM)if(s.startsWith(n))return n;const k=TWM.find(([n])=>s.startsWith(n.slice(0,2)));return k?k[0]:''};
-function twStats(){const o={};TWM.forEach(([n])=>{const g=(S.regions||{})[n]||{};o[n]={need:+g.need||0,focus:!!g.focus,note:g.note||'',hired:0,offer:0}});
+function twStats(){const o={};TWM.forEach(([n])=>{const g=(S.regions||{})[n]||{},hn=hcNeed();o[n]={need:g.need!==undefined?(+g.need||0):(hn[n]||0),focus:!!g.focus,note:g.note||'',hired:0,offer:0}});
   S.cands.forEach(c=>{const k=twCounty(c.region);if(!k)return;if(c.stage==='onboard'||c.stage==='offer')o[k].hired++});return o}
 
 /* ---------- 總監頁（決策中心）---------- */
