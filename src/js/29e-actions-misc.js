@@ -15,7 +15,7 @@ ACT_PARTS.push(({e,b,a,c})=>({
    rmode(){view.rm=b.dataset.v;save();render()},
    rgsel(){view.rgSel=b.dataset.n;render()},
    sendmgr(){readAnswers(c);const A=c.call.answers;const answers=script(c).map(q=>({key:q.key,text:A[q.id]?.text||'',pick:A[q.id]?.pick||''})).filter(x=>x.text||x.pick);if(!answers.length)return toast('還沒有填任何題目');
-     modal('確認送出給主管','<label>給主管的備註<textarea name="note" placeholder="選填"></textarea></label><p class="small mute">送出後會自動做出摘要圖卡，主管可在「待審核」「已完成電訪」打開查看。</p>',f=>{sendMgr(c,answers,f.note)},'確認送出')},
+     modal('確認送出給主管','<label>給主管的備註<textarea name="note" placeholder="選填"></textarea></label><p class="small mute">送出後會自動做出摘要圖卡，主管可在「待審核」「已完成電訪」打開查看。</p>'+rejCheck(),f=>{sendMgr(c,answers,f.note)},'確認送出')},
    dirread(){const m=S.msgs.find(x=>x.id===b.dataset.id);if(m){m.read=true;save();render()}},
    offnew(){const k=byId(b.dataset.id),o=S.offers.find(x=>x.id===k.slotOffer);modal('提供面試時段｜'+k.name,offerFields(k,o),f=>{if(makeOffer(k,f)===false)return false;toast('已建立，請複製通知訊息或用 Email 寄出')},'建立')},
    offcopy(){const k=byId(b.dataset.id),o=S.offers.find(x=>x.id===k.slotOffer);if(!o)return;navigator.clipboard.writeText(offMsg(k,o)).then(()=>toast('已複製，可貼到 104 站內信、LINE 或 Email'),()=>toast('無法自動複製，請手動選取連結'))},
@@ -60,14 +60,13 @@ ACT_PARTS.push(({e,b,a,c})=>({
    rebook(){const a=c.callAppt;const hr=val('f-rehr');if(hr&&hr!==a.hr){a.hr=hr;a.auto=false;c.owner=hr;c.handoff={from:me.id,to:hr,note:'電訪改派',t:Date.now(),ack:hr===me.id};log(c,'電訪改派給 '+UN(hr));save();render();return toast('已改派給 '+UN(hr))}
      c.callAppt=null;setStage(c,'invite');c.stage='invite';c.status='待聯繫';log(c,'取消原電訪預約，待重新約時間');save();render()},
    noans(){c.callAppt=null;c.stage='invite';c.status='未接待回撥';log(c,'電訪未接，退回邀約重新約時間');save();render();toast('已退回邀約，請重新登記電訪預約')},
-   cmine(){callMine=b.dataset.v==='1';render()},
    'to-phone'(){setStage(c,'phone');c.status='已約時間';log(c,'進入電訪');save();render()},
    clrcb(){c.callback=null;log(c,'清除回撥提醒');save();render()},
    gensum(){readAnswers(c);genSummary(c);save();render();toast('已整理，請確認初判與匹配度後送主管')},
    mtab(){view.mt=b.dataset.v;save();render()},
    savesum(){readSummary(c);log(c,'更新摘要（匹配度 '+c.summary.fit+'）');save();render();toast('已儲存')},
    toMgr(){readSummary(c);const fu=c.review?.state==='followup';if(fu&&!c.review.reply)return toast('請先填寫補問回覆');
-     modal(fu?'回覆補問並重新送審':'交接給主管審核',`<label>給主管的備註<textarea name="note" id="f-mn" placeholder="選填">${esc(c.review?.note||'')}</textarea></label>`,f=>{c.review=Object.assign(c.review||{},{state:'pending',sentAt:Date.now(),note:f.note});c.status='待主管審核';log(c,(fu?'回覆補問「'+c.review.reply+'」並重新送審':'交接給主管審核')+(f.note?'：'+f.note:''));toast('已送主管審核')},'送出')},
+     modal(fu?'回覆補問並重新送審':'交接給主管審核',`<label>給主管的備註<textarea name="note" id="f-mn" placeholder="選填">${esc(c.review?.note||'')}</textarea></label>${rejCheck()}`,f=>{c.review=Object.assign(c.review||{},{state:'pending',sentAt:Date.now(),note:f.note});c.status='待主管審核';log(c,(fu?'回覆補問「'+c.review.reply+'」並重新送審':'交接給主管審核')+(f.note?'：'+f.note:''));toast('已送主管審核')},'送出')},
    offer(){modal('錄取 '+c.name,reasonBody(OFFER_R,`<label>預計到職日<input type="date" name="start" id="f-os" required value="${toLocalDate(Date.now()+7*D)}"></label>`),f=>{c.offer={reason:f.reason,note:f.note,start:parseDate(f.start)};setStage(c,'offer');c.status='待報到';log(c,`錄取：${f.reason}${f.note?'｜'+f.note:''}，預計到職 ${fmtD(c.offer.start)}`)},'確認錄取')},
    'to-onboard'(){c.onboard={start:c.offer.start,docs:{}};setStage(c,'onboard');log(c,'進入報到追蹤');save();render()},
    done(){c.onboard.done=true;c.status='已到職';log(c,'完成報到，文件齊全');save();render();toast('恭喜！已完成報到')},

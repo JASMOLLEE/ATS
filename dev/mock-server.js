@@ -44,6 +44,13 @@ const srv = http.createServer(async (req, res) => {
         return { i: x.i, cat: no ? 3 : 2, reason: '（本機模擬）', prefer: '', agreed: '', human: false, humanNote: '', reply: no ? '您好，謝謝您撥空回覆，祝您接下來求職順利，也希望未來有機會再與您交流！' : '' };
       }) });
     }
+    if (/^\/api\/ai\/(screen|interview|rejects|weekly)$/.test(p) && req.method === 'POST') {   // 固定樣板，只為了測畫面
+      const b = await body(req) || {}, k = p.slice(8), M = '（本機模擬）';
+      if (k === 'screen') return send(res, 200, { score: /業務|銷售|門市/.test(b.resume) ? 84 : 58, match: [M + '有客戶接觸經驗'], confirm: [M + '能否接受外勤到府'], reason: M + '背景相近，部分條件待確認', questions: [1, 2, 3].map(i => ({ q: `${M}依履歷追問第 ${i} 題？`, why: '履歷沒寫清楚' })) });
+      if (k === 'interview') return send(res, 200, { questions: [1, 2, 3, 4].map(i => ({ q: `${M}面試追問第 ${i} 題？`, why: '電訪提到但不具體' })) });
+      if (k === 'rejects') return send(res, 200, { n: b.items.length, themes: [{ title: M + '工作條件未確認', advice: '先問清楚外勤與輪班', fail: b.items.filter(x => x.kind !== 'ask').length, ask: b.items.filter(x => x.kind === 'ask').length }], checklist: [M + '外勤、輪班是否確認', M + '期望薪資是否填寫'] });
+      return send(res, 200, { text: `${M}本期新增邀約 ${b.stats.本期.新增邀約} 人。`, odd: [] });
+    }
     if (p.startsWith('/api/ai/')) return send(res, 503, { error: '本機模擬環境沒有這項 AI 功能，請用真的 server/server.js 測' });
     if (p === '/dev/reset') { reset(); return send(res, 200, { ok: true, msg: '假資料已還原' }) }
     if (p === '/auth/v1/token') {

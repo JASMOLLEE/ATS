@@ -1,7 +1,7 @@
 /* ---------- manager ---------- */
 function review(){const all=S.cands.filter(c=>c.summary&&c.review);const tab=view.mt||'pending';
   const cnt=k=>k==='all'?all.length:all.filter(c=>c.review.state===k).length;
-  const laterL=S.cands.filter(c=>c.stage==='later');const L=tab==='later'?laterL:all.filter(c=>tab==='all'||c.review.state===tab).sort((a,b)=>grade(a).localeCompare(grade(b))||b.summary.fit-a.summary.fit||a.review.sentAt-b.review.sentAt);
+  const laterL=S.cands.filter(c=>c.stage==='later');const L=tab==='later'?laterL:all.filter(c=>tab==='all'||c.review.state===tab).sort((a,b)=>grade(a).localeCompare(grade(b))||fitOf(b)-fitOf(a)||a.review.sentAt-b.review.sentAt);
   const st=outStats();
   return shell('review',`<div class="hdr"><h1>已完成電訪名單</h1><span class="sp"></span><span class="small mute">依評級、匹配度排序</span></div>
   <div class="kpi"><div><span class="mute small">近 7 天發送</span><b>${st.w7}</b></div><div><span class="mute small">約到電訪</span><b>${st.appts}</b></div><div><span class="mute small">已完成電訪</span><b>${all.length}</b></div><div><span class="mute small">待審核</span><b>${cnt('pending')}</b></div></div>

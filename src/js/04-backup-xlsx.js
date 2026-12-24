@@ -104,7 +104,7 @@ function openRestore(){
 function restoreFile(){}
 
 const land=()=>isDir()?'dash':isAdm()?'admin':isMgr()?'pending':'home';
-const grade=c=>{const s=c.summary;if(!s)return 'C';return s.rec!=='不推薦'&&s.fit>=80?'A':s.rec!=='不推薦'&&s.fit>=65?'B':'C'};
+const grade=c=>{const s=c.summary;if(!s)return 'C';const f=fitOf(c);return s.rec!=='不推薦'&&f>=80?'A':s.rec!=='不推薦'&&f>=65?'B':'C'};
 const light=c=>{if(!c.review||c.review.state!=='pending')return '';const h=(Date.now()-c.review.sentAt)/H;const k=h>48?'r':h>24?'y':'g';return `<span class="light ${k}" title="已等待 ${Math.floor(h)} 小時"></span>`};
 const escTxt=c=>{const L=c.review?.esc||[];if(!L.length)return '';const h=Math.floor((Date.now()-L[L.length-1].at)/H);return `<span class="pill ${h>=24?'r':'a'}">已上報 ${L.length} 次｜最近 ${h<1?'剛剛':h+' 小時前'}${h>=24?'，上層仍未回覆，請再追蹤':'，等上層回覆'}</span>`};
 const escBtn=c=>c.review?.state==='pending'&&isHR()?`<button class="s" data-a="escalate" data-id="${c.id}">上報催審</button>`:'';

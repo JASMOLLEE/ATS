@@ -12,7 +12,7 @@ function genSummary(c){const qs=script(c),A=c.call.answers;const pts=qs.map(q=>{
 function readAnswers(c){document.querySelectorAll('[data-ans]').forEach(t=>{const q=t.dataset.ans;const a=c.call.answers[q]||(c.call.answers[q]={text:'',pick:''});a.text=t.value});document.querySelectorAll('[data-pick]').forEach(t=>{const q=t.dataset.pick;const a=c.call.answers[q]||(c.call.answers[q]={text:'',pick:''});a.pick=t.value})}
 function csv(){const L=filtered();const cols=['姓名','階段','狀態','職缺類型','TA 族群','來源','電話','負責人','班別','匹配度','初判','面談門市','面試時間','聯繫日期'];
   const q=v=>`"${String(v??'').replace(/"/g,'""')}"`;
-  return '\ufeff'+[cols,...L.map(c=>[c.name,SL[c.stage],c.status,c.jobType,c.ta,c.source,c.phone,UN(c.owner),chName(c),c.summary?.fit??'',c.summary?.rec??'',c.interview?.store||'',c.interview?.at?fmt(c.interview.at):'',fmtD(c.contactAt)])].map(r=>r.map(q).join(',')).join('\r\n')}
+  return '\ufeff'+[cols,...L.map(c=>[c.name,SL[c.stage],c.status,c.jobType,c.ta,c.source,c.phone,UN(c.owner),chName(c),c.summary?fitOf(c):'',c.summary?.rec??'',c.interview?.store||'',c.interview?.at?fmt(c.interview.at):'',fmtD(c.contactAt)])].map(r=>r.map(q).join(',')).join('\r\n')}
 async function exportCsv(){return saveText(`特力屋ATS_候選人_${toLocalDate(Date.now())}.csv`,csv())}
 async function saveText(name,data){
   try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'text/csv;charset=utf-8'}));a.download=name;document.body.appendChild(a);a.click();a.remove();toast('已匯出 '+name)}catch(e){toast('匯出失敗')}}

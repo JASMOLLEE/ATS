@@ -28,6 +28,12 @@ const BM_SRC=function(){var q=function(r,s){return r.querySelector(s)},t=functio
     if(!window.__atsFill){window.__atsFill=1;var ao=APP.replace(/^(https?:\/\/[^\/]+).*$/,'$1');window.addEventListener('message',function(ev){if(ev.origin!==ao||!ev.data||ev.data.ats!=='fill')return;var ta=document.querySelector('textarea.inputbox-textarea')||document.querySelector('textarea');if(!ta){alert('找不到 104 的訊息輸入框');return}var st=Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set;st.call(ta,String(ev.data.text||''));ta.dispatchEvent(new Event('input',{bubbles:true}));ta.focus()})}
     var j3=JSON.stringify({v:1,m:'chat',name:nm,job:jb.slice(0,80),thread:th}),b3=btoa(unescape(encodeURIComponent(j3))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
     if(!window.open(APP+'#imp='+b3,'_blank'))alert('瀏覽器擋住了彈出視窗，請允許後再按一次。');return}
+  /* 單一履歷頁：整份履歷帶回系統，由使用者確認是哪位候選人 */
+  var bt0=document.body.innerText||'',k0=bt0.indexOf('最高學歷');
+  if(k0>=0&&bt0.indexOf('最高學歷',k0+4)<0&&bt0.indexOf('工作經歷')>=0&&document.querySelectorAll('[data-qa-id="resumeCard"]').length<2){
+    var cl=function(s){return s.replace(/[ \t]+/g,' ').replace(/\s*\n\s*/g,'\n').trim()},id0=(location.href.match(/[?&]idno=([0-9a-zA-Z_-]+)/i)||['',''])[1],
+    j0=JSON.stringify({v:1,m:'resume',url:location.href,id104:id0,head:cl(bt0.slice(0,k0)).slice(-600),text:cl(bt0.slice(Math.max(0,k0-40))).slice(0,6000)}),b0=btoa(unescape(encodeURIComponent(j0))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+    if(!window.open(APP+'#imp='+b0,'_blank'))alert('瀏覽器擋住了彈出視窗，請允許後再按一次。');return}
   var rows=[].slice.call(document.querySelectorAll('tr')),M='',L2=[],now=new Date(),dk=now.getFullYear()+'/'+('0'+(now.getMonth()+1)).slice(-2)+'/'+('0'+now.getDate()).slice(-2);
   rows.forEach(function(r){var tx=r.innerText||'',tm=tx.match(/(\d{4})\/(\d{2})\/(\d{2})\s+(\d{2}):(\d{2})/);
     if(0){}
@@ -69,15 +75,29 @@ const BM2_SRC=function(){var TPL=__TPL__,vis=function(e){return e.offsetParent!=
 const bm2Href=()=>'javascript:('+encodeURIComponent(BM2_SRC.replace('__TPL__',JSON.stringify(invTpl())).replace(/^function\s*\(\)\s*/,'function()').replace(/\n\s*/g,' ')).replace(/'/g,'%27')+')()';
 const bmHref=()=>'javascript:('+encodeURIComponent(BM_SRC.replace('__APP__',location.origin+location.pathname).replace(/^function\s*\(\)\s*/,'function()').replace(/\n\s*/g,' ')).replace(/'/g,'%27')+')()';
 const impData=()=>{try{const s=sessionStorage.getItem('tlw-imp');if(!s)return null;const o=JSON.parse(decodeURIComponent(escape(atob(s.replace(/-/g,'+').replace(/_/g,'/')))));if(o&&o.m==='chats'&&o.list){o.m='resp';o.list=o.list.filter(x=>x.name&&x.thread).map(x=>({url:x.url||'',name:x.name,job:x.job,progress:'有意願',snippet:chatLastTheirs(x.thread).slice(0,200),full:x.thread,resumeUrl:x.resumeUrl||'',resumeText:x.resumeText||''}))}if(o&&o.m==='resp'&&o.list){o.list=o.list.filter(x=>/^(有意願|面試同意)/.test(x.progress||''));const n0=o.list.length;o.list=o.list.filter(x=>!x.job||(/全台擴大招募/.test(x.job)&&/特力屋管家/.test(x.job)&&/居家修繕顧問/.test(x.job)));o.skipped=n0-o.list.length;const n1=o.list.length;o.list=o.list.filter(x=>{const e=impFind(x);if(e&&x.url)e.chatUrl=x.url;return !(e&&((e.callAppt&&e.callAppt.confirmed!==false)||['interview','offer','onboard'].includes(e.stage)))});o.booked=n1-o.list.length}return o}catch(e){return null}};
+const impRaw=()=>{try{const s=sessionStorage.getItem('tlw-imp');return s?JSON.parse(decodeURIComponent(escape(atob(s.replace(/-/g,'+').replace(/_/g,'/'))))):null}catch(e){return null}};
+/* 帶入時先替「系統裡已有的人」補履歷：不論到哪個階段（含已約電訪、待主管審核）。同名超過一人就不自動補 */
+let impBF={sig:'',ok:[],none:[],dup:[]};
+function impBackfill(){const raw=sessionStorage.getItem('tlw-imp')||'';if(!raw||impBF.sig===raw)return;impBF={sig:raw,ok:[],none:[],dup:[]};const o=impRaw();if(!o||o.m!=='chats')return;
+  (o.list||[]).forEach(x=>{const L=S.cands.filter(c=>c.name===x.name);if(!L.length)return;if(L.length>1){impBF.dup.push(x.name);return}
+    const e=L[0],had=!!(e.resume||e.resumeText);impProfile(e,x);if(x.url)e.chatUrl=x.url;impHist(e,x);
+    if(!had&&(e.resume||e.resumeText)){impBF.ok.push(e.name);log(e,'104 書籤：補上履歷')}else if(!had)impBF.none.push(e.name)});
+  save()}
+const impBFBar=()=>{const {ok,none,dup}=impBF;return ok.length+none.length+dup.length?`<div class="banner" style="margin-bottom:12px">${ok.length?`<b>已替 ${ok.length} 位補上履歷：</b>${esc(ok.join('、'))}。`:''}${none.length?` <b>${none.length} 位抓不到履歷：</b>${esc(none.join('、'))}。請在 104 打開他的履歷頁，再按一次書籤。`:''}${dup.length?` 同名多人，請到履歷頁個別帶入：${esc(dup.join('、'))}。`:''}</div>`:''};
+function resumePick(o){const hit=S.cands.filter(c=>(o.id104&&c.id104===o.id104)||(c.name&&(o.head||'').split(/\s+/).some(w=>w.startsWith(c.name)))),one=hit.length===1?hit[0].id:'';
+  const L=S.cands.slice().sort((a,b)=>hit.includes(b)-hit.includes(a));
+  return shell('import',`<div class="hdr"><h1>存入履歷</h1><span class="sp"></span><button data-a="impclear">取消</button></div><section class="card"><label>這份履歷是誰的<select id="f-rzwho"><option value="">請選擇</option>${L.map(c=>`<option value="${c.id}" ${c.id===one?'selected':''}>${esc(c.name)}｜${esc(SL[c.stage]||'')}｜${esc(c.status||'')}${c.resumeText?'（已有履歷，會覆蓋）':''}</option>`).join('')}<option value="new">＋ 建立新候選人</option></select></label>
+  <label style="display:block;margin-top:8px">新候選人姓名（選「建立新候選人」才要填）<input id="f-rzname"></label><p class="small mute">${one?'已依履歷上的姓名自動選好，請核對。':'系統沒有對到唯一的人，請自己選。'}</p>
+  <div style="white-space:pre-wrap;max-height:320px;overflow:auto;background:#faf7f2;border-radius:8px;padding:8px 12px" class="small">${esc(((o.head||'').slice(-120)+'\n…\n'+(o.text||'')))}</div><div class="acts" style="margin-top:12px"><button class="p" data-a="rzsave">存入履歷</button></div></section>`)}
 const impFind=x=>S.cands.find(c=>(x.id104&&c.id104===x.id104)||c.name===x.name);
-function importPage(tools){const d=impData();
-  const setup=`<section class="card"><h2>一次設定：把「帶入特力屋ATS」加進書籤列</h2><ol style="margin:6px 0 0;padding-left:20px;line-height:1.9"><li>按 Ctrl+Shift+B（Mac 是 ⌘+Shift+B）顯示書籤列。</li><li>把下面橘色按鈕用滑鼠<b>拖到書籤列</b>。</li><li>到 104 的搜尋結果頁或履歷頁，<b>點一下書籤</b>，就會在這個系統開啟確認頁。</li></ol>
+function importPage(tools){if(!tools){const o=impRaw();if(o&&o.m==='resume')return resumePick(o);impBackfill()}const d=impData();
+  const setup=`<section class="card"><h2>一次設定：把「帶入特力屋ATS」加進書籤列</h2><ol style="margin:6px 0 0;padding-left:20px;line-height:1.9"><li>按 Ctrl+Shift+B（Mac 是 ⌘+Shift+B）顯示書籤列。</li><li>把下面橘色按鈕用滑鼠<b>拖到書籤列</b>。</li><li>到 104 的聊天頁、搜尋結果頁或單一履歷頁，<b>點一下書籤</b>，就會在這個系統開啟確認頁。聊天頁會一併抓履歷；抓不到的人，打開他的履歷頁再點一次。</li><li>書籤更新後，請刪掉舊書籤再拖一次。</li></ol>
    <p style="margin:12px 0 4px"><a class="btn p" id="bm" href="${esc(bmHref())}" style="display:inline-block;padding:10px 18px;background:#EC6C00;color:#fff;border-radius:8px;text-decoration:none;font-weight:700" onclick="alert('請用拖曳的，把這個按鈕拖到書籤列。');return false">＋ 帶入特力屋ATS</a></p></section>`;
   const setup2=`<section class="card"><h2>詢問意願：一鍵填入聯絡內容</h2><ol style="margin:6px 0 0;padding-left:20px;line-height:1.9"><li>把下面按鈕拖到書籤列（同上，只做一次）。</li><li>在 104 對人選按「邀約」→「詢問意願」，視窗開啟後<b>點一下書籤</b>，聯絡內容會自動填好（姓名取自收件者）。</li><li>確認內容後，由你自己按 104 的「確認」送出。</li></ol>
    <p style="margin:12px 0 4px"><a class="btn p" href="${esc(bm2Href())}" style="display:inline-block;padding:10px 18px;background:#EC6C00;color:#fff;border-radius:8px;text-decoration:none;font-weight:700" onclick="alert('請用拖曳的，把這個按鈕拖到書籤列。');return false">＋ 填入邀約訊息</a></p>
    <label class="small mute">邀約訊息範本（{姓名} 會換成收件者；改完按儲存後，需重新拖一次書籤）<textarea id="f-invtpl" rows="9">${esc(invTpl())}</textarea></label><div class="acts"><button data-a="invtplsave">儲存範本</button><button data-a="invtplreset">還原預設</button></div></section>`;
   if(tools)return shell('tools',`<div class="hdr"><h1>功能設定</h1></div>${setup}${setup2}`);
-  if(!d||!d.list?.length)return shell('import',`<div class="hdr"><h1>104 一鍵帶入</h1></div>${amLists()}`);
+  if(!d||!d.list?.length)return shell('import',`<div class="hdr"><h1>104 一鍵帶入</h1></div>${impBFBar()}${amLists()}`);
   const sig=d.m==='resp'?d.list.map(x=>x.name+'|'+impText(x,impFind(x)).length).join(';'):'';
   if(d.m==='resp'&&impCls.sig!==sig){impCls={sig,busy:true,res:{},err:''};setTimeout(()=>impRunCls(d,sig),0)}
   const KT={2:'待給時段',3:'不能電訪',4:'已約好時間',5:'曾婉拒／已淘汰'};
@@ -95,7 +115,7 @@ function importPage(tools){const d=impData();
     const extra=d.m==='resp'?`<div style="margin-top:6px"><button type="button" data-a="impfull" data-i="${i}">看完整訊息</button></div>`+(K.c===2&&K.cl.prefer?`<div class="small mute" style="margin-top:4px">對方偏好：${esc(K.cl.prefer)}</div>`:K.c===4&&K.cl.agreed?`<div class="small mute" style="margin-top:4px">約定：${esc(K.cl.agreed)}</div>`:'')+sg(i):'';
     return hd+`<tr><td>${d.m==='resp'?'':`<input type="checkbox" data-imp="${i}" ${chk?'checked':''}  aria-label="選取">`}</td><td><b>${esc(x.name)}</b><br><span class="small mute">${esc(x.id104)}</span></td><td>${esc(d.m==='accept'?'對方'+x.state+'邀約（'+x.at+'）':isR?((K.c===3?'暫不考慮':x.progress)+'｜'+(x.snippet||'')):(x.recentExperience||'—'))}${extra}</td><td>${esc(x.preferredArea||'—')}</td><td><span class="pill ${st[1]}">${st[0]}</span></td></tr>`}).join('');
   const sum=d.m==='resp'?`<p class="small" style="margin:0 0 12px">${impCls.busy?'<b>AI 正在判讀訊息…</b>':impCls.err?'<span style="color:#E60012">AI 分類失敗（'+esc(impCls.err)+'），已改用簡易規則。</span> <button type="button" data-a="impreclass">重新用 AI 分類</button>':''}${[2,3,4].map(k=>`${KT[k]} <b>${cnt[k]}</b>`).join('　｜　')}${cnt[5]?'　｜　曾婉拒 <b>'+cnt[5]+'</b>':''}${d.skipped?`　｜　略過其他職缺 ${d.skipped}`:''}${d.booked?`　｜　已約好的 ${d.booked} 人不再追蹤`:''}</p>`:'';
-  return shell('import',`<div class="hdr"><h1>${d.m==='accept'?'104 對方是否接受邀約':d.m==='resp'?'104 聯絡訊息':'確認要帶入的人選'}（${d.list.length}）</h1><span class="sp"></span><button data-a="impclear">取消</button></div>
+  return shell('import',`<div class="hdr"><h1>${d.m==='accept'?'104 對方是否接受邀約':d.m==='resp'?'104 聯絡訊息':'確認要帶入的人選'}（${d.list.length}）</h1><span class="sp"></span><button data-a="impclear">取消</button></div>${impBFBar()}
    <section class="card">${sum}<div class="tw"><table class="stack"><thead><tr><th></th><th>姓名／識別碼</th><th>${d.m==='resp'?'104 進度｜對方回覆':'最近經歷'}</th><th>希望工作地</th><th>系統狀態</th></tr></thead><tbody>${rows}</tbody></table></div>
    <div class="acts" style="margin-top:12px">${d.m==='resp'?'':`<button class="p" data-a="impgo">${d.m==='accept'?'套用：已接受者確認電訪':d.m==='resp'?'套用勾選的人':'帶入選取的人（建立候選人）'}</button><button data-a="impdecl">標記為訊息婉拒</button>`}</div>
    </section>${amLists(true)}`)}

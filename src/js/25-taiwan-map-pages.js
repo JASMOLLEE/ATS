@@ -9,7 +9,7 @@ const NG_R=['經驗不符','溝通表達不佳','無法配合排班','無法配�
 const LOGO_SVG='<svg viewBox="0 0 26 30" width="22" height="26" aria-hidden="true"><path d="M1 4 L11 0 V26 L1 30Z" fill="#E4701E"/><path d="M15 0 L25 4 V30 L15 26Z" fill="#F08A3A"/></svg>';
 const logoHtml=(sub='招募團隊')=>`<span class="lg">${LOGO_SVG}<b>特力屋</b><i></i><b>${sub}</b></span>`;
 function dirShell(body){return `<div class="dirapp"><header class="dbar">${logoHtml()}<span class="sp"></span><span class="small mute">${esc(me.name)}｜${ROLE_N[me.role]}</span>${/^#chat/.test(location.hash)?`<a href="#${land()}">回主頁</a>`:`<a href="#chat">聊天室${chatUnreadAll()?` <b class="chn">${chatUnreadAll()}</b>`:''}</a>`}<button class="g" data-a="logout">登出</button></header><main class="dmain">${body}</main></div>`}
-const DT=[['ov','決策總覽'],['act','主動招募'],['vac','各地招募'],['cum','累積報表'],['trend','門市招募趨勢'],['iv','面談與到職']];
+const DT=[['ov','決策總覽'],['act','主動招募'],['vac','各地招募'],['cum','累積報表'],['trend','門市招募趨勢'],['iv','面談與到職'],['week','每週週報']];
 const dtbl=(heads,rows,empty='目前沒有資料',ra=true)=>`<div class="dtw"><table><thead><tr>${heads.map((h,i)=>`<th ${i&&ra?'class="r"':''}>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map((x,i)=>`<td ${i&&ra?'class="r"':''}>${x}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="${heads.length}" class="mute">${empty}</td></tr>`}</tbody></table></div>`;
 const dk=(rows,hi=0)=>`<div class="dkr">${rows.map(([l,v,s],i)=>`<div class="dk ${i===hi?'hi':''}"><span>${l}</span><b>${v}</b><small>${s||''}</small></div>`).join('')}</div>`;
 const dsec=(t,right,inner)=>`<div class="dsec"><h2>${t}</h2><span class="sp"></span><span class="small mute">${right||''}</span></div>${inner}`;
@@ -27,6 +27,7 @@ function dash(){const A=S.cands,now=Date.now(),R=view.dr||30,t0=dayStart(now),si
     pane=dsec('主動招募進度','累計',dk([['累計建檔',A.length,'筆來源紀錄'],['完成電訪',tel,'筆完成紀錄'],['電訪後推薦',`${pass} / ${tel}`,tel?Math.round(pass/tel*100)+'%':''],['已預約電訪',cnt(c=>c.callAppt),'人']]))
      +dsec('交接與到職','快照當下',dk([['待主管審核',cnt(c=>c.review?.state==='pending'),'人'],['已約門市面談',ivN,'人'],['錄取',cnt(ofrd),'人'],['到職',cnt(hired),'人']]))
      +`<div class="d2"><div class="dcard"><h3>處理狀態</h3>${dtbl(['狀態','人數'],st.map(([l,n])=>[esc(l),n]))}</div><div class="dcard"><h3>淘汰／婉拒原因</h3>${dtbl(['原因','人數'],rj.map(([l,n])=>[esc(l),n]))}</div></div>`}
+  else if(tab==='week')pane=weekPane();
   else if(tab==='vac'){
     pane=regionView()}
   else if(tab==='cum'){const W=[...Array(8)].map((_,i)=>wk0-(7-i)*D*7),wr=w=>[w,w+7*D];

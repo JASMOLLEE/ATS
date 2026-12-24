@@ -41,8 +41,8 @@ function make(now = Date.now()) {
     C('吳佩珊', { owner: P.m2, intent: 'yes', status: '有意願，待約電訪', sentSlotsAt: now - 5 * H, offeredSlots: [at(1, 14, 0)], pendSlots: [at(1, 14, 0)], firstReply: now - 6 * H, respKind: '有意願' }),
     C('蔡宗翰', { owner: P.m1, intent: 'yes', status: '有意願，待約電訪', firstReply: now - 30 * 60e3, respKind: '有意願' }),
     // 電訪階段
-    C('鄭雅婷', { owner: P.p1, stage: 'phone', status: '已約電訪', reached: ['invite', 'phone'], callAppt: appt(1, 15, 0, P.p1, P.m1) }),
-    C('周冠宇', { owner: P.p2, stage: 'phone', status: '已約電訪', reached: ['invite', 'phone'], callAppt: appt(1, 19, 0, P.p2, P.m2) }),
+    C('鄭雅婷', { resumeText: '最高學歷 虛構大學 企業管理系\n工作經歷\n家電門市 銷售專員 3 年：接待客戶、需求了解、商品介紹\n希望地點 台北市、新北市', owner: P.p1, stage: 'phone', status: '已約電訪', reached: ['invite', 'phone'], callAppt: appt(1, 15, 0, P.p1, P.m1) }),
+    C('周冠宇', { resumeText: '最高學歷 虛構高工 室內配線科\n工作經歷\n水電行 技師 5 年：到府安裝、維修估價\n希望地點 桃園市', owner: P.p2, stage: 'phone', status: '已約電訪', reached: ['invite', 'phone'], callAppt: appt(1, 19, 0, P.p2, P.m2) }),
     C('許家豪', { owner: P.p1, stage: 'phone', status: '電訪暫定', reached: ['invite', 'phone'], callAppt: appt(2, 10, 30, P.p1, P.m1, { confirmed: false }) }),
     C('楊淑芬', { owner: P.p3, stage: 'phone', status: '已約電訪', reached: ['invite', 'phone'], callAppt: appt(0, Math.min(21, new Date(now).getHours() + 1), 0, P.p3, P.m1) }),
     C('劉俊傑', { owner: P.p1, stage: 'phone', status: '電訪完成，待主管審核', reached: ['invite', 'phone'], callAppt: appt(-1, 14, 0, P.p1, P.m1, { done: true }),
@@ -56,6 +56,7 @@ function make(now = Date.now()) {
     // 淘汰
     C('賴建良', { owner: P.m1, stage: 'reject', prevStage: 'invite', status: '已結案', firstReply: now - 2 * D, reject: { reason: '訊息婉拒', note: '目前暫不考慮此機會，造成不便，敬請見諒', cat: '暫不考慮', hrCat: '' } }),
     C('沈芳瑜', { owner: P.m2, stage: 'reject', prevStage: 'invite', status: '已結案', firstReply: now - D, reject: { reason: '訊息婉拒', note: '薪水理想是 40000 起，謝謝您的邀約', cat: '薪資', hrCat: '' } }),
+    C('孫立群', { owner: P.p1, stage: 'reject', prevStage: 'phone', status: '已結案', reached: ['invite', 'phone'], callAppt: appt(-3, 15, 0, P.p1, P.m1, { done: true, doneAt: now - 3 * D }), summary: { points: ['有餐飲經驗'], fit: 52, rec: '待確認', comment: '', todo: '', at: now - 3 * D }, review: { state: 'fail', sentAt: now - 3 * D, decidedAt: now - D, note: '' }, reject: { reason: '主管未通過', note: '沒有問清楚能不能接受外勤到府，薪資期待也沒寫', cat: '', hrCat: '' } }),
     C('葉冠廷', { owner: P.p2, stage: 'reject', prevStage: 'phone', status: '已結案', reached: ['invite', 'phone'], callAppt: appt(-2, 11, 0, P.p2, P.m1, { done: true }), reject: { reason: '電訪後不推薦', note: '無法配合外勤', cat: '', hrCat: '工作內容不符期待' } }),
   ];
   cands.forEach(c => { if (!c.timeline.length) c.timeline = tl([c.createdAt, '系統', '假資料建立']) });

@@ -22,10 +22,10 @@ function homeX(){const now=Date.now(),td=dayStart(now),msg=isMsg(),mine=S.cands.
     trk.sort((a,b)=>a[0]-b[0])}
   T.sort((x,y)=>x[0]-y[0]);
   const li=([,k,l,c,d,hr])=>`<li><span class="pill ${k}">${l}</span><a href="${hr||'#cand-'+c.id}">${esc(c.name)}</a><span class="mute small">${esc(d||'')}</span></li>`;
-  const calls=S.cands.filter(c=>c.callAppt&&!c.callAppt.done&&c.stage!=='reject'&&dayStart(c.callAppt.at)===td).sort((a,b)=>a.callAppt.at-b.callAppt.at);
+  const calls=S.cands.filter(c=>c.callAppt&&!c.callAppt.done&&c.stage!=='reject'&&dayStart(c.callAppt.at)===td&&callVis(c)).sort((a,b)=>a.callAppt.at-b.callAppt.at);
   const todo=`<section class="card"><div class="row"><h2>待辦事項</h2><span class="pill ${T.length?'a':''}">${T.length}</span></div><ul class="todo">${T.map(li).join('')||'<li class="mute">目前沒有待辦</li>'}</ul></section>`;
   const body=msg?`<section class="card"><div class="row"><h2>待追蹤回覆</h2><span class="pill ${trk.length?'a':''}">${trk.length}</span></div><ul class="todo">${trk.map(li).join('')||'<li class="mute">目前沒有</li>'}</ul></section>${T.length?todo:''}`
-   :`<section class="card"><div class="row"><h2>今日電訪</h2><span class="pill">${calls.length}</span></div><ul class="todo">${calls.map(c=>`<li><b>${fmt(c.callAppt.at).slice(6)}</b><a href="#phone-${c.id}">${esc(c.name)}</a><span class="pill ${c.callAppt.hr===me.id?'gr':''}">→ ${esc(UN(c.callAppt.hr))}</span>${c.callAppt.confirmed===false?'<span class="pill">暫定</span>':''}</li>`).join('')||'<li class="mute">今天沒有電訪</li>'}</ul></section>${todo}`;
+   :`<section class="card"><div class="row"><h2>今日電訪</h2><span class="pill">${calls.length}</span><span class="sp"></span>${callSeg()}</div><ul class="todo">${calls.map(c=>`<li><b>${fmt(c.callAppt.at).slice(6)}</b><a href="#phone-${c.id}">${esc(c.name)}</a><span class="pill ${c.callAppt.hr===me.id?'gr':''}">→ ${esc(UN(c.callAppt.hr))}</span>${c.callAppt.confirmed===false?'<span class="pill">暫定</span>':''}</li>`).join('')||'<li class="mute">'+(callAll?'今天沒有電訪':'今天沒有排給你的電訪')+'</li>'}</ul></section>${todo}`;
   return shell('home',`<div class="hdr"><h1>首頁</h1><span class="sp"></span><span class="mute small">${fmtD(now)}｜${esc(me.name)}</span></div><div class="stack">${body}</div>`)}
 
 const PC_DIM=[['背景與相關經歷',['q2','q3','q19']],['轉職原因與期待',['q1','q4','q5']],['工作條件接受度',['q6','q8','q9','q10','q7','q11','q18']],['薪資與到職時程',['q12','q13','q14','q15']]];
@@ -40,11 +40,13 @@ function pcCard(c){const s=c.summary,qs=script(c),key=id=>(qs.find(q=>q.id===id)
   <tr><td class="lb">職缺類型</td><td>${esc(c.jobType||'—')}</td><td class="lb">面談門市</td><td>${esc(c.interview?.store||c.store||'—')}</td></tr>
   <tr><td class="lb">居住／偏好</td><td>${esc([c.region,pcAns(c,'q11')].filter(Boolean).join('／')||'—')}</td><td class="lb">交通工具</td><td>${esc(pcAns(c,'q7')||'—')}</td></tr></table>
   <table><tr><th style="width:150px">評估維度</th><th>電話重點紀錄與評估摘要</th></tr>${PC_DIM.map(([t,ids])=>`<tr><td class="lb">${t}</td><td>${ul(bl(ids))}</td></tr>`).join('')}
-  <tr><td class="lb">優勢亮點</td><td>${ul(ev.pros.map(esc))}</td></tr><tr class="pr"><td class="lb">潛在風險與顧慮</td><td>${ul(risk)}</td></tr><tr class="pr"><td class="lb">待確認事項</td><td>${ul(todo)}</td></tr></table>
-  <div class="pf"><span>特力屋管家招募工作台｜候選人電訪圖卡</span><span>匹配度 ${s.fit}</span></div></div>`}
+  ${aiQs(c).some(q=>pcAns(c,q.id))?`<tr><td class="lb">AI 追問回答</td><td>${ul(aiQs(c).filter(q=>pcAns(c,q.id)).map(q=>`<b>${esc(q.q)}</b> ${esc(pcAns(c,q.id))}`))}</td></tr>`:''}<tr><td class="lb">優勢亮點</td><td>${ul(ev.pros.map(esc))}</td></tr><tr class="pr"><td class="lb">潛在風險與顧慮</td><td>${ul(risk)}</td></tr><tr class="pr"><td class="lb">待確認事項</td><td>${ul(todo)}</td></tr></table>
+  <div class="pf"><span>特力屋管家招募工作台｜候選人電訪圖卡</span><span>匹配度 ${fitOf(c)}${scrOf(c)?.score==null?'':`（電訪 ${s.fit}×70%＋履歷 ${scrOf(c).score}×30%）`}</span></div></div>`}
 function rvCard(c,full,rank){const r=c.review,s=c.summary,g=grade(c);const st={pending:['待審核','a'],pass:['已通過','gr'],fail:['不通過','r'],followup:['補問中','o']}[r.state];
   return `<article class="card"><div class="row" style="gap:8px"><span class="gb g${g}" title="評級 ${g}">${g}</span><span class="pill ${st[1]}">${st[0]}</span>${r.state==='pending'?`${light(c)}<span class="small mute">${waitTxt(c)}</span>${escTxt(c)}`:''}<span class="small mute">目前：${SL[c.stage]}</span>${resumeLink(c)}</div>${chatBox(c)}
+ ${screenCard(c)}
  ${pcCard(c)}
+ ${ivCard(c)}
  ${r.note?`<p class="small" style="margin:0"><span class="mute">HR 備註：</span>${esc(r.note)}</p>`:''}
  ${r.ask&&r.reply?`<p class="small" style="margin:0"><span class="mute">先前補問：</span>${esc(r.ask)}<br><span class="mute">HR 回覆：</span>${esc(r.reply)}</p>`:''}${r.state==='followup'?`<p class="small" style="margin:0"><span class="mute">已退回補問：</span>${esc(r.ask)}</p>`:''}
  ${r.state==='pending'?`<div class="acts"><button data-a="m-fail" data-id="${c.id}">不通過</button><button data-a="m-ask" data-id="${c.id}">補問</button><button class="p" data-a="m-pass" data-id="${c.id}">通過</button></div>`:''}
