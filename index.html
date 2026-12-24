@@ -361,13 +361,82 @@ const opts=(L,sel,blank)=>(blank!==undefined?`<option value="">${esc(blank)}</op
 function mk(o){const now=Date.now();return Object.assign({source:'104 主動邀約',jobType:'全職',stage:'invite',status:'待聯繫',owner:null,phone:'',email:'',ta:'',bg:'',resume:'',pre:'',card:'',id104:'',via:'104 訊息邀約',contactAt:now,firstReply:null,note:'',stay90:'',createdAt:now,
   callback:null,callAppt:null,handoff:null,call:{rec:'',answers:{}},summary:null,review:null,interview:null,offer:null,onboard:null,reject:null,prevStage:null,reached:['invite'],timeline:[]},o)}
 
+/* 門市編制與現職人數（2026/10，目標 250 人）。格式：店號|店名|類型|區域|目標|現職 */
+const DEF_STOREHC={asof:'2026/10',rows:`1A02|新莊店|母店|北區|11|10
+1A07|內湖店|母店|北區|17|13
+1A09|士林店|母店|北區|7|6
+1A15|土城店|母店|北區|7|6
+1A17|中和店|母店|北區|10|9
+1A19|新店店|母店|北區|9|9
+1A26|花蓮店|母店|北區|4|5
+1A35|三峽店|母店|北區|4|5
+1A40|羅東店|母店|北區|4|3
+1A01|南珠店|母店|中區|10|7
+1A08|平鎮店|母店|中區|12|9
+1A10|彰化店|母店|中區|4|5
+1A11|北屯店|母店|中區|12|8
+1A12|員林店|母店|中區|4|4
+1A16|新竹店|母店|中區|7|4
+1A27|八德店|母店|中區|4|3
+1A32|苗原店|母店|中區|2|2
+1A36|西屯店|母店|中區|6|7
+1A39|大墩店|母店|中區|4|4
+1A43|林森店|母店|中區|2|1
+1A03|大順店|母店|南區|8|7
+1A05|嘉義店|母店|南區|6|4
+1A06|台南店|母店|南區|10|6
+1A13|鳳山店|母店|南區|6|7
+1A14|仁德店|母店|南區|9|9
+1A18|屏東店|母店|南區|3|2
+1A21|左營店|母店|南區|13|13
+1A41|斗六店|母店|南區|3|3
+1A42|台東店|母店|南區|3|2
+1G30|林口中山店|社區店|北區|1|1
+1G34|蘆洲集賢店|社區店|北區|1|1
+1G38|大安安和店|社區店|北區|3|1
+1G42|永和得和店|社區店|北區|1|1
+1G43|三重集美店|社區店|北區|3|2
+1G45|基隆義一店|社區店|北區|2|1
+1G51|蘆洲長安店|社區店|北區|1|1
+1G53|南港興華店|社區店|北區|1|1
+1G61|宜蘭宜興店|社區店|北區|1|1
+1G67|大同重慶北店|社區店|北區|1|0
+1G68|汐止新台店|社區店|北區|1|0
+1G69|淡水中山北店|社區店|北區|2|3
+1G70|板橋北門店|社區店|北區|1|2
+1G72|板橋合宜店|社區店|北區|1|2
+1G75|新莊幸福店|社區店|北區|1|1
+1G76|樹林樹新店|社區店|北區|1|1
+1G32|桃園大業店|社區店|中區|1|1
+1G33|竹北文興店|社區店|中區|1|1
+1G39|頭份中央店|社區店|中區|1|1
+1G46|台中復興店|社區店|中區|2|2
+1G47|龍潭北龍店|社區店|中區|1|1
+1G48|大里國光店|社區店|中區|1|2
+1G56|草屯虎山店|社區店|中區|2|2
+1G58|埔里信義店|社區店|中區|1|2
+1G59|梧棲中華店|社區店|中區|1|1
+1G64|湖口和愛店|社區店|中區|1|1
+1G65|苗栗中正店|社區店|中區|1|1
+1G74|豐原大社店|社區店|中區|1|1
+1G36|新營華南店|社區店|南區|1|1
+1G37|永康復國店|社區店|南區|1|1
+1G40|三民澄清店|社區店|南區|1|1
+1G41|岡山大仁店|社區店|南區|1|1
+1G50|澎湖馬公店|社區店|南區|1|0
+1G52|佳里佳東店|社區店|南區|1|1
+1G55|苓雅三多店|社區店|南區|2|1
+1G57|東港光復店|社區店|南區|1|1
+1G62|朴子四維店|社區店|南區|1|1
+1G66|橋梓大學店|社區店|南區|1|1
+1G71|虎尾公安店|社區店|南區|1|0`.split('\n').map(l=>{const [code,name,type,area,target,cur]=l.split('|');return {code,name,type,area,target:+target,cur:+cur}})};
 /* ---------- 資料：Supabase（四張表：candidates、duty、outreach、app_kv） ---------- */
 const cfg=(()=>{let c={};try{c=JSON.parse(localStorage.getItem(CKEY)||'{}')}catch(e){}return {url:SUPABASE_URL||c.url||'',key:SUPABASE_ANON_KEY||c.key||''}})();
 let sb=null;
-const emptyState=()=>({cands:[],duty:[],outreach:[],offers:[],msgs:[],bank:DEF_BANK.map(x=>({...x})),scripts:{'全職':DEF_BANK.map(b=>b.id),'兼職':DEF_BANK.map(b=>b.id)},statuses:DEF_STATUSES.slice(),templates:DEF_TPL.map(x=>({...x})),goal:{text:'',by:'',at:0},regions:{},mig:0});
+const emptyState=()=>({cands:[],duty:[],outreach:[],offers:[],msgs:[],bank:DEF_BANK.map(x=>({...x})),scripts:{'全職':DEF_BANK.map(b=>b.id),'兼職':DEF_BANK.map(b=>b.id)},statuses:DEF_STATUSES.slice(),templates:DEF_TPL.map(x=>({...x})),goal:{text:'',by:'',at:0},regions:{},storeHC:JSON.parse(JSON.stringify(DEF_STOREHC)),mig:0});
 let S=emptyState();
 let loaded=false,syncState='',syncErr='';
-const KV=['bank','scripts','statuses','templates','goal','regions','mig'];
+const KV=['bank','scripts','statuses','templates','goal','regions','storeHC','mig'];
 const dutyId=x=>`${x.u}|${x.d}|${x.s}${x.g?'|'+x.g:''}`;
 const COLL={candidates:{get:()=>S.cands,set:v=>S.cands=v,id:x=>x.id},duty:{get:()=>S.duty,set:v=>S.duty=v,id:dutyId},outreach:{get:()=>S.outreach,set:v=>S.outreach=v,id:x=>x.id},offers:{get:()=>S.offers,set:v=>S.offers=v,id:x=>x.id},msgs:{get:()=>S.msgs,set:v=>S.msgs=v,id:x=>x.id},
   app_kv:{get:()=>KV.map(k=>({id:k,v:S[k]})),set:v=>v.forEach(x=>{if(KV.includes(x.id))S[x.id]=x.v}),id:x=>x.id,wrap:x=>x.v,unwrap:(id,d)=>({id,v:d})}};
@@ -1363,7 +1432,13 @@ function regionView(){const st=twStats(),ed=isMgr(),all=Object.values(st),need=a
   const left=RG_GROUPS.map(([t,L])=>{const sn=L.reduce((a,n)=>a+st[n].need,0),sh=L.reduce((a,n)=>a+st[n].hired,0);return `<div class="rgg"><div class="rgh"><b>${t}</b><span class="small mute">缺 ${sn}｜已錄取 ${sh}</span></div>${L.map(n=>{const g=st[n];return `<div class="rgr ${g.focus?'f':''} ${sel===n?'on':''}"><div class="rgn" data-a="rgsel" data-n="${n}"><b>${n}</b><span class="small mute">缺 ${g.need}｜錄取 ${g.hired}</span>${g.focus?'<span class="pill o">重點</span>':''}</div>${rgFields(n,g,ed)}</div>`}).join('')}</div>`}).join('');
   const sg=sel&&st[sel]?`<div class="rgsel"><div class="rgh"><b>${sel}</b><span class="small mute">缺 ${st[sel].need}｜已錄取 ${st[sel].hired}</span></div>${ed?rgFields(sel,st[sel],true):`<p class="small">${st[sel].focus?'<b style="color:#EC6C00">主管重點著重地區</b><br>':''}${st[sel].note?esc(st[sel].note):'尚無備註'}</p>`}</div>`:`<p class="small mute" style="margin:10px 0 0">${ed?'點地圖上的縣市，可直接在這裡填缺額、勾重點、寫狀況。':'點地圖上的縣市查看狀況。'}</p>`;
   return `<div class="hdr"><h1>各地招募概況</h1><span class="sp"></span><span class="small mute">全台缺額 <b>${need}</b>｜已錄取 <b>${hired}</b>｜重點地區 <b>${focusN}</b></span></div>
-  <div class="rgwrap"><div class="rgleft">${left}</div><div class="rgright"><div class="dcard" style="margin:0">${rgMap(st,sel)}<div class="rglg"><span><i style="background:#EC6C00"></i>重點著重</span><span><i style="background:#F6B779"></i>有缺額</span><span><i style="background:#EDE7DC"></i>無缺額</span></div>${sg}</div></div></div>`}
+  <div class="rgwrap"><div class="rgleft">${left}</div><div class="rgright"><div class="dcard" style="margin:0">${rgMap(st,sel)}<div class="rglg"><span><i style="background:#EC6C00"></i>重點著重</span><span><i style="background:#F6B779"></i>有缺額</span><span><i style="background:#EDE7DC"></i>無缺額</span></div>${sg}</div></div></div>${hcView(ed)}`}
+function hcView(ed){const hc=S.storeHC&&S.storeHC.rows?S.storeHC:DEF_STOREHC,R=hc.rows,AR=['北區','中區','南區'],sum=L=>[L.reduce((a,x)=>a+x.target,0),L.reduce((a,x)=>a+x.cur,0)];
+  const dcol=d=>d<0?'color:#E60012':d>0?'color:#2E7D32':'';const df=d=>`<b style="${dcol(d)}">${d>0?'+'+d:d}</b>`;
+  const [T,C]=sum(R),pct=T?Math.round(C/T*100):0;
+  const top=AR.concat(['合計']).map(a=>{const L=a==='合計'?R:R.filter(x=>x.area===a),[t,c]=sum(L);return `<tr${a==='合計'?' style="font-weight:700"':''}><td>${a}</td><td>${t}</td><td>${c}</td><td>${df(c-t)}</td><td>${t?Math.round(c/t*100):0}%</td></tr>`}).join('');
+  const tbl=ty=>{const L=R.filter(x=>x.type===ty),[t,c]=sum(L);return `<details class="card" style="margin-top:12px" open><summary><b>${ty}</b>　<span class="small mute">目標 ${t}｜現職 ${c}｜差額 ${c-t}</span></summary><div style="overflow:auto"><table class="tbl" style="width:100%;margin-top:8px"><thead><tr><th>店號</th><th>門市</th><th>區域</th><th>目標</th><th>現職</th><th>差額</th></tr></thead><tbody>${L.map(x=>`<tr><td>${esc(x.code)}</td><td>${esc(x.name)}</td><td>${x.area}</td><td>${ed?`<input type="number" min="0" style="width:64px" data-hc="target" data-c="${x.code}" value="${x.target}">`:x.target}</td><td>${ed?`<input type="number" min="0" style="width:64px" data-hc="cur" data-c="${x.code}" value="${x.cur}">`:x.cur}</td><td>${df(x.cur-x.target)}</td></tr>`).join('')}</tbody></table></div></details>`};
+  return `<section class="card" style="margin-top:16px"><div class="row"><h2>門市編制與現職人數</h2><span class="sp"></span><span class="small mute">${esc(hc.asof||'')} 目標 ${T} 人｜現職 ${C}｜達成 ${pct}%</span></div><table class="tbl" style="margin-top:8px"><thead><tr><th>區域</th><th>目標</th><th>現職</th><th>差額</th><th>達成率</th></tr></thead><tbody>${top}</tbody></table>${ed?'<p class="small mute" style="margin:8px 0 0">主管可直接修改目標與現職人數，其他人唯讀。</p>':''}${tbl('母店')}${tbl('社區店')}</section>`}
 function regionPage(){return shell('region',regionView())}
 
 function logPage(){return shell('log',logBody())}
@@ -1678,6 +1753,7 @@ document.addEventListener('change',e=>{const t=e.target;const c=cur();
   if(t.dataset.doc!==undefined&&c){const d=DOCS[+t.dataset.doc];c.onboard.docs[d]=t.checked;log(c,(t.checked?'勾選文件：':'取消文件：')+d);save();render();return}
   if(t.id==='f-cid'){document.getElementById('newc').style.display=t.value==='new'?'grid':'none';return}
   if(t.id==='f-phsel'){if(t.value)location.hash='#phone-'+t.value;return}
+  if(t.dataset.hc){const r=(S.storeHC&&S.storeHC.rows?S.storeHC:(S.storeHC=JSON.parse(JSON.stringify(DEF_STOREHC)))).rows.find(x=>x.code===t.dataset.c);if(r){r[t.dataset.hc]=Math.max(0,+t.value||0);save();render()}return}
   if(t.dataset.rg){const n=t.dataset.n,es=S.regions||(S.regions={}),g=es[n]||(es[n]={need:0,focus:false,note:''});if(t.dataset.rg==='need')g.need=Math.max(0,+t.value||0);else if(t.dataset.rg==='focus')g.focus=t.checked;else g.note=t.value.trim();save();render();return}
   if(t.id==='f-bd'){const bt=document.getElementById('f-bt');if(bt){bt.innerHTML=timeOpts(t.value,openSlots(),0);bt.dispatchEvent(new Event('change',{bubbles:true}))}return}
   if(t.id==='f-bt'){const el=document.getElementById('bkduty2'),sh=document.getElementById('f-bthr');if(el&&t.value){const ts=+new Date(t.value);el.innerHTML=dutyTxt(ts);if(sh)sh.innerHTML=dutyOpts(ts,sh.value)}return}
