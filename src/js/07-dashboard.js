@@ -28,5 +28,5 @@ function home(){
   <section class="card"><div class="row"><h2>我的待辦</h2><span class="pill ${T.length?'a':''}">${T.length}</span></div><ul class="todo">${T.map(([,k,l,c,d,hr])=>`<li><span class="pill ${k}">${l}</span><a href="${hr||'#cand-'+c.id}">${esc(c.name)}</a><span class="mute small">${esc(d)}</span></li>`).join('')||'<li class="mute">沒有待辦</li>'}</ul>
   ${pool.length?`<p style="margin-bottom:0"><a href="#list" data-a="poolview">還有 ${pool.length} 位待認領 →</a></p>`:''}</section></div>
   <div class="stack"><section class="card"><h2>招募漏斗</h2>${funnel()}</section>
-  <section class="card"><h2>等待主管審核</h2><ul class="todo">${pend.map(c=>`<li>${light(c)}<a href="#cand-${c.id}">${esc(c.name)}</a><span class="mute small">${waitTxt(c)}｜${UN(c.owner)}</span></li>`).join('')||'<li class="mute">無</li>'}</ul></section></div></div>`)}
+  <section class="card"><h2>等待主管審核</h2><ul class="todo">${pend.map(c=>`<li>${light(c)}<a href="#cand-${c.id}">${esc(c.name)}</a><span class="mute small">${waitTxt(c)}｜${UN(c.owner)}</span> ${escTxt(c)} ${escBtn(c)}</li>`).join('')||'<li class="mute">無</li>'}</ul></section></div></div>`)}
 
