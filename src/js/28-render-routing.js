@@ -12,7 +12,7 @@ function render(){if(/^#offer=/.test(location.hash))return;const app=document.ge
   else if(h==='calendar')html=calendar();
   else if(h==='calls'&&(isHR()||isMgr()))html=calls();
   else if(h.startsWith('phone')&&isHR()&&!isMsg())html=phonePage(h.slice(6));
-  else if(h==='perf'&&isHR())html=perfPage();
+  else if((h==='perf'||h.startsWith('perf-'))&&isHR())html=perfPage(h);
   else if(h==='mlog')html=mlogPage();
   else if(h==='review')html=review();
   else if(h==='import'&&isHR())html=importPage();

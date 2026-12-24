@@ -5,7 +5,7 @@ function myFunnel(){const R=['invite','phone','interview','offer','onboard'],rk=
   const called=n(c=>c.callAppt?.done||rk(c)>=2),toIv=n(c=>rk(c)>=2),rejPh=n(c=>c.stage==='reject'&&rk(c)===1&&c.reject?.reason!=='訊息婉拒'),wait=n(c=>c.stage==='phone');
   const iv=n(c=>c.stage==='interview'),offer=n(c=>rk(c)>=3),onb=n(c=>rk(c)>=4),rejIv=n(c=>c.stage==='reject'&&rk(c)>=2);
   const col=(t,big,bl,rows)=>`<div style="flex:1;min-width:230px"><div class="mute small">${t}</div><div style="display:flex;align-items:baseline;gap:8px;margin:4px 0 8px"><b style="font-size:34px;line-height:1">${big}</b><span class="small mute">${bl}</span></div>${rows.map(([a,b])=>`<div class="row small" style="justify-content:space-between;padding:3px 0;border-top:1px solid var(--line)"><span>${a}</span><b>${b}</b></div>`).join('')}</div>`;
-  return `<section class="card"><div class="row"><h2>我的招募成效</h2><span class="small mute">分母＝你在發送登記記的傳送數（沒登記就用系統內的人數）</span></div><div style="display:flex;gap:28px;flex-wrap:wrap;margin-top:8px">
+  return `<section class="card"><div class="row"><h2>訊息班成效</h2><span class="small mute">分母＝你在發送登記記的傳送數（沒登記就用系統內的人數）</span></div><div style="display:flex;gap:28px;flex-wrap:wrap;margin-top:8px">
   ${col('① 電訪邀約',tot,'則已傳訊息',[['成功約到電訪（對方同意並已安排）',appt+'（'+pc(appt,tot)+'）'],['有意願、待安排時間',wantN],['不能電訪',decl+'（'+pc(decl,tot)+'）'],['尚未回覆',Math.max(0,tot-appt-wantN-decl)]])}
   ${col('② 電訪後情況',called,'人已電訪',[['進面試',toIv+'（'+pc(toIv,called)+'）'],['電訪後淘汰',rejPh],['電訪中／待結果',wait]])}
   ${col('③ 最後錄取',offer,'人錄取',[['面試中',iv],['已報到',onb+'（'+pc(onb,offer)+'）'],['面試後淘汰',rejIv],['邀約到錄取',pc(offer,tot)]])}</div></section>`}
@@ -53,4 +53,15 @@ function cardPage(){const k=byId(location.hash.slice(6));if(!k||!k.summary||!k.r
   return shell('pending',`<p style="margin:0 0 8px"><a class="btn" href="#${k.review.state==='pending'?'pending':'review'}">← 返回</a></p>${rvCard(k,true)}`)}
 
 
-function perfPage(){return shell('perf',`<div class="hdr"><h1>我的招募成效</h1><span class="sp"></span><span class="mute small">${fmtD(Date.now())}｜${esc(me.name)}</span></div>${myFunnel()}`)}
+function phoneFunnel(){const R=['invite','phone','interview','offer','onboard'],rk=c=>{const s=c.stage==='reject'?(c.prevStage||'invite'):c.stage,i=R.indexOf(s);return i<0?0:i};
+  const mine=S.cands.filter(c=>c.callAppt?.hr===me.id||c.callAppt?.by===me.id&&!c.callAppt?.hr),n=f=>mine.filter(f).length,pc=(a,b)=>b?Math.round(a/b*100)+'%':'—';
+  const tot=mine.length,done=n(c=>c.callAppt?.done||rk(c)>=2||c.review),wait=tot-done-n(c=>c.stage==='reject'&&!c.callAppt?.done&&!c.review);
+  const sent=n(c=>c.review),pend=n(c=>c.review?.state==='pending'),ask=n(c=>c.review?.state==='followup'),pass=n(c=>c.review?.state==='pass'||rk(c)>=2),fail=n(c=>c.review?.state==='fail'||(c.reject?.reason==='主管未通過'));
+  const iv=n(c=>c.stage==='interview'),offer=n(c=>rk(c)>=3),onb=n(c=>rk(c)>=4),rejIv=n(c=>c.stage==='reject'&&rk(c)>=2);
+  const col=(t,big,bl,rows)=>`<div style="flex:1;min-width:230px"><div class="mute small">${t}</div><div style="display:flex;align-items:baseline;gap:8px;margin:4px 0 8px"><b style="font-size:34px;line-height:1">${big}</b><span class="small mute">${bl}</span></div>${rows.map(([a,b])=>`<div class="row small" style="justify-content:space-between;padding:3px 0;border-top:1px solid var(--line)"><span>${a}</span><b>${b}</b></div>`).join('')}</div>`;
+  return `<section class="card"><div class="row"><h2>電話班成效</h2><span class="small mute">分母＝排給你撥打的電訪（含已完成與還沒打的）</span></div><div style="display:flex;gap:28px;flex-wrap:wrap;margin-top:8px">
+  ${col('① 撥打',tot,'通排給你的電訪',[['已完成電訪',done+'（'+pc(done,tot)+'）'],['待撥打／未接通',Math.max(0,wait)]])}
+  ${col('② 送主管審核',sent,'人已送審',[['主管通過（進面試）',pass+'（'+pc(pass,sent)+'）'],['不通過',fail+'（'+pc(fail,sent)+'）'],['補問中',ask],['待主管審核',pend]])}
+  ${col('③ 面試到錄取',offer,'人錄取',[['面試中',iv],['已報到',onb+'（'+pc(onb,offer)+'）'],['面試後淘汰',rejIv],['電訪到錄取',pc(offer,done)]])}</div></section>`}
+function perfPage(h){const t=/^perf-(msg|phone)$/.test(h||'')?h.slice(5):(isMsg()?'msg':'phone'),tab=(k,l)=>`<a class="pill ${t===k?'o':''}" href="#perf-${k}" style="padding:6px 16px;font-size:14px">${l}</a>`;
+  return shell('perf',`<div class="hdr"><h1>我的招募成效</h1><span class="sp"></span><span class="mute small">${fmtD(Date.now())}｜${esc(me.name)}</span></div><div class="row" style="gap:8px;margin-bottom:12px">${tab('phone','電話班')}${tab('msg','訊息班')}</div>${t==='msg'?myFunnel():phoneFunnel()}`)}
