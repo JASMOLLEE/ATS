@@ -161,7 +161,7 @@ function assignSlots(c,n=3,peek,rsv){const now=Date.now(),pool=allFree(),taken=n
   const out=[],days=new Set();p.forEach(t=>{const dk=dayStart(t);if(out.length<n&&!days.has(dk)){days.add(dk);out.push(t)}});
   if(out.length<n)p.forEach(t=>{if(out.length<n&&!out.includes(t))out.push(t)});out.sort((a,b)=>a-b);if(rsv)out.forEach(t=>rsv.add(t));
   if(!peek){hlp.amS=hlp.amS||{};hlp.amS[c.id]=out;c.pendSlots=out}return out}
-function setAppStore(e,job){e.job104=job;const m=job.match(/特力[屋家居]*[_＿\s]*([^()（）\s]{2,6}?)(店|館)/);if(!m)return;const key=m[1].replace(/\/.*/,'').slice(0,2),L=STORES.filter(s=>s.startsWith(key));e.appHint=m[1]+m[2];if(L.length===1)e.appStore=L[0]}
+function setAppStore(e,job){e.job104=job;const m=job.match(/特力[屋家居]*[_＿\s]*([^()（）\s]{2,6}?)(店|館)/);if(!m)return;const nm=m[1].replace(/\/.*/,''),ex=stOf(nm+'店'),L=ex?[ex.name]:STORES.filter(s=>s.startsWith(nm.slice(0,2)));e.appHint=m[1]+m[2];if(L.length===1)e.appStore=L[0]}
 function impProfile(e,x){if(!e.ta&&x.aiTa&&TAS.includes(x.aiTa))e.ta=x.aiTa;if(!e.bg&&(x.aiBg||x.recentExperience))e.bg=x.aiBg||x.recentExperience;if(!e.resume&&x.resumeUrl)e.resume=x.resumeUrl;if(x.resumeText&&x.resumeText.length>(e.resumeText||'').length)e.resumeText=x.resumeText}
 function impMake(x,d,decl){let e=impFind(x);const by=me.name;
   if(d.m==='accept'){if(!e)return null;const ca=e.callAppt;if(x.state==='接受'){if(ca&&ca.confirmed===false){ca.confirmed=true;if(e.status==='電訪暫定')e.status='已約電訪';log(e,'104：對方已接受邀約，電訪時間確認 '+fmt(ca.at))}else if(!ca){e.intent='yes';if(e.status!=='已約電訪')e.status='有意願，待約電訪';log(e,'104：對方已接受邀約，待登記電訪')}}else{log(e,'104：對方拒絕邀約');if(ca&&ca.confirmed===false)e.status='對方拒絕，請聯絡改時間'}return e}

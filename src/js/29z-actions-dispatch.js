@@ -7,7 +7,7 @@ document.addEventListener('click',e=>{
   const A=Object.assign({},...ACT_PARTS.map(f=>f({e,b,a,c})));
   if(A[a]){e.preventDefault&&a!=='poolview'&&e.preventDefault();A[a]()}
 });
-document.addEventListener('toggle',e=>{if(e.target.id==='setdet')view.setOpen=e.target.open;if(e.target.id==='rankdet')view.rankOpen=e.target.open},true);
+document.addEventListener('toggle',e=>{if(e.target.id==='setdet')view.setOpen=e.target.open;if(e.target.id==='rankdet')view.rankOpen=e.target.open;if(e.target.dataset?.rgst){if(e.target.open)view.rgOpen=e.target.dataset.rgst;else if(view.rgOpen===e.target.dataset.rgst)view.rgOpen=''}if(e.target.id==='fltd'&&isM())view.fo=e.target.open},true);
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='f-pw')document.querySelector('[data-a=dologin]')?.click()});
 document.addEventListener('change',e=>{const t=e.target;const c=cur();
   if(t.dataset.declcat){const k=byId(t.dataset.declcat);if(k){k.reject=k.reject||{reason:'訊息婉拒',note:'',cat:'',hrCat:''};k.reject.cat=t.value;save();render()}return}
@@ -22,11 +22,10 @@ document.addEventListener('change',e=>{const t=e.target;const c=cur();
   if(t.dataset.pick&&c){const a=c.call.answers[t.dataset.pick]||(c.call.answers[t.dataset.pick]={text:'',pick:''});a.pick=t.value;save();return}
   if(t.id==='f-scope'||t.id==='f-ch'||t.id==='f-type'||t.id==='f-src'){view[t.id.slice(2)]=t.value;save();render();return}
   if(t.id==='f-status'&&c){log(c,`狀態：${c.status} → ${t.value}`);c.status=t.value;save();render();return}
-  if(t.id==='f-recf'&&c&&t.files){const f=t.files[0];if(f){c.call.rec=f.name;log(c,'記下錄音檔 '+f.name);save();render();if(aiInfo.ok&&aiInfo.stt)sttRun(c.id,f)}return}
   if(t.dataset.doc!==undefined&&c){const d=DOCS[+t.dataset.doc];c.onboard.docs[d]=t.checked;log(c,(t.checked?'勾選文件：':'取消文件：')+d);save();render();return}
   if(t.id==='f-cid'){document.getElementById('newc').style.display=t.value==='new'?'grid':'none';return}
   if(t.id==='f-phsel'){if(t.value)location.hash='#phone-'+t.value;return}
-  if(t.dataset.hc){const r=(S.storeHC&&S.storeHC.rows?S.storeHC:(S.storeHC=JSON.parse(JSON.stringify(DEF_STOREHC)))).rows.find(x=>x.code===t.dataset.c);if(r){r[t.dataset.hc]=Math.max(0,+t.value||0);save();render()}return}
+  if(t.dataset.hc){const H0=S.storeHC&&S.storeHC.rows?S.storeHC:(S.storeHC=JSON.parse(JSON.stringify(DEF_STOREHC)));H0.rows=hcRows().map(x=>({...x}));const r=H0.rows.find(x=>x.code===t.dataset.c);if(r){r[t.dataset.hc]=Math.max(0,+t.value||0);save();render()}return}
   if(t.dataset.rg){const n=t.dataset.n,es=S.regions||(S.regions={}),g=es[n]||(es[n]={need:hcNeed()[n]||0,focus:false,note:''});if(t.dataset.rg==='need'){g.need=Math.max(0,+t.value||0);g.manual=true}else if(t.dataset.rg==='focus')g.focus=t.checked;else g.note=t.value.trim();save();render();return}
   if(t.id==='f-bd'){const bt=document.getElementById('f-bt');if(bt){bt.innerHTML=timeOpts(t.value,openSlots(),0);bt.dispatchEvent(new Event('change',{bubbles:true}))}return}
   if(t.id==='f-bt'){const el=document.getElementById('bkduty2'),sh=document.getElementById('f-bthr');if(el&&t.value){const ts=+new Date(t.value);el.innerHTML=dutyTxt(ts);if(sh)sh.innerHTML=dutyOpts(ts,sh.value)}return}

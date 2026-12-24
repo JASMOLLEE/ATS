@@ -15,16 +15,16 @@ ACT_PARTS.push(({e,b,a,c})=>({
    rmode(){view.rm=b.dataset.v;save();render()},
    rgsel(){view.rgSel=b.dataset.n;render()},
    sendmgr(){readAnswers(c);const A=c.call.answers;const answers=script(c).map(q=>({key:q.key,text:A[q.id]?.text||'',pick:A[q.id]?.pick||''})).filter(x=>x.text||x.pick);if(!answers.length)return toast('還沒有填任何題目');
-     modal('確認送出給主管','<label>給主管的備註<textarea name="note" placeholder="選填"></textarea></label><p class="small mute">送出後會自動做出摘要圖卡，主管可在「待審核」「已完成電訪」打開查看。</p>'+rejCheck(),f=>{sendMgr(c,answers,f.note)},'確認送出')},
+     modal('確認送出給主管',`<div class="fl">對方可以去的縣市／門市（主管會看到）${geoSel(locOf(c).county,locOf(c).store,{id:'f-sg',cname:'gk',name:'gs'})}</div>`+'<label>給主管的備註<textarea name="note" placeholder="選填"></textarea></label><p class="small mute">送出後會自動做出摘要圖卡，主管可在「待審核」「已完成電訪」打開查看。</p>'+(audLive(c.call.audio)?'<p class="small" style="margin:0">已附電訪錄音，主管可以播放。</p>':'<p class="banner" style="margin:0">還沒有上傳錄音檔，主管會聽不到這通電訪。可以先送出，之後再到這位候選人的頁面補上傳。</p>')+rejCheck(),f=>{if(!f.gk){toast('請先選縣市，主管要知道是哪個地區');return false}setLoc(c,f.gk,f.gs);sendMgr(c,answers,f.note)},'確認送出')},
    dirread(){const m=S.msgs.find(x=>x.id===b.dataset.id);if(m){m.read=true;save();render()}},
    offnew(){const k=byId(b.dataset.id),o=S.offers.find(x=>x.id===k.slotOffer);modal('提供面試時段｜'+k.name,offerFields(k,o),f=>{if(makeOffer(k,f)===false)return false;toast('已建立，請複製通知訊息或用 Email 寄出')},'建立')},
    offcopy(){const k=byId(b.dataset.id),o=S.offers.find(x=>x.id===k.slotOffer);if(!o)return;navigator.clipboard.writeText(offMsg(k,o)).then(()=>toast('已複製，可貼到 104 站內信、LINE 或 Email'),()=>toast('無法自動複製，請手動選取連結'))},
    mgsave(){const k=byId(b.dataset.id),g=id=>val('f-mg-'+id),mg=k.mg||(k.mg={});mg.nextAct=g('na');mg.result=g('rs');const stv=g('st'),iv=g('iv'),dc=g('dc'),sd=g('sd'),t=iv?+new Date(iv):0;
-     if(t&&t!==k.interview?.at){if(sched(k,t,stv)===false)return}else k.interview={at:k.interview?.at||0,store:stv};
+     if(t&&t!==k.interview?.at){if(sched(k,t,stv)===false)return}else{k.interview={at:k.interview?.at||0,store:stv};if(stv&&stv!==k.store)setLoc(k,stOf(stv)?.county||'',stv)}
      if(dc){k.reject=k.reject||{reason:'',note:'',cat:'',hrCat:''};k.reject.hrCat=dc}else if(k.reject)k.reject.hrCat='';
      mg.start=sd?parseDate(sd):0;{const ad=g('ad');mg.actual=ad?parseDate(ad):0}k.stay90=g('s9');k.email=g('em').trim();log(k,'主管更新面談紀錄');save();render();toast('已儲存')},
    'm-pass'(){const k=byId(b.dataset.id);modal('通過 '+k.name,`<h3 style="margin:0">面談安排</h3>`+offerFields(k),f=>{
-     const any=[1,2,3,4,5].some(i=>f['s'+i]);if(any){if(makeOffer(k,f)===false)return false}else if(f.store)k.interview={at:0,store:f.store};
+     const any=[1,2,3,4,5].some(i=>f['s'+i]);if(any){if(makeOffer(k,f)===false)return false}else if(f.store){k.interview={at:0,store:f.store};setLoc(k,stOf(f.store)?.county||'',f.store)}
      Object.assign(k.review,{state:'pass',decidedAt:Date.now(),note:f.note||k.review.note});setStage(k,'interview');k.status=k.slotOffer&&any?'待應徵者選時間':'待排面試';log(k,'審核通過'+(f.note?'：'+f.note:''));toast(any?'已通過，請複製通知訊息給應徵者':'已通過，可在候選人頁提供面試時段');location.hash='cand-'+k.id},'通過')},
    rcset(){const k=byId(b.dataset.id);modal('暫緩聯絡｜'+k.name,`<label>預計再聯絡日<input type="date" name="rc" required value="${k.recontact?toLocalDate(k.recontact):''}"></label><label>備註<input name="rn" value="${esc(k.recontactNote||'')}" placeholder="例：過年後再聯絡"></label>`,f=>{if(!f.rc){toast('請選日期');return false}k.recontact=parseDate(f.rc);k.recontactNote=f.rn||'';k.status='暫緩聯絡';log(k,'暫緩聯絡，預計 '+f.rc+' 再聯絡'+(f.rn?'：'+f.rn:''));toast('已設定')},'儲存')},
    rcdone(){const k=byId(b.dataset.id);k.recontact=0;k.recontactNote='';k.status='待聯繫';log(k,'已再次聯絡，取消暫緩');save();render()},
@@ -38,17 +38,18 @@ ACT_PARTS.push(({e,b,a,c})=>({
    newcand(){modal('新增候選人',`<label>姓名<input name="name" id="f-cn" required></label>
     <div class="grid2" style="gap:8px"><label>電話<input name="phone" inputmode="tel"></label><label>職缺類型<select name="jt"><option>全職</option><option>兼職</option></select></label>
     <label>來源<select name="src"><option>104 主動邀約</option><option>104 應徵</option><option>手動建檔</option></select></label>
-    <label>TA 族群<select name="ta">${opts(TAS,'','（未分類）')}</select></label><label>104 人選識別碼（選填）<input name="id104"></label></div>
+    <label>TA 族群<select name="ta">${opts(TAS,'','（未分類）')}</select></label><label>104 人選識別碼（選填）<input name="id104"></label></div><div class="fl">工作地區／門市（知道再填）${geoSel('','',{id:'f-ng',cname:'gk',name:'gs'})}</div>
     <label>背景細項<input name="bg" placeholder="例：專櫃、房仲、系統櫃銷售"></label><label>聯繫日期<input type="date" name="cd" value="${toLocalDate(Date.now())}"></label>
     <label>登記為<select name="kind" id="f-kind"><option value="invite">邀約中（已傳訊息，等對方回覆）</option><option value="decl">訊息婉拒（首次回覆即婉拒）</option><option value="later">暫緩聯絡（對方之後才能聯絡，例如過年後）</option></select></label>
     <div id="laterw" style="display:none;gap:8px"><label>預計再聯絡日<input type="date" name="rc"></label><label>備註<input name="rn" placeholder="例：過年後再聯絡"></label></div>
     <div id="declw" style="display:none;gap:8px"><label>首次回覆日<input type="date" name="fr" value="${toLocalDate(Date.now())}"></label><label>婉拒原因分類<select name="cat">${opts(DECL_CAT,'','（請選擇）')}</select></label><label>婉拒原因說明<textarea name="dn"></textarea></label></div>`,f=>{
      if(!f.name.trim()){toast('請填姓名');return false}
-     const k=mk({id:uid('c'),name:f.name.trim(),phone:f.phone.trim(),jobType:f.jt,source:f.src,via:f.via,ta:f.ta,bg:f.bg.trim(),id104:f.id104.trim(),contactAt:f.cd?parseDate(f.cd):Date.now(),owner:me.id});
+     const k=mk({id:uid('c'),name:f.name.trim(),phone:f.phone.trim(),jobType:f.jt,source:f.src,via:f.via,ta:f.ta,bg:f.bg.trim(),id104:f.id104.trim(),contactAt:f.cd?parseDate(f.cd):Date.now(),owner:me.id,county:f.gk==='其他'?'':f.gk,store:f.gs});
      if(f.kind==='decl'){k.firstReply=f.fr?parseDate(f.fr):Date.now();k.prevStage='invite';k.stage='reject';k.status='已結案';k.reject={reason:'訊息婉拒',note:f.dn||'',cat:f.cat||'',hrCat:''};k.timeline.unshift({t:Date.now(),by:me.name,text:'建檔：首次回覆即婉拒'+(f.cat?'（'+f.cat+'）':'')})}
      else if(f.kind==='later'){if(!f.rc){toast('請選預計再聯絡日');return false}k.recontact=parseDate(f.rc);k.recontactNote=f.rn||'';k.status='暫緩聯絡';k.timeline.unshift({t:Date.now(),by:me.name,text:'建檔：暫緩聯絡，預計 '+f.rc+' 再聯絡'+(f.rn?'：'+f.rn:'')})}
      else k.timeline.unshift({t:Date.now(),by:me.name,text:'建檔（'+f.src+'）'});
      S.cands.unshift(k);toast('已新增 '+k.name)},'新增')},
+   locclr(){view.lc='';view.ls='';save();render()},
    poolview(){view.scope='pool';save()},
    mode(){view.mode=b.dataset.v;save();render()},
    claim(){c.owner=me.id;log(c,'自待認領認領');save();render();toast('已認領')},
@@ -66,7 +67,7 @@ ACT_PARTS.push(({e,b,a,c})=>({
    mtab(){view.mt=b.dataset.v;save();render()},
    savesum(){readSummary(c);log(c,'更新摘要（匹配度 '+c.summary.fit+'）');save();render();toast('已儲存')},
    toMgr(){readSummary(c);const fu=c.review?.state==='followup';if(fu&&!c.review.reply)return toast('請先填寫補問回覆');
-     modal(fu?'回覆補問並重新送審':'交接給主管審核',`<label>給主管的備註<textarea name="note" id="f-mn" placeholder="選填">${esc(c.review?.note||'')}</textarea></label>${rejCheck()}`,f=>{c.review=Object.assign(c.review||{},{state:'pending',sentAt:Date.now(),note:f.note});c.status='待主管審核';log(c,(fu?'回覆補問「'+c.review.reply+'」並重新送審':'交接給主管審核')+(f.note?'：'+f.note:''));toast('已送主管審核')},'送出')},
+     modal(fu?'回覆補問並重新送審':'交接給主管審核',`<div class="fl">對方可以去的縣市／門市（主管會看到）${geoSel(locOf(c).county,locOf(c).store,{id:'f-sg',cname:'gk',name:'gs'})}</div><label>給主管的備註<textarea name="note" id="f-mn" placeholder="選填">${esc(c.review?.note||'')}</textarea></label>${rejCheck()}`,f=>{if(!f.gk){toast('請先選縣市，主管要知道是哪個地區');return false}setLoc(c,f.gk,f.gs);c.review=Object.assign(c.review||{},{state:'pending',sentAt:Date.now(),note:f.note});c.status='待主管審核';log(c,(fu?'回覆補問「'+c.review.reply+'」並重新送審':'交接給主管審核')+(f.note?'：'+f.note:''));toast('已送主管審核')},'送出')},
    offer(){modal('錄取 '+c.name,reasonBody(OFFER_R,`<label>預計到職日<input type="date" name="start" id="f-os" required value="${toLocalDate(Date.now()+7*D)}"></label>`),f=>{c.offer={reason:f.reason,note:f.note,start:parseDate(f.start)};setStage(c,'offer');c.status='待報到';log(c,`錄取：${f.reason}${f.note?'｜'+f.note:''}，預計到職 ${fmtD(c.offer.start)}`)},'確認錄取')},
    'to-onboard'(){c.onboard={start:c.offer.start,docs:{}};setStage(c,'onboard');log(c,'進入報到追蹤');save();render()},
    done(){c.onboard.done=true;c.status='已到職';log(c,'完成報到，文件齊全');save();render();toast('恭喜！已完成報到')},

@@ -28,9 +28,9 @@ function render(){if(/^#offer=/.test(location.hash))return;const app=document.ge
   else if(h==='msgs'&&isMgr())html=msgsPage();
   else html=isHR()?homeX():home();
   const o=document.getElementById('chatlog'),keep=o&&o.dataset.room===chatRoom()&&o.scrollHeight-o.scrollTop-o.clientHeight>=80?o.scrollTop:-1;
-  app.innerHTML=html;
+  app.innerHTML=html;enhance();
   {const L=document.getElementById('chatlog');if(L)L.scrollTop=keep>=0?keep:L.scrollHeight}
   const set=(id,v)=>{const e=document.getElementById(id);if(e)e.value=v};
   set('f-scope',view.scope);set('f-ch',view.ch);set('f-type',view.type);set('f-src',view.src||'');}
-addEventListener('hashchange',()=>{render();scrollTo(0,0)});
+addEventListener('hashchange',()=>{closeSheet();render();scrollTo(0,0)});
 

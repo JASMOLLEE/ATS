@@ -7,8 +7,14 @@ const { build } = require('../build');
 const { make, profiles, PW } = require('./seed');
 const PORT = +process.env.PORT || 8787;
 
+// 電訪錄音（Supabase Storage 的 call-audio）：檔案放記憶體，權限與 7 天期限比照 audio.sql
+const WEEK = 7 * 864e5, BK = 'call-audio';
+function tone(sec = 6) { const sr = 8000, n = sr * sec, b = Buffer.alloc(44 + n * 2); b.write('RIFF', 0); b.writeUInt32LE(36 + n * 2, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22); b.writeUInt32LE(sr, 24); b.writeUInt32LE(sr * 2, 28); b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34); b.write('data', 36); b.writeUInt32LE(n * 2, 40); for (let i = 0; i < n; i++) b.writeInt16LE(Math.round(4000 * Math.sin(i / sr * 2 * Math.PI * 440)), 44 + i * 2); return b }
+const seedFiles = db => new Map(db.candidates.map(r => r.data.call.audio).filter(Boolean).map(a => [a.path, { buf: tone(), type: 'audio/wav', at: a.at, by: a.by }]));
+const raw = req => new Promise(r => { const L = []; req.on('data', d => L.push(d)); req.on('end', () => r(Buffer.concat(L))) });
+function filePart(buf, ct) { const m = /boundary=(.+)$/.exec(ct || ''); if (!m) return { buf, type: ct }; const sep = Buffer.from('--' + m[1]); let i = buf.indexOf(sep), best = null; while (i >= 0) { const j = buf.indexOf(sep, i + sep.length); if (j < 0) break; const h = buf.indexOf('\r\n\r\n', i), head = buf.slice(i, h).toString(); if (/filename=/.test(head)) best = { buf: buf.slice(h + 4, j - 2), type: (/content-type: *([^\r\n]+)/i.exec(head) || [])[1] }; i = j } return best }
 let DB = {};
-function reset() { DB = make(); DB.chat = []; }
+function reset() { DB = make(); DB.chat = []; DB.files = seedFiles(DB) }
 reset();
 const TABLES = ['candidates', 'duty', 'outreach', 'offers', 'msgs', 'app_kv'];
 
@@ -62,9 +68,23 @@ const srv = http.createServer(async (req, res) => {
     }
     if (p === '/auth/v1/user') { const x = userOf(req.headers.authorization); return x ? send(res, 200, session(x).user) : send(res, 401, { msg: 'bad' }) }
     if (p === '/auth/v1/logout') return send(res, 204);
+    if (p.startsWith('/storage/v1/object/')) {
+      const who = userOf(req.headers.authorization) || {}, rest = decodeURIComponent(p.slice(19)), live = f => f && Date.now() - f.at < WEEK, hear = f => live(f) && (['mgr', 'adm'].includes(who.role) || f.by === who.id);
+      const deny = () => send(res, 400, { statusCode: '403', error: 'Unauthorized', message: 'new row violates row-level security policy' }), none = () => send(res, 400, { statusCode: '404', error: 'not_found', message: 'Object not found' });
+      if (req.method === 'GET' && rest.startsWith('sign/' + BK + '/')) {
+        const f = DB.files.get(rest.slice(6 + BK.length)); if (!f || !u.searchParams.get('token')) return none();
+        const m = /bytes=(\d+)-(\d*)/.exec(req.headers.range || ''), a = m ? +m[1] : 0, z = m && m[2] ? +m[2] : f.buf.length - 1;
+        res.writeHead(m ? 206 : 200, { 'content-type': f.type, 'accept-ranges': 'bytes', 'content-length': z - a + 1, ...(m ? { 'content-range': `bytes ${a}-${z}/${f.buf.length}` } : {}) }); return res.end(f.buf.slice(a, z + 1));
+      }
+      if (req.method === 'POST' && rest.startsWith('sign/' + BK + '/')) { const k = rest.slice(6 + BK.length), f = DB.files.get(k); await raw(req); return hear(f) ? send(res, 200, { signedURL: `/object/sign/${BK}/${k}?token=dev` }) : none() }
+      if (req.method === 'POST' && rest.startsWith(BK + '/')) { const b = filePart(await raw(req), req.headers['content-type']); if (!['hr', 'mgr', 'adm'].includes(who.role)) return deny(); const k = rest.slice(BK.length + 1); DB.files.set(k, { buf: b.buf, type: b.type, at: Date.now(), by: who.id }); return send(res, 200, { Id: k, Key: BK + '/' + k }) }
+      if (req.method === 'DELETE' && rest === BK) { const b = await body(req), out = []; for (const k of b.prefixes) { const f = DB.files.get(k); if (f && (!live(f) || hear(f))) { DB.files.delete(k); out.push({ name: k }) } } return send(res, 200, out) }
+      if (req.method === 'GET' && rest === 'dev-list') return send(res, 200, [...DB.files.keys()]);
+    }
     const rp = p.match(/^\/rest\/v1\/rpc\/(\w+)$/);
     if (rp) {
       if (rp[1] === 'login_roster') return send(res, 200, profiles.filter(x => x.active).map(({ name, role, email }) => ({ name, role, email })));
+      if (rp[1] === 'expired_audio') return send(res, 200, [...DB.files].filter(([, f]) => Date.now() - f.at >= WEEK).map(([k]) => k));
       return send(res, 200, null);   // snap_if_due 等：本機不做
     }
     const m = p.match(/^\/rest\/v1\/(\w+)$/);

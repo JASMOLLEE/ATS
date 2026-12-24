@@ -8,17 +8,17 @@ const DEF_STOREHC={asof:'2026/10',rows:`1A02|新莊店|母店|北區|11|10|新�
 1A26|花蓮店|母店|北區|4|5|花蓮縣
 1A35|三峽店|母店|北區|4|5|新北市
 1A40|羅東店|母店|北區|4|3|宜蘭縣
-1A01|南珠店|母店|中區|10|7|桃園市
+1A01|南崁店|母店|中區|10|7|桃園市
 1A08|平鎮店|母店|中區|12|9|桃園市
 1A10|彰化店|母店|中區|4|5|彰化縣
 1A11|北屯店|母店|中區|12|8|臺中市
 1A12|員林店|母店|中區|4|4|彰化縣
 1A16|新竹店|母店|中區|7|4|新竹市
 1A27|八德店|母店|中區|4|3|桃園市
-1A32|苗原店|母店|中區|2|2|苗栗縣
+1A32|豐原店|母店|中區|2|2|臺中市
 1A36|西屯店|母店|中區|6|7|臺中市
 1A39|大墩店|母店|中區|4|4|臺中市
-1A43|林森店|母店|中區|2|1|臺中市
+1A43|林森店|母店|中區|2|1|新竹市
 1A03|大順店|母店|南區|8|7|高雄市
 1A05|嘉義店|母店|南區|6|4|嘉義市
 1A06|台南店|母店|南區|10|6|臺南市
@@ -37,6 +37,7 @@ const DEF_STOREHC={asof:'2026/10',rows:`1A02|新莊店|母店|北區|11|10|新�
 1G51|蘆洲長安店|社區店|北區|1|1|新北市
 1G53|南港興華店|社區店|北區|1|1|臺北市
 1G61|宜蘭宜興店|社區店|北區|1|1|宜蘭縣
+1G63|金門太湖店|社區店|北區|1|0|金門縣
 1G67|大同重慶北店|社區店|北區|1|0|臺北市
 1G68|汐止新台店|社區店|北區|1|0|新北市
 1G69|淡水中山北店|社區店|北區|2|3|新北市
@@ -56,7 +57,7 @@ const DEF_STOREHC={asof:'2026/10',rows:`1A02|新莊店|母店|北區|11|10|新�
 1G64|湖口和愛店|社區店|中區|1|1|新竹縣
 1G65|苗栗中正店|社區店|中區|1|1|苗栗縣
 1G74|豐原大社店|社區店|中區|1|1|臺中市
-1G36|新營華南店|社區店|南區|1|1|臺南市
+1G36|新營金華店|社區店|南區|1|1|臺南市
 1G37|永康復國店|社區店|南區|1|1|臺南市
 1G40|三民澄清店|社區店|南區|1|1|高雄市
 1G41|岡山大仁店|社區店|南區|1|1|高雄市
@@ -65,6 +66,10 @@ const DEF_STOREHC={asof:'2026/10',rows:`1A02|新莊店|母店|北區|11|10|新�
 1G55|苓雅三多店|社區店|南區|2|1|高雄市
 1G57|東港光復店|社區店|南區|1|1|屏東縣
 1G62|朴子四維店|社區店|南區|1|1|嘉義縣
-1G66|橋梓大學店|社區店|南區|1|1|高雄市
+1G66|楠梓大學店|社區店|南區|1|1|高雄市
 1G71|虎尾公安店|社區店|南區|1|0|雲林縣`.split('\n').map(l=>{const [code,name,type,area,target,cur,county]=l.split('|');return {code,name,type,area,target:+target,cur:+cur,county}})};
-const hcNeed=()=>{const o={};((S.storeHC&&S.storeHC.rows)||DEF_STOREHC.rows).forEach(x=>{if(x.county)o[x.county]=(o[x.county]||0)+Math.max(0,x.target-x.cur)});return o};
+/* 資料庫裡若還是舊的誤植名稱（讀圖時看錯），讀取時依店號更正；目標、現職以資料庫為準 */
+const HC_BAD={'1A01':'南珠店','1A32':'苗原店','1G36':'新營華南店','1G66':'橋梓大學店'};
+const hcFix=x=>{const d=DEF_STOREHC.rows.find(r=>r.code===x.code);if(!d)return x;if(HC_BAD[x.code]===x.name||(x.code==='1A43'&&x.county==='臺中市'))return {...x,name:d.name,county:d.county};return x};
+const hcRows=()=>{const R=S.storeHC&&S.storeHC.rows;if(!R)return DEF_STOREHC.rows;const L=R.map(hcFix);DEF_STOREHC.rows.forEach(d=>{if(d.code==='1G63'&&!L.some(x=>x.code===d.code))L.push(d)});return L};
+const hcNeed=()=>{const o={};hcRows().forEach(x=>{if(x.county)o[x.county]=(o[x.county]||0)+Math.max(0,x.target-x.cur)});return o};

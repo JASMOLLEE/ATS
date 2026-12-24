@@ -18,7 +18,10 @@ function apptCard(c){const a=c.callAppt;if(!a)return '';const tent=a.confirmed==
   ${a.note?`<p class="small" style="margin:0 0 8px"><span class="mute">備註：</span>${esc(a.note)}</p>`:''}
   ${a.info?`<div id="apinfo" style="background:var(--redbg);border-radius:8px;padding:8px 12px;margin:0 0 8px"><b>候選人資料摘要（AI）</b>${a.info.file?`<span class="small mute">｜${esc(a.info.file)}</span>`:''}<div style="white-space:pre-wrap;margin-top:4px">${esc(a.info.summary)}</div></div>`:''}
   ${a.done?'':isMsg()?`<div class="row"><label class="small mute" style="flex:1 1 160px">改派（限該時段上班的人）<select id="f-rehr">${[...new Set([a.hr,...dutyList(a.at)])].map(u=>`<option value="${u}" ${u===a.hr?'selected':''}>${esc(UN(u))}</option>`).join('')}</select></label><button data-a="rebook" style="align-self:end">改派／重新登記</button></div>`:`<div class="row"><span class="sp"></span><button data-a="noans">未接，改約</button><button class="p" data-a="called" ${tent?'disabled':''}>已撥打</button></div>`}</section>`}
-function weekGrid(mon,hours,cell,today,slot){return `<div style="overflow-x:auto"><div class="cal"><div class="h"></div>${[...Array(7)].map((_,i)=>{const d=mon+i*D;return `<div class="h ${d===today?'t':''}">週${WK[i]} ${new Date(d).getMonth()+1}/${new Date(d).getDate()}</div>`}).join('')}
+/* 手機一次只看一天：上方選日期，下面只留那一天的欄位 */
+const calDay=mon=>{const t=Math.round((dayStart(Date.now())-mon)/D);return view.cd>=0&&view.cd<7?view.cd:t>=0&&t<7?t:0};
+const dayChips=(mon,cnt)=>`<div class="cdays" role="group" aria-label="選日期">${[...Array(7)].map((_,i)=>{const d=mon+i*D,n=cnt?cnt(d):0;return `<button type="button" data-a="cday" data-v="${i}" class="${i===calDay(mon)?'on':''} ${d===dayStart(Date.now())?'td':''}"><small>週${WK[i]}</small><b>${new Date(d).getDate()}</b>${n?`<i>${n}</i>`:''}</button>`}).join('')}</div>`;
+function weekGrid(mon,hours,cell,today,slot,cnt){return `${dayChips(mon,cnt)}<div class="calw"><div class="cal d${calDay(mon)}"><div class="h"></div>${[...Array(7)].map((_,i)=>{const d=mon+i*D;return `<div class="h ${d===today?'t':''}">週${WK[i]} ${new Date(d).getMonth()+1}/${new Date(d).getDate()}</div>`}).join('')}
   ${hours.map(h=>`<div class="tm">${Math.floor(h)}:${h%1?'30':'00'}</div>${[...Array(7)].map((_,i)=>`<div${slot?slot(mon+i*D+h*H):''}>${cell(mon+i*D,h,i)}</div>`).join('')}`).join('')}</div></div>`}
 /* 電訪預設只看自己的；每次重新登入都回到「只看我的」。主管不受影響 */
 let callAll=false;
@@ -35,7 +38,7 @@ function calls(){const today=dayStart(Date.now());const mon=weekMon();const msg=
     return who+pendCell(d,h)+(oth?`<span class="small mute" title="切換到「全部人」可看明細">其他人 ${oth} 通</span>`:'')+ev.filter(c=>c.callAppt.at>=d+h*H&&c.callAppt.at<d+(h+.5)*H).map(c=>{const a=c.callAppt,inner=`${a.confirmed===false?'暫定 ':''}${fmt(a.at).slice(6)} ${esc(c.name)}<br><span class="small">→ ${esc(UN(a.hr))}</span>`,cl=`ev ${a.done?'x':''} ${a.confirmed===false&&!a.done?'tent':''} ${!msg&&a.hr===me.id&&a.confirmed!==false&&!a.done?'mine':''} ${!msg&&a.hr!==me.id&&!a.done&&a.confirmed!==false?'other':''}`,st='';return (1)?`<span class="${cl}" style="${st};cursor:pointer" data-a="editappt" data-id="${c.id}" title="點擊修改">${inner}</span>`:`<span class="${cl}" style="${st}">${inner}</span>`}).join('')};
   const slot=ts=>{if(!msg)return ' class="slot ro"';if(evAll.some(c=>c.callAppt.at>=ts&&c.callAppt.at<ts+H/2))return ' class="slot on bk"';const a=dutyList(ts),b2=[],L=[...new Set([...a,...b2])],t0=ts;return L.length&&ts+H/2>Date.now()?` class="slot on${L.includes(me.id)?' mine':''}${msg?'':' ro'}"${msg?` data-slot="${t0}"`:''} title="上班：${esc(L.map(UN).join('、'))}${msg?'｜點擊登記電訪':''}"`:` class="slot off" data-off="1" title="這個時段沒有電話班上班"`};
   return shell('calls',`<div class="hdr"><h1>電訪行事曆</h1><span class="sp"></span>${callSeg()}<span class="seg"><button data-a="wk" data-v="-1">← 上週</button><button data-a="wk" data-v="0">本週</button><button data-a="wk" data-v="1">下週 →</button></span></div>
-  ${agenda}${weekGrid(mon,[...Array(26)].map((_,i)=>9+i/2),cell,today,slot)}`)}
+  ${agenda}${weekGrid(mon,[...Array(26)].map((_,i)=>9+i/2),cell,today,slot,d=>ev.filter(c=>!c.callAppt.done&&dayStart(c.callAppt.at)===d).length)}`)}
 
 function bookErr(c,t,sel){if(!t||isNaN(t))return '請選擇電訪時間';if(t<Date.now()-5*60e3)return '不能登記已過去的時間';const si=slotIdx(t);if(si<0)return '電訪時段為 9:00–22:00';const L=dutyList(t);
   if(!L.length)return `${fmtD(t)} ${slotTxt(si)} 沒有電話班登記上班，請改時間，或請電話班先到「排班」登記`;
@@ -48,7 +51,7 @@ function doBook(c,t,sel,note,conf,info){const err=bookErr(c,t,sel);if(err)return
   setStage(c,'phone');c.status=conf?'已約電訪':'電訪暫定';c.callback=null;log(c,`登記電訪預約 ${fmt(t)}${conf?'（對方已在 104 確認）':'（暫定，待對方在 104 確認）'}，${sel?'手動指派':'依排班自動指派'} ${UN(hr)}${note?'：'+note:''}`);toast(conf?`已登記，交給 ${UN(hr)} 於 ${fmt(t)} 撥打`:`已登記為暫定，對方在 104 確認後請按「對方已確認」`);return ''}
 function openBook(t,cid,note){const cs=S.cands.filter(c=>c.stage==='invite'&&!c.callAppt).sort((a,b)=>(b.owner===me.id)-(a.owner===me.id));if(cid&&!cs.find(x=>x.id===cid)){const x=byId(cid);if(x)cs.unshift(x)}
   modal('登記電訪',`<label>電訪人<select name="cid" id="f-cid">${cs.map(c=>`<option value="${c.id}" ${c.id===cid?'selected':''}>${esc(c.name)}</option>`).join('')}<option value="new">＋ 新增電訪人（手動建檔）</option></select></label>
-  <div id="newc" style="display:${cs.length?'none':'grid'};gap:8px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)"><label>姓名<input name="nn" id="f-nn" placeholder="例：王大明"></label><label>電話<input name="np" id="f-np" inputmode="tel" placeholder="0912-555-000"></label><label>職缺類型<select name="nt" id="f-nt"><option>全職</option><option>兼職</option></select></label><label>TA 族群<select name="nta" id="f-nta">${opts(TAS,'','（未分類）')}</select></label></div>
+  <div id="newc" style="display:${cs.length?'none':'grid'};gap:8px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)"><label>姓名<input name="nn" id="f-nn" placeholder="例：王大明"></label><label>電話<input name="np" id="f-np" inputmode="tel" placeholder="0912-555-000"></label><label>職缺類型<select name="nt" id="f-nt"><option>全職</option><option>兼職</option></select></label><label>TA 族群<select name="nta" id="f-nta">${opts(TAS,'','（未分類）')}</select></label><div class="fl" style="grid-column:1/-1">工作地區／門市（知道再填）${geoSel('','',{id:'f-ng',cname:'gk',name:'gs'})}</div></div>
   <label>電訪時間（電話班有上班的時段）${slotPicker(t)}</label>
   <select name="hr" id="f-bthr" style="display:none">${dutyOpts(t)}</select>
   <p class="small" id="bkduty2" style="margin:0">${dutyTxt(t)}</p>
@@ -57,7 +60,7 @@ function openBook(t,cid,note){const cs=S.cands.filter(c=>c.stage==='invite'&&!c.
    const t2=+new Date(f.t);let c;
    if(f.cid==='new'||!f.cid){if(!f.nn.trim()){toast('請填電訪人姓名');return false}
      const err=bookErr(null,t2,f.hr);if(err){toast(err);return false}
-     c=mk({id:uid('c'),name:f.nn.trim(),phone:f.np.trim(),jobType:f.nt,ta:f.nta,source:'手動建檔',via:'104 訊息邀約',owner:me.id});
+     c=mk({id:uid('c'),name:f.nn.trim(),phone:f.np.trim(),jobType:f.nt,ta:f.nta,source:'手動建檔',via:'104 訊息邀約',owner:me.id,county:f.gk==='其他'?'':f.gk||'',store:f.gs||''});
      c.timeline.unshift({t:Date.now(),by:me.name,text:'於電訪行事曆手動建檔'});S.cands.unshift(c)}
    else c=byId(f.cid);
    {const e0=bookErr(c,t2,f.hr);if(e0){toast(e0);return false}}

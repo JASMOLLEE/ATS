@@ -36,14 +36,14 @@ function pcCard(c){const s=c.summary,qs=script(c),key=id=>(qs.find(q=>q.id===id)
   const ev=evalPC(c),risk=[s.comment?esc(s.comment):'',...ev.cons.map(esc)].filter(Boolean),todo=[s.todo?esc(s.todo):'',...pend].filter(Boolean);
   const no=String(c.id).replace(/\D/g,'')||c.id,hr=c.callAppt?.hr||c.owner;
   return `<div class="pc"><div class="ph"><div><div class="pk">特力屋管家｜電訪紀錄 ${fmtD(s.at||Date.now()).replace(/-/g,'/')}</div><h3>編號 ${esc(no)}｜${esc(c.name)}</h3></div><div class="pb">初判：${esc(s.rec||'待確認')}${intent?`（應徵意願：${esc(intent)}）`:''}</div></div>
-  <table><tr><td class="lb">TA 族群</td><td>${esc(c.ta||c.jobType||'—')}</td><td class="lb">電話人員</td><td>${esc(UN(hr))}</td></tr>
-  <tr><td class="lb">職缺類型</td><td>${esc(c.jobType||'—')}</td><td class="lb">面談門市</td><td>${esc(c.interview?.store||c.store||'—')}</td></tr>
+  <table class="pc4"><tr><td class="lb">TA 族群</td><td>${esc(c.ta||c.jobType||'—')}</td><td class="lb">電話人員</td><td>${esc(UN(hr))}</td></tr>
+  <tr><td class="lb">職缺類型</td><td>${esc(c.jobType||'—')}</td><td class="lb">工作地區／門市</td><td>${esc(locTxt(locOf(c))||'未定')}${locOf(c).sure||!locOf(c).county?'':'（依'+locOf(c).why+'推測）'}${c.interview?.store&&c.interview.store!==locOf(c).store?'<br>面談：'+esc(c.interview.store):''}</td></tr>
   <tr><td class="lb">居住／偏好</td><td>${esc([c.region,pcAns(c,'q11')].filter(Boolean).join('／')||'—')}</td><td class="lb">交通工具</td><td>${esc(pcAns(c,'q7')||'—')}</td></tr></table>
   <table><tr><th style="width:150px">評估維度</th><th>電話重點紀錄與評估摘要</th></tr>${PC_DIM.map(([t,ids])=>`<tr><td class="lb">${t}</td><td>${ul(bl(ids))}</td></tr>`).join('')}
   ${aiQs(c).some(q=>pcAns(c,q.id))?`<tr><td class="lb">AI 追問回答</td><td>${ul(aiQs(c).filter(q=>pcAns(c,q.id)).map(q=>`<b>${esc(q.q)}</b> ${esc(pcAns(c,q.id))}`))}</td></tr>`:''}<tr><td class="lb">優勢亮點</td><td>${ul(ev.pros.map(esc))}</td></tr><tr class="pr"><td class="lb">潛在風險與顧慮</td><td>${ul(risk)}</td></tr><tr class="pr"><td class="lb">待確認事項</td><td>${ul(todo)}</td></tr></table>
   <div class="pf"><span>特力屋管家招募工作台｜候選人電訪圖卡</span><span>匹配度 ${fitOf(c)}${scrOf(c)?.score==null?'':`（電訪 ${s.fit}×70%＋履歷 ${scrOf(c).score}×30%）`}</span></div></div>`}
 function rvCard(c,full,rank){const r=c.review,s=c.summary,g=grade(c);const st={pending:['待審核','a'],pass:['已通過','gr'],fail:['不通過','r'],followup:['補問中','o']}[r.state];
-  return `<article class="card"><div class="row" style="gap:8px"><span class="gb g${g}" title="評級 ${g}">${g}</span><span class="pill ${st[1]}">${st[0]}</span>${r.state==='pending'?`${light(c)}<span class="small mute">${waitTxt(c)}</span>${escTxt(c)}`:''}<span class="small mute">目前：${SL[c.stage]}</span>${resumeLink(c)}</div>${chatBox(c)}
+  return `<article class="card"><div class="row" style="gap:8px"><span class="gb g${g}" title="評級 ${g}">${g}</span><span class="pill ${st[1]}">${st[0]}</span>${r.state==='pending'?`${light(c)}<span class="small mute">${waitTxt(c)}</span>${escTxt(c)}`:''}${locTag(c)}<span class="small mute">目前：${SL[c.stage]}</span>${resumeLink(c)}</div>${audCard(c)}${chatBox(c)}
  ${screenCard(c)}
  ${pcCard(c)}
  ${ivCard(c)}
