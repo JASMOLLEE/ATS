@@ -21,10 +21,11 @@
 ## 三、程式結構
 - 原始碼在 `src/`：`head.html`、`style.css`、`js/NN-*.js`（依檔名順序接成同一個作用域）。`node build.js` 組成單檔。
 - 全域狀態 `S`；改完 `save()` 再 `render()`。頁面是回傳 HTML 的函式，用 `shell('頁名', html)` 包；路由是 `location.hash`（`28-render-routing.js`）。
-- 按鈕寫 `data-a="動作"`，動作在 `29a`～`29e-actions-*.js`（每檔用 `ACT_PARTS.push(({e,b,a,c})=>({…}))` 登錄，`29z` 合併分派）。彈窗用 `modal(標題, HTML, 確定callback, 按鈕字)`。
+- 按鈕寫 `data-a="動作"`，動作在 `29a`～`29g-actions-*.js`（每檔用 `ACT_PARTS.push(({e,b,a,c})=>({…}))` 登錄，`29z` 合併分派）。彈窗用 `modal(標題, HTML, 確定callback, 按鈕字)`。
 - 角色：`isMsg()`、`isHR()`、`isMgr()`、`isDir()`、`isAdm()`；新功能要想清楚每個角色看不看得到。
 - 排班半小時一格，9:00–22:00 共 26 格。主色 `#EC6C00`。改之前先搜尋，不要憑印象。
-- 更多細節見 `DEV.md`。
+- 新 AI 端點加在 `server/ai-core.js` 的 `EXTRA`，Vercel 與本機後端會自動接上。
+- 功能規格與使用流程在 `docs/`，改功能時一起更新。更多細節見 `DEV.md`。
 
 ## 四、工作流程
 1. fork 後從 `upstream/main` 開 `feat/簡短英文` 分支；一個 PR 只做一件事。
