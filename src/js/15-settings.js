@@ -10,8 +10,6 @@ function settingsInner(){return `
 const phoneList=()=>S.cands.filter(c=>c.stage==='phone'&&(!c.review||c.review.state==='followup')&&(!c.callAppt?.done||c.review?.state==='followup')&&callVis(c));
 const phoneLine=c=>{const p=(c.phone||'').trim(),n=p.replace(/[^\d+]/g,'');return n?`<p style="margin:6px 0 0">電話：<a href="tel:${n}" style="font-size:20px;font-weight:700">${esc(p)}</a></p>`
   :`<label class="small mute" style="display:block;margin-top:8px;max-width:320px">電話（尚未填寫，填了會自動儲存）<input data-f="phone" inputmode="tel" placeholder="0912-555-000"></label>`};
-const phoneLine=c=>{const p=(c.phone||'').trim(),n=p.replace(/[^\d+]/g,'');return n?`<p style="margin:6px 0 0">電話：<a href="tel:${n}" style="font-size:20px;font-weight:700">${esc(p)}</a></p>`
-  :`<label class="small mute" style="display:block;margin-top:8px;max-width:320px">電話（尚未填寫，填了會自動儲存）<input data-f="phone" inputmode="tel" placeholder="0912-555-000"></label>`};
 function phonePage(sel){
   const L=phoneList().sort((a,b)=>((b.callAppt?.hr===me.id)-(a.callAppt?.hr===me.id))||((a.callAppt?.at||9e15)-(b.callAppt?.at||9e15)));
   const c=byId(sel)&&byId(sel).stage==='phone'?byId(sel):L[0];phoneSel=c?c.id:null;
