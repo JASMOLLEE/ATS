@@ -25,7 +25,7 @@ function homeX(){const now=Date.now(),td=dayStart(now),msg=isMsg(),mine=S.cands.
   const todo=`<section class="card"><div class="row"><h2>待辦事項</h2><span class="pill ${T.length?'a':''}">${T.length}</span></div><ul class="todo">${T.map(li).join('')||'<li class="mute">目前沒有待辦</li>'}</ul></section>`;
   const body=msg?`<section class="card"><div class="row"><h2>待追蹤回覆</h2><span class="pill ${trk.length?'a':''}">${trk.length}</span></div><ul class="todo">${trk.map(li).join('')||'<li class="mute">目前沒有</li>'}</ul></section>${T.length?todo:''}`
    :`<section class="card"><div class="row"><h2>今日電訪</h2><span class="pill">${calls.length}</span></div><ul class="todo">${calls.map(c=>`<li><b>${fmt(c.callAppt.at).slice(6)}</b><a href="#phone-${c.id}">${esc(c.name)}</a><span class="pill ${c.callAppt.hr===me.id?'gr':''}">→ ${esc(UN(c.callAppt.hr))}</span>${c.callAppt.confirmed===false?'<span class="pill">暫定</span>':''}</li>`).join('')||'<li class="mute">今天沒有電訪</li>'}</ul></section>${todo}`;
-  return shell('home',`<div class="hdr"><h1>首頁</h1><span class="sp"></span><span class="mute small">${fmtD(now)}｜${esc(me.name)}</span></div><div class="stack">${myFunnel()}${body}</div>`)}
+  return shell('home',`<div class="hdr"><h1>首頁</h1><span class="sp"></span><span class="mute small">${fmtD(now)}｜${esc(me.name)}</span></div><div class="stack">${body}</div>`)}
 
 const PC_DIM=[['背景與相關經歷',['q2','q3','q19']],['轉職原因與期待',['q1','q4','q5']],['工作條件接受度',['q6','q8','q9','q10','q7','q11','q18']],['薪資與到職時程',['q12','q13','q14','q15']]];
 function pcAns(c,id){const a=c.call?.answers?.[id];return a?[a.pick,a.text].filter(Boolean).join('｜').replace(/\n+/g,' '):''}
@@ -52,3 +52,5 @@ function rvCard(c,full,rank){const r=c.review,s=c.summary,g=grade(c);const st={p
 function cardPage(){const k=byId(location.hash.slice(6));if(!k||!k.summary||!k.review)return shell('pending','<p class="mute">找不到這張圖卡。</p><p><a href="#pending">回待審核</a></p>');
   return shell('pending',`<p style="margin:0 0 8px"><a class="btn" href="#${k.review.state==='pending'?'pending':'review'}">← 返回</a></p>${rvCard(k,true)}`)}
 
+
+function perfPage(){return shell('perf',`<div class="hdr"><h1>我的招募成效</h1><span class="sp"></span><span class="mute small">${fmtD(Date.now())}｜${esc(me.name)}</span></div>${myFunnel()}`)}
