@@ -61,7 +61,7 @@ function detail(id){const c=byId(id);if(!c)return shell('list','<p>找不到此�
   <div class="det"><div>${ho}
   <section class="card"><div class="row"><h1>${esc(c.name)}</h1><span class="pill">${c.jobType}｜${JOB}</span><span class="pill">來源 ${c.source}</span><span class="sp"></span>
    ${c.owner?`<span class="small">負責：<b>${esc(UN(c.owner))}</b></span>`:'<span class="pill a">待認領</span>'}
-   ${!c.owner?`<button class="p" data-a="claim">認領</button>`:c.stage!=='reject'?`<button data-a="handoff">交班</button>`:''}${c.stage!=='reject'&&c.stage!=='later'&&c.stage!=='screen'?`<button data-a="setlater">設為後續聯絡</button>`:''}${c.stage!=='reject'&&c.stage!=='screen'?`<button data-a="reject">淘汰</button>`:''}</div>
+   ${!c.owner?`<button class="p" data-a="claim">認領</button>`:c.stage!=='reject'?`<button data-a="handoff">交班</button>`:''}${c.stage!=='reject'&&c.stage!=='later'&&c.stage!=='screen'?`<button data-a="setlater">設為後續聯絡</button>`:''}${c.stage!=='reject'&&c.stage!=='screen'?`<button data-a="reject">淘汰</button>`:''}<button data-a="delcand" style="color:#E60012">刪除</button></div>
    <div class="steps">${steps}</div>${recontactBar(c)}
    <details class="more" ${matchMedia('(min-width:901px)').matches?'open':''}><summary>基本資料與狀態</summary>
    <div class="row" style="margin-top:12px"><label class="small mute" style="flex:1 1 180px">狀態（可自訂）<select id="f-status">${[...new Set([c.status,...S.statuses])].map(x=>`<option ${x===c.status?'selected':''}>${esc(x)}</option>`).join('')}</select></label>

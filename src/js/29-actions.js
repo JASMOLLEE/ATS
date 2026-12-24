@@ -2,6 +2,8 @@
 const dutyBusy=(u,d,q)=>S.cands.filter(k=>k.callAppt&&!k.callAppt.done&&k.callAppt.hr===u&&k.stage!=='reject'&&dkey(k.callAppt.at)===d&&slotIdx(k.callAppt.at)===q);
 let phoneSel=null;const cur=()=>{const h=location.hash.slice(1);return h.startsWith('cand-')?byId(h.slice(5)):h.startsWith('phone-')?byId(h.slice(6)):h==='phone'?byId(phoneSel):null};
 const autoReview=c=>{if(!c.review){c.review={state:'pending',sentAt:Date.now(),note:''};c.status='待主管審核';log(c,'電訪完成，自動送主管審核')}};
+const resumeUrl=c=>c.resume||c.callAppt?.info?.file||c.chatUrl||'';
+const resumeLink=c=>{const u=resumeUrl(c);return u&&/^https?:\/\//i.test(u)?`<a class="pill a" href="${esc(u)}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()">${c.resume||c.callAppt?.info?.file?'看履歷':'看 104 對話'}</a>`:`<span class="small mute">未附履歷連結</span>`};
 const val=id=>document.getElementById(id)?.value??'';
 function genSummary(c){const qs=script(c),A=c.call.answers;const pts=qs.map(q=>{const a=A[q.id];const v=a&&[a.pick,a.text].filter(Boolean).join('｜');return v?`${q.key}：${v.replace(/\n+/g,' ')}`:''}).filter(Boolean);
   const keep=c.summary;const rec=keep?.rec||'待確認';const fit=keep?.fit??({'推薦':80,'待確認':65,'不推薦':40}[rec]);
