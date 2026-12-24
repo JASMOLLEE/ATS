@@ -4,6 +4,7 @@ let phoneSel=null;const cur=()=>{const h=location.hash.slice(1);return h.startsW
 const autoReview=c=>{if(!c.review){c.review={state:'pending',sentAt:Date.now(),note:''};c.status='待主管審核';log(c,'電訪完成，自動送主管審核')}};
 const resumeUrl=c=>c.resume||c.callAppt?.info?.file||c.chatUrl||'';
 const resumeLink=c=>{const u=resumeUrl(c);return u&&/^https?:\/\//i.test(u)?`<a class="pill a" href="${esc(u)}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()">${c.resume||c.callAppt?.info?.file?'看履歷':'看 104 對話'}</a>`:`<span class="small mute">未附履歷連結</span>`};
+const chatBox=c=>{const h=(c.msgHist||[]).slice(-1)[0];if(!h&&!c.chatUrl)return '';return `<details style="margin-top:8px"><summary class="small"><b>104 對話</b>${h?'（'+fmt(h.at)+' 帶入）':''}</summary>${h?`<div style="white-space:pre-wrap;max-height:260px;overflow:auto;background:#faf7f2;border-radius:8px;padding:8px 12px;margin-top:6px" class="small">${esc(h.text)}</div>`:'<p class="small mute">尚未帶入對話內容，請用 104 一鍵帶入。</p>'}</details>`};
 const val=id=>document.getElementById(id)?.value??'';
 function genSummary(c){const qs=script(c),A=c.call.answers;const pts=qs.map(q=>{const a=A[q.id];const v=a&&[a.pick,a.text].filter(Boolean).join('｜');return v?`${q.key}：${v.replace(/\n+/g,' ')}`:''}).filter(Boolean);
   const keep=c.summary;const rec=keep?.rec||'待確認';const fit=keep?.fit??({'推薦':80,'待確認':65,'不推薦':40}[rec]);

@@ -42,7 +42,7 @@ function pcCard(c){const s=c.summary,qs=script(c),key=id=>(qs.find(q=>q.id===id)
   <tr><td class="lb">優勢亮點</td><td>${ul(ev.pros.map(esc))}</td></tr><tr class="pr"><td class="lb">潛在風險與顧慮</td><td>${ul(risk)}</td></tr><tr class="pr"><td class="lb">待確認事項</td><td>${ul(todo)}</td></tr></table>
   <div class="pf"><span>特力屋管家招募工作台｜候選人電訪圖卡</span><span>匹配度 ${s.fit}</span></div></div>`}
 function rvCard(c,full,rank){const r=c.review,s=c.summary,g=grade(c);const st={pending:['待審核','a'],pass:['已通過','gr'],fail:['不通過','r'],followup:['補問中','o']}[r.state];
-  return `<article class="card"><div class="row" style="gap:8px"><span class="gb g${g}" title="評級 ${g}">${g}</span><span class="pill ${st[1]}">${st[0]}</span>${r.state==='pending'?`${light(c)}<span class="small mute">${waitTxt(c)}</span>`:''}<span class="small mute">目前：${SL[c.stage]}</span>${resumeLink(c)}</div>
+  return `<article class="card"><div class="row" style="gap:8px"><span class="gb g${g}" title="評級 ${g}">${g}</span><span class="pill ${st[1]}">${st[0]}</span>${r.state==='pending'?`${light(c)}<span class="small mute">${waitTxt(c)}</span>`:''}<span class="small mute">目前：${SL[c.stage]}</span>${resumeLink(c)}</div>${chatBox(c)}
  ${pcCard(c)}
  ${r.note?`<p class="small" style="margin:0"><span class="mute">HR 備註：</span>${esc(r.note)}</p>`:''}
  ${r.ask&&r.reply?`<p class="small" style="margin:0"><span class="mute">先前補問：</span>${esc(r.ask)}<br><span class="mute">HR 回覆：</span>${esc(r.reply)}</p>`:''}${r.state==='followup'?`<p class="small" style="margin:0"><span class="mute">已退回補問：</span>${esc(r.ask)}</p>`:''}
