@@ -8,7 +8,7 @@ const { make, profiles, PW } = require('./seed');
 const PORT = +process.env.PORT || 8787;
 
 let DB = {};
-function reset() { DB = make(); }
+function reset() { DB = make(); DB.chat = []; }
 reset();
 const TABLES = ['candidates', 'duty', 'outreach', 'offers', 'msgs', 'app_kv'];
 
@@ -25,9 +25,9 @@ const body = req => new Promise(r => { let s = ''; req.on('data', d => s += d); 
 
 const clients = new Set();
 const enc = (c, o) => c.v2 ? JSON.stringify([o.join_ref ?? null, o.ref ?? null, o.topic, o.event, o.payload]) : JSON.stringify(o);
-function broadcast(table, type, rec) {
-  for (const c of clients) for (const b of c.binds) if (b.table === table && (b.event === '*' || b.event === type))
-    c.ws.send(enc(c, { topic: c.topic, event: 'postgres_changes', payload: { ids: [b.id], data: { schema: 'public', table, commit_timestamp: new Date().toISOString(), type, record: type === 'DELETE' ? {} : rec, old_record: type === 'DELETE' ? rec : {}, columns: [], errors: null } }, ref: null }));
+function broadcast(table, type, rec, may = () => true) {
+  for (const c of clients) if (may(c)) for (const b of c.binds) if (b.table === table && (b.event === '*' || b.event === type))
+    c.ws.send(enc(c, { topic: b.topic, event: 'postgres_changes', payload: { ids: [b.id], data: { schema: 'public', table, commit_timestamp: new Date().toISOString(), type, record: type === 'DELETE' ? {} : rec, old_record: type === 'DELETE' ? rec : {}, columns: [], errors: null } }, ref: null }));
 }
 
 const srv = http.createServer(async (req, res) => {
@@ -64,6 +64,15 @@ const srv = http.createServer(async (req, res) => {
     if (m) {
       const t = m[1], sub = subOf(req.headers.authorization);
       if (!sub) return send(res, 401, { message: 'no jwt' });
+      if (t === 'chat') {   // 聊天室：欄位式資料表，群組權限比照 chat.sql
+        const can = r => r === 'all' || (userOf(req.headers.authorization) || {}).role === 'hr', q = k => (u.searchParams.get(k) || '').replace(/^eq\./, '');
+        if (req.method === 'GET') return send(res, 200, DB.chat.filter(x => can(x.room) && x.room === q('room')).slice(-200).reverse());
+        if (req.method === 'POST') {
+          const b = await body(req); if (!can(b.room)) return send(res, 403, { message: 'new row violates row-level security policy' });
+          const x = { id: b.id, room: b.room, uid: sub, body: b.body, at: new Date().toISOString() }; DB.chat.push(x); broadcast('chat', 'INSERT', x, c => x.room === 'all' || (profiles.find(p => p.id === c.uid) || {}).role === 'hr'); return send(res, 201);
+        }
+        if (req.method === 'DELETE') { const i = DB.chat.findIndex(x => x.id === q('id') && x.uid === sub); if (i >= 0) broadcast('chat', 'DELETE', { id: DB.chat.splice(i, 1)[0].id }); return send(res, 204) }
+      }
       if (t === 'profiles') return send(res, 200, profiles.map(({ id, name, role, base, active, created_at }) => ({ id, name, role, base, active, created_at })));
       if (!TABLES.includes(t)) return send(res, req.method === 'GET' ? 200 : 201, req.method === 'GET' ? [] : null);   // snapshots、ai_usage 等：本機回空
       const rows = DB[t];
@@ -98,17 +107,17 @@ const srv = http.createServer(async (req, res) => {
 
 const wss = new WebSocketServer({ server: srv, path: '/realtime/v1/websocket' });
 wss.on('connection', (ws, rq) => {
-  const c = { ws, binds: [], topic: '', v2: /vsn=2/.test(rq.url) }; clients.add(c);
+  const c = { ws, binds: [], uid: null, v2: /vsn=2/.test(rq.url) }; clients.add(c);
   ws.on('close', () => clients.delete(c));
   ws.on('message', m => {
     let d = JSON.parse(m); if (Array.isArray(d)) d = { join_ref: d[0], ref: d[1], topic: d[2], event: d[3], payload: d[4] };
     if (d.event === 'heartbeat') return ws.send(enc(c, { topic: 'phoenix', event: 'phx_reply', payload: { status: 'ok', response: {} }, ref: d.ref }));
     if (d.event === 'phx_join') {
-      c.topic = d.topic; const pc = (d.payload.config && d.payload.config.postgres_changes) || [];
-      c.binds = pc.map((x, i) => ({ id: i + 1, table: x.table, event: x.event }));
-      ws.send(enc(c, { topic: d.topic, event: 'phx_reply', payload: { status: 'ok', response: { postgres_changes: c.binds.map(b => ({ id: b.id, event: b.event, schema: 'public', table: b.table })) } }, ref: d.ref, join_ref: d.join_ref }));
+      c.uid = subOf(d.payload.access_token); const pc = (d.payload.config && d.payload.config.postgres_changes) || [];
+      const mine = pc.map((x, i) => ({ id: i + 1, topic: d.topic, table: x.table, event: x.event })); c.binds = c.binds.filter(b => b.topic !== d.topic).concat(mine);
+      ws.send(enc(c, { topic: d.topic, event: 'phx_reply', payload: { status: 'ok', response: { postgres_changes: mine.map(b => ({ id: b.id, event: b.event, schema: 'public', table: b.table })) } }, ref: d.ref, join_ref: d.join_ref }));
     }
-    if (d.event === 'phx_leave') { clients.delete(c); ws.send(enc(c, { topic: d.topic, event: 'phx_reply', payload: { status: 'ok', response: {} }, ref: d.ref, join_ref: d.join_ref })) }
+    if (d.event === 'phx_leave') { c.binds = c.binds.filter(b => b.topic !== d.topic); ws.send(enc(c, { topic: d.topic, event: 'phx_reply', payload: { status: 'ok', response: {} }, ref: d.ref, join_ref: d.join_ref })) }
   });
 });
 srv.listen(PORT, () => {

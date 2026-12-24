@@ -244,6 +244,9 @@ dialog.big .imp2{flex:1;min-height:0;display:grid;grid-template-columns:410px mi
 @media(min-width:1200px){.kpi{gap:16px}.kpi div{padding:18px 22px}.kpi b{font-size:38px}.dash{gap:20px}.grid2{gap:20px}}
 .cal.rost .h .blk{display:flex;gap:4px;justify-content:center;margin-top:6px}.cal.rost .h .blk .s{background:#fff;color:#444;border:1px solid var(--line);border-radius:8px;padding:0 9px;min-height:24px;font-size:12px;font-weight:600}.cal.rost .h .blk .s.on{background:#222;color:#fff;border-color:#222}.cal.rost .h.t .blk .s{color:#444}.cal.rost .h.t .blk .s.on{color:#fff}
 .dcl td select{max-width:130px}
+.chc{display:flex;flex-direction:column;gap:10px;margin-top:12px}.chl{height:calc(100dvh - 330px);min-height:240px;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding:2px 4px}
+.chm{max-width:min(78%,640px);align-self:flex-start}.chm.mine{align-self:flex-end}.chm.mine>.small{text-align:right}.chb{white-space:pre-wrap;overflow-wrap:anywhere;border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin-top:2px;width:fit-content}.chm.mine .chb{background:#EC6C0022;border-color:#EC6C0055;margin-left:auto}
+.chd{align-self:center;font-size:12px;opacity:.7}.chf{display:flex;gap:8px;align-items:flex-end}.chf textarea{flex:1;min-width:0;resize:none}.chn{background:#E60012;color:#fff;border-radius:9px;padding:0 6px;font-size:12px}.chm .lk{border:0;background:none;padding:0 4px;min-height:0;font-size:12px;text-decoration:underline;cursor:pointer}
 </style>
 </head>
 <body>
@@ -516,7 +519,7 @@ async function enter(user){
   const p=USERS.find(u=>u.id===user.id);
   if(!p){authMsg=`帳號 ${user.email} 還沒有設定角色，請管理者在 Supabase 的 profiles 表新增這個人。`;loaded=false;await sb.auth.signOut();me=null;await loadRoster();render();return}
   me={...p};if(me.role==='hr'){let s='';try{s=localStorage.getItem(SKEY)||''}catch(e){}me.shift=s||me.base}
-  authMsg='';aiCheck().then(()=>{if(/^(phone|cand)/.test(location.hash.slice(1)))render()});if(me.role!=='dir'){if(applyOffers())save();if(migQ())save();if(!synced.app_kv.size)push(true)}view.ch=defCh();listen();if(!location.hash)location.hash=land();render()}
+  authMsg='';aiCheck().then(()=>{if(/^(phone|cand)/.test(location.hash.slice(1)))render()});if(me.role!=='dir'){if(applyOffers())save();if(migQ())save();if(!synced.app_kv.size)push(true)}view.ch=defCh();listen();chatStart();if(!location.hash)location.hash=land();render()}
 const byId=id=>S.cands.find(c=>c.id===id);
 const log=(c,text,by)=>{c.timeline.unshift({t:Date.now(),by:by||me?.name||'系統',text})};
 const toast=m=>{const de=document.getElementById('dlgerr');if(de&&document.getElementById('dlg').open)de.textContent=m;const t=document.getElementById('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),2400)};
@@ -663,6 +666,7 @@ function shell(active,body){
   const items=isDir()?[['dash','整體概況']]:isMsg()?[['home','首頁'],['import','104 一鍵帶入'],['calls','電訪行事曆'],['sent','發送登記'],['list','候選人'],['tools','功能設定']]:isHR()?[['home','首頁'],['calls','電訪行事曆'],['phone','電訪頁'],['list','候選人']]:[['pending','待審核',pend],['review','已完成電訪'],['calls','電訪行事曆'],['calendar','面試行事曆'],['msgs','訊息',unread],['roster','排班'],['list','候選人'],['log','操作紀錄'],...(isAdm()?[['admin','版本還原']]:[])];
   if(isHR()){const hi=items.findIndex(x=>x[0]==='home');if(hi>=0)items.splice(hi+1,0,['perf','我的招募成效'])}
   {const li=items.findIndex(x=>x[0]==='list');if(li>=0)items.splice(li,0,['region','各地招募'],['mlog','主管訊息紀錄'])}
+  items.push(['chat','聊天室',active==='chat'?0:chatUnreadAll()]);
   return `<div class="app"><aside class="side"><div class="logo">${logoHtml()}</div>
   <nav>${items.map(([h,l,n])=>`<a href="#${h}" class="${active===h?'on':''}">${l}${n?`<b>${n}</b>`:''}</a>`).join('')}</nav></aside><div class="mainwrap"><header class="top"><div class="me"><span id="sync" class="sync ${syncState}" title="${esc(syncErr)}">${syncLabel()}</span><span>${esc(me.name)}｜${ROLE_N[me.role]}${isHR()&&!isMsg()&&dutyList(Date.now()).includes(me.id)?'｜<b>值班中</b>':''}</span>${isHR()?`<div class="seg" role="group" aria-label="班別"><button data-a="setshift" data-v="phone" class="${isMsg()?'':'on'}">電話班</button><button data-a="setshift" data-v="msg" class="${isMsg()?'on':''}">訊息班</button></div><button data-a="goroster" class="${active==='roster'?'p':''}">排班</button>`:''}${isDir()?'':(isHR()?'<button data-a="dirwrite">寫給主管</button>':'')+'<button data-a="backup">備份</button>'}<button data-a="logout">登出</button></div></header><main>${body}</main></div></div>`}
 
@@ -1409,7 +1413,7 @@ function twStats(){const o={};TWM.forEach(([n])=>{const g=(S.regions||{})[n]||{}
 const NG_R=['經驗不符','溝通表達不佳','無法配合排班','無法配合外勤','薪資期待落差','面試未通過（其他）'];
 const LOGO_SVG='<svg viewBox="0 0 26 30" width="22" height="26" aria-hidden="true"><path d="M1 4 L11 0 V26 L1 30Z" fill="#E4701E"/><path d="M15 0 L25 4 V30 L15 26Z" fill="#F08A3A"/></svg>';
 const logoHtml=(sub='招募團隊')=>`<span class="lg">${LOGO_SVG}<b>特力屋</b><i></i><b>${sub}</b></span>`;
-function dirShell(body){return `<div class="dirapp"><header class="dbar">${logoHtml()}<span class="sp"></span><span class="small mute">${esc(me.name)}｜${ROLE_N[me.role]}</span><button class="g" data-a="logout">登出</button></header><main class="dmain">${body}</main></div>`}
+function dirShell(body){return `<div class="dirapp"><header class="dbar">${logoHtml()}<span class="sp"></span><span class="small mute">${esc(me.name)}｜${ROLE_N[me.role]}</span>${/^#chat/.test(location.hash)?`<a href="#${land()}">回主頁</a>`:`<a href="#chat">聊天室${chatUnreadAll()?` <b class="chn">${chatUnreadAll()}</b>`:''}</a>`}<button class="g" data-a="logout">登出</button></header><main class="dmain">${body}</main></div>`}
 const DT=[['ov','決策總覽'],['act','主動招募'],['vac','各地招募'],['cum','累積報表'],['trend','門市招募趨勢'],['iv','面談與到職']];
 const dtbl=(heads,rows,empty='目前沒有資料',ra=true)=>`<div class="dtw"><table><thead><tr>${heads.map((h,i)=>`<th ${i&&ra?'class="r"':''}>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map((x,i)=>`<td ${i&&ra?'class="r"':''}>${x}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="${heads.length}" class="mute">${empty}</td></tr>`}</tbody></table></div>`;
 const dk=(rows,hi=0)=>`<div class="dkr">${rows.map(([l,v,s],i)=>`<div class="dk ${i===hi?'hi':''}"><span>${l}</span><b>${v}</b><small>${s||''}</small></div>`).join('')}</div>`;
@@ -1513,11 +1517,59 @@ function evalPC(c){const s=c.summary||{};if((s.pros&&s.pros.length)||(s.cons&&s.
   return {pros:pros.slice(0,4),cons:cons.slice(0,4),ask:ask.slice(0,3)}}
 const pcLists=(c,n=3)=>{const e=evalPC(c),li=(a,cl)=>a.length?`<ul class="${cl}">${a.slice(0,n).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'<span class="mute small">—</span>';return `<div class="pcn"><div><h4>優點</h4>${li(e.pros,'pp')}</div><div><h4>缺點／顧慮</h4>${li(e.cons,'pq')}</div>${e.ask.length?`<div class="pca"><h4>待確認</h4><span class="small">${esc(e.ask.join('、'))}</span></div>`:''}</div>`};
 
+/* ---------- 聊天室：全部人／實習生兩個群組（獨立資料表 chat，不走 COLL 整批同步；權限由資料庫 RLS 控管） ---------- */
+const CHAT_ROOMS={all:'全部人',intern:'實習生'};
+let chatRows=[],chatErr='',chatCh=null,chatSending=false;const chatDraft={all:'',intern:''};
+const chatRoomsOf=()=>isHR()?['all','intern']:['all'];
+const chatRoom=()=>chatRoomsOf().includes(view.chatRoom)?view.chatRoom:'all';
+const chatSeenKey=r=>`tlw-chat-seen-${me?.id}-${r}`;
+const chatSeen=r=>{try{return +localStorage.getItem(chatSeenKey(r))||0}catch(e){return 0}};
+const chatIn=r=>chatRows.filter(x=>x.room===r);
+const chatUnread=r=>{const s=chatSeen(r);return chatIn(r).filter(x=>x.uid!==me?.id&&x.t>s).length};
+const chatUnreadAll=()=>chatRoomsOf().reduce((n,r)=>n+chatUnread(r),0);
+const chatMark=r=>{const t=Math.max(0,...chatIn(r).map(x=>x.t));if(t>chatSeen(r))try{localStorage.setItem(chatSeenKey(r),t)}catch(e){}};
+const chatRow=x=>({id:x.id,room:x.room,uid:x.uid,body:x.body,t:+new Date(x.at)});
+function chatPut(x){const i=chatRows.findIndex(y=>y.id===x.id);if(i>=0)chatRows[i]=x;else chatRows.push(x);chatRows.sort((a,b)=>a.t-b.t)}
+async function chatFetch(){
+  const who=me?.id;const rs=await Promise.all(chatRoomsOf().map(r=>sb.from('chat').select('id,room,uid,body,at').eq('room',r).order('at',{ascending:false}).limit(200)));
+  if(me?.id!==who)return false;const bad=rs.find(r=>r.error);
+  if(bad){chatErr=bad.error.message||'讀取失敗';return false}
+  chatErr='';chatRows=rs.flatMap(r=>r.data.map(chatRow)).sort((a,b)=>a.t-b.t);return true}
+/* 資料表還沒建立時只有聊天室不能用，不影響其他頁；用獨立頻道，避免拖垮主要同步 */
+async function chatStart(){if(chatCh){sb.removeChannel(chatCh);chatCh=null}chatRows=[];chatErr='';
+  let ok=false;try{ok=await chatFetch()}catch(e){chatErr=e.message||String(e)}
+  chatRefresh();if(!ok)return;
+  chatCh=sb.channel('ats-chat').on('postgres_changes',{event:'*',schema:'public',table:'chat'},p=>{
+    if(p.eventType==='DELETE')chatRows=chatRows.filter(x=>x.id!==p.old?.id);
+    else if(p.new?.id&&chatRoomsOf().includes(p.new.room))chatPut(chatRow(p.new));
+    chatRefresh()}).subscribe(s=>{if(s==='SUBSCRIBED')chatFetch().then(chatRefresh).catch(()=>{})})}
+const chatOpen=()=>!!document.getElementById('chatlog');
+/* 在聊天頁只換訊息區，不重畫輸入框，打到一半的字不會被洗掉 */
+function chatRefresh(){if(!me)return;const L=document.getElementById('chatlog');if(!L){laterRender();return}
+  if(chatErr||L.dataset.err){laterRender();return}
+  const end=L.scrollHeight-L.scrollTop-L.clientHeight<80;L.innerHTML=chatLog();if(end)L.scrollTop=L.scrollHeight;
+  if(!document.hidden)chatMark(chatRoom());const t=document.getElementById('chattabs');if(t)t.innerHTML=chatTabs()}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&me&&chatOpen())chatRefresh()});
+const chatTabs=()=>chatRoomsOf().map(r=>{const n=r===chatRoom()?0:chatUnread(r);return `<button data-a="chatroom" data-v="${r}" class="${r===chatRoom()?'on':''}">${CHAT_ROOMS[r]}${n?` <b class="chn">${n}</b>`:''}</button>`}).join('');
+function chatLog(){const L=chatIn(chatRoom());if(!L.length)return '<p class="mute">還沒有留言，發第一則吧。</p>';let day='';
+  return L.map(x=>{const d=fmtD(x.t),u=USERS.find(y=>y.id===x.uid),mine=x.uid===me.id;const h=d!==day?`<div class="chd">${d}</div>`:'';day=d;
+    return h+`<div class="chm ${mine?'mine':''}"><div class="small mute">${esc(UN(x.uid))}${u?'｜'+(u.role==='hr'?(u.base==='msg'?'訊息班':'電話班'):ROLE_N[u.role]):''}　${fmt(x.t).slice(6)}${mine?` <button class="lk" data-a="chatdel" data-id="${esc(x.id)}">刪除</button>`:''}</div><div class="chb">${esc(x.body)}</div></div>`}).join('')}
+function chatPage(){const r=chatRoom();if(!chatErr&&!document.hidden)chatMark(r);
+  const body=chatErr?`<div class="card" id="chatlog" data-err="1"><b>聊天室還不能用</b><p class="small">${/schema cache|does not exist|PGRST205/i.test(chatErr)?'資料庫還沒有 chat 資料表。請管理者在 Supabase SQL Editor 執行 chat.sql，再按重試。':esc(chatErr)}</p><button data-a="chatretry">重試</button></div>`
+    :`<div class="card chc"><div id="chatlog" data-room="${r}" class="chl" role="log" aria-label="${CHAT_ROOMS[r]}群組訊息">${chatLog()}</div><div class="chf"><textarea id="f-chatmsg" rows="2" maxlength="2000" aria-label="留言內容" placeholder="在「${CHAT_ROOMS[r]}」留言，Enter 送出，Shift+Enter 換行">${esc(chatDraft[r])}</textarea><button class="p" data-a="chatsend">送出</button></div></div>`;
+  return shell('chat',`<h1>聊天室</h1><div class="row" style="margin-top:10px"><div class="seg" id="chattabs" role="group" aria-label="群組">${chatTabs()}</div><span class="small mute">${r==='all'?'所有成員都看得到':'只有實習生（電話班、訊息班）看得到'}</span></div>${body}`)}
+async function chatSend(){const el=document.getElementById('f-chatmsg'),r=chatRoom(),body=(el?.value||'').trim();if(!body||chatSending)return;chatSending=true;
+  const id=uid('h');try{const {error}=await sb.from('chat').insert({id,room:r,body});if(error)throw error;
+    chatDraft[r]='';const n=document.getElementById('f-chatmsg');if(n&&chatRoom()===r&&n.value.trim()===body)n.value='';
+    if(!chatRows.some(x=>x.id===id))chatPut({id,room:r,uid:me.id,body,t:Date.now()});chatRefresh();const L=document.getElementById('chatlog');if(L)L.scrollTop=L.scrollHeight}
+  catch(e){toast('沒有送出：'+(e.message||e))}finally{chatSending=false}}
+document.addEventListener('input',e=>{if(e.target.id==='f-chatmsg')chatDraft[chatRoom()]=e.target.value});
+document.addEventListener('keydown',e=>{if(e.target.id==='f-chatmsg'&&e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&e.keyCode!==229){e.preventDefault();chatSend()}});
 function render(){if(/^#offer=/.test(location.hash))return;const app=document.getElementById('app');
   if(!me){app.innerHTML=login();return}
   let h=location.hash.slice(1)||'home';const route=h.split('-')[0];
   const allow=isAdm()?['admin']:isDir()?['dash']:isMgr()?['pending','review','calendar','calls','list','cand','card','msgs','roster','log',...(isAdm()?['admin']:[])]:isMsg()?['home','helper','calls','sent','roster','list','cand']:isMgr()?['review','calendar','list','cand']:['home','list','calls','roster','phone','cand'];
-  allow.push('region','mlog');if(isHR())allow.push('perf');if(isHR())allow.push('import','tools');
+  allow.push('region','mlog','chat');if(isHR())allow.push('perf');if(isHR())allow.push('import','tools');
   if(!allow.includes(route)){h=land();history.replaceState(null,'','#'+h)}
   let html;
   if(h.startsWith('cand-'))html=detail(h.slice(5));
@@ -1529,6 +1581,7 @@ function render(){if(/^#offer=/.test(location.hash))return;const app=document.ge
   else if(h.startsWith('phone')&&isHR()&&!isMsg())html=phonePage(h.slice(6));
   else if((h==='perf'||h.startsWith('perf-'))&&isHR())html=perfPage(h);
   else if(h==='mlog')html=mlogPage();
+  else if(h==='chat')html=chatPage();
   else if(h==='review')html=review();
   else if(h==='import'&&isHR())html=importPage();
   else if(route==='card'&&isMgr())html=cardPage();
@@ -1541,7 +1594,9 @@ function render(){if(/^#offer=/.test(location.hash))return;const app=document.ge
   else if(h==='admin'&&isAdm())html=adminPage();
   else if(h==='msgs'&&isMgr())html=msgsPage();
   else html=isHR()?homeX():home();
+  const o=document.getElementById('chatlog'),keep=o&&o.dataset.room===chatRoom()&&o.scrollHeight-o.scrollTop-o.clientHeight>=80?o.scrollTop:-1;
   app.innerHTML=html;
+  {const L=document.getElementById('chatlog');if(L)L.scrollTop=keep>=0?keep:L.scrollHeight}
   const set=(id,v)=>{const e=document.getElementById(id);if(e)e.value=v};
   set('f-scope',view.scope);set('f-ch',view.ch);set('f-type',view.type);set('f-src',view.src||'');}
 addEventListener('hashchange',()=>{render();scrollTo(0,0)});
@@ -1670,7 +1725,7 @@ ACT_PARTS.push(({e,b,a,c})=>({
    async dologin(){const who=document.getElementById('f-who'),email=(who&&who.value)||val('f-acct').trim(),pw=val('f-pw'),er=document.getElementById('lerr');if(!sb){er.textContent='連線元件沒有載入，請重新整理';return}if(!email||!pw){er.textContent=who?'請輸入通關碼':'請輸入 Email 與密碼';return}
      b.disabled=true;er.textContent='';const {data,error}=await sb.auth.signInWithPassword({email,password:pw});b.disabled=false;
      if(error){er.textContent=/invalid/i.test(error.message)?(who&&who.value?'通關碼錯誤':'Email 或密碼錯誤'):'登入失敗：'+error.message;return}try{localStorage.setItem('ats_last',email)}catch(e){}await enter(data.user)},
-   async logout(){try{rtCh?.unsubscribe?.()}catch(e){}if(loaded&&dirty())await doPush();try{await sb.auth.signOut()}catch(e){}me=null;loaded=false;USERS=[];S=emptyState();for(const t in synced)synced[t].clear();history.replaceState(null,'',location.pathname);render()},
+   async logout(){try{rtCh?.unsubscribe?.();if(chatCh)sb.removeChannel(chatCh)}catch(e){}chatCh=null;chatRows=[];chatDraft.all=chatDraft.intern='';if(loaded&&dirty())await doPush();try{await sb.auth.signOut()}catch(e){}me=null;loaded=false;USERS=[];S=emptyState();for(const t in synced)synced[t].clear();history.replaceState(null,'',location.pathname);render()},
    backup(){openRestore()},
    export(){exportCsv()},
    setcb(){const v=val('f-cb');if(!v)return toast('請選擇時間');c.callback=+new Date(v);log(c,'設定回撥 '+fmt(c.callback));save();render()},
@@ -1763,6 +1818,13 @@ ACT_PARTS.push(({e,b,a,c})=>({
    goroster(){location.hash='roster'},
    addsent(){const d=val('f-sd'),n=Math.floor(+val('f-sn'));if(!d||d>toLocalDate(Date.now()))return toast('日期不可空白或晚於今天');if(!(n>=1&&n<=500))return toast('人數請填 1–500');S.outreach.push({id:uid('o'),d,u:me.id,n,kind:val('f-sk'),note:val('f-snote').trim()});save();render();toast(`已登記 ${n} 人`)},
    delsent(){S.outreach=S.outreach.filter(x=>!(x.id===b.dataset.id&&x.u===me.id));save();render()},
+}));
+/* 動作表（聊天室）：由 29z-actions-dispatch.js 合併 */
+ACT_PARTS.push(({b})=>({
+   chatroom(){view.chatRoom=b.dataset.v;render()},
+   chatsend(){chatSend()},
+   chatretry(){chatStart()},
+   chatdel(){const id=b.dataset.id;modal('刪除留言','<p>刪除後所有人都看不到這則留言。</p>',()=>{sb.from('chat').delete().eq('id',id).then(({error})=>{if(error)return toast('沒有刪除：'+error.message);chatRows=chatRows.filter(x=>x.id!==id);chatRefresh()})},'刪除')},
 }));
 /* 點擊分派：把各 29x-actions-*.js 的動作表合併後依 data-a 執行 */
 document.addEventListener('click',e=>{

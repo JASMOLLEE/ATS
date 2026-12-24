@@ -20,6 +20,7 @@ const NOISE=/\/api\/ai\/|ERR_CONNECTION_REFUSED|Failed to load resource/;
       await p.fill('#f-pw','ats2026');await p.click('[data-a=dologin]');await p.waitForTimeout(1500);
       const hashes=await p.evaluate(()=>[...new Set([...document.querySelectorAll('a[href^="#"]')].map(a=>a.getAttribute('href')))].slice(0,20));
       for(const h of hashes){await p.evaluate(h=>{location.hash=h},h);await p.waitForTimeout(250)}
+      if(who==='測試總監'){await p.evaluate(()=>{location.hash='dash'});await p.waitForTimeout(250)}
       const body=await p.evaluate(()=>document.body.innerText.length);const ok=(hashes.length>=3||(who==='測試總監'&&body>200))&&!errs.length;if(!ok)bad++;
       console.log((ok?'PASS ':'FAIL ')+who+' 頁數 '+hashes.length+(errs.length?' '+JSON.stringify(errs.slice(0,3)):''));
       await p.close();
