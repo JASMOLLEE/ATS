@@ -29,7 +29,7 @@ ACT_PARTS.push(({e,b,a,c})=>({
      const L=t=>fmtD(t).slice(5)+'（週'+WK[wdOf(t)]+'）'+fmt(t).slice(6);
      const mk=ts=>ts.length===1?`${nm} 您好，感謝您的回覆！想請問 ${L(ts[0])} 方便進行約 15 分鐘的電話訪談嗎？若不方便，也請告訴我們您方便的時間，期待您的回覆，謝謝！`:`${nm} 您好，感謝您的回覆！想與您進行約 15 分鐘的電話訪談，預計安排在以下時段：\n${ts.map((t,i)=>`${i+1}. ${L(t)}`).join('\n')||'（請先選時段）'}\n請問以上時段有哪個不方便嗎？若都方便，我們會先安排第 1 個時段；若有不方便或想調整，也請告訴我們您方便的時間，謝謝！`;
      const c0=e||{id:'imp'+ix,name:nm,prefer:cl.prefer,lastReply:{text:x.snippet}};if(!e)c0.prefer=cl.prefer;
-     const cat=cl.cat===3||cl.cat===4?cl.cat:2,taken=takenSet(c0.id),pool=allFree().filter(t=>t<Date.now()+7*864e5);
+     const kc=window.__amMode?0:impK[ix],cat=kc===3||kc===4?kc:cl.cat===3||cl.cat===4?cl.cat:2,taken=takenSet(c0.id),pool=allFree().filter(t=>t<Date.now()+7*864e5);
      window.__impIx=ix;window.__impMk=mk;window.__impSel=cat===2&&!cl.human?assignSlots(c0,1).slice():[];window.__impAuto=cat===2&&!cl.human;window.__impSlotChip=window.__impAuto;hlp.amS=hlp.amS||{};if(cat===2)hlp.amS['imp'+ix]=window.__impSel.slice();
      window.__impSug=[];const add=(l,tx,hi)=>{window.__impSug.push(tx);return `<option value="${window.__impSug.length-1}">${hi?'★ ':''}${esc(l)}</option>`};
      let chips='',first='';
@@ -48,7 +48,7 @@ ACT_PARTS.push(({e,b,a,c})=>({
      else if(window.opener&&!window.opener.closed){window.opener.postMessage({ats:'fill',name:x?.name||'',text:t},'*');toast('已填入 104 輸入框，請確認後自己按傳送')}
      else cp().then(()=>toast('已複製，請到 104 貼上'),()=>toast('請手動複製'))},
    chatcopy(){navigator.clipboard.writeText(val('f-chat')).then(()=>toast('已複製'),()=>toast('無法自動複製，請手動選取'))},
-   impsent(){const d=window.__amMode?{list:[window.__amx]}:impData();if(!d)return;const ix=+b.dataset.i,x=d.list[ix],cat=(window.__amMode?window.__amcl:(impCls.res?.[ix]||{})).cat===3?3:2;
+   impsent(){const d=window.__amMode?{list:[window.__amx]}:impData();if(!d)return;const ix=+b.dataset.i,x=d.list[ix],cat=(!window.__amMode&&impK[ix]===3)||(window.__amMode?window.__amcl:(impCls.res?.[ix]||{})).cat===3?3:2;
      modal('確認已送出',`<p>你已經在 104 按下「傳送訊息」，把這則訊息送給「${esc(x.name)}」了嗎？</p><p class="small mute">確認後系統會記錄為「${cat===3?'訊息婉拒':'已傳時段，待對方回覆'}」，並從這份清單移除。還沒按傳送請先取消。</p>`,()=>{recSent(x,cat,['imp'+ix]);impCls={sig:'',busy:false,res:{},err:''}},'確認已送出')},
    impcopy(){const t=document.querySelector('[data-impr="'+b.dataset.i+'"]');if(t)navigator.clipboard.writeText(t.value).then(()=>toast('已複製，貼到 104 回覆即可'),()=>toast('無法自動複製，請手動選取'))},
    impreclass(){const d=impData();if(d){impCls={sig:'',busy:false,res:{},err:''};render()}},
