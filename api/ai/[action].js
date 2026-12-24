@@ -1,4 +1,4 @@
-// Vercel 函式：/api/ai/status、/api/ai/fill、/api/ai/summary、/api/ai/reply
+// Vercel 函式：/api/ai/status、/api/ai/fill、/api/ai/summary、/api/ai/reply、/api/ai/classify，以及 ai-core.js 的 EXTRA（screen、interview、rejects、weekly）
 // 只需要在 Vercel 設定環境變數 ANTHROPIC_API_KEY（Claude Console 的金鑰）；金鑰不會進網頁。
 const core=require('../../server/ai-core');
 module.exports=(req,res)=>core.als.run({in:0,out:0},()=>handle(req,res));
@@ -15,6 +15,7 @@ async function handle(req,res){
     if(a==='summary'){if(!Array.isArray(b.answers))return send(400,{error:'缺少 answers'});{const o=await core.aiSummary(b);await core.logUsage(req,a,true);return send(200,o)}}
     if(a==='reply'){if(!b.message)return send(400,{error:'缺少 message'});{const o=await core.aiReply(b);await core.logUsage(req,a,true);return send(200,o)}}
     if(a==='classify'){if(!Array.isArray(b.items))return send(400,{error:'缺少 items'});{const o=await core.aiClassify(b);await core.logUsage(req,a,true);return send(200,o)}}
+    const x=Object.hasOwn(core.EXTRA,a)&&core.EXTRA[a];if(x){const m=x.bad(b);if(m)return send(400,{error:m});const o=await x.fn(b);await core.logUsage(req,a,true);return send(200,o)}
     send(404,{error:'not found'});
-  }catch(e){console.error(a,e.message);if(['fill','summary','reply','classify'].includes(a))await core.logUsage(req,a,false);send(e.code>=400&&e.code<600?e.code:502,{error:e.message})}
+  }catch(e){console.error(a,e.message);if(['fill','summary','reply','classify',...Object.keys(core.EXTRA)].includes(a))await core.logUsage(req,a,false);send(e.code>=400&&e.code<600?e.code:502,{error:e.message})}
 }

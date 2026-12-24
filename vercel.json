@@ -1,1 +1,15 @@
-{ "functions": { "api/ai/[action].js": { "maxDuration": 60 } } }
+{
+  "buildCommand": "mkdir -p public && cp index.html public/index.html",
+  "outputDirectory": "public",
+  "functions": {
+    "api/ai/[action].js": {
+      "maxDuration": 60
+    }
+  },
+  "crons": [
+    {
+      "path": "/api/purge-audio",
+      "schedule": "0 19 * * *"
+    }
+  ]
+}

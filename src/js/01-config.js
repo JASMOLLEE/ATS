@@ -22,7 +22,6 @@ const dutyList=(t,st)=>{const si=slotIdx(t);if(si<0)return [];const k=dkey(t),s=
 const pickDuty=(t,st)=>{const L=dutyList(t,st);if(!L.length)return null;const s=st||S,k=dkey(t);const load=u=>(s.cands||[]).filter(c=>c.callAppt&&!c.callAppt.done&&c.callAppt.hr===u&&dkey(c.callAppt.at)===k).length;return L.slice().sort((a,b)=>load(a)-load(b))[0]};
 const weekMon=()=>{const t=dayStart(Date.now());return t-wdOf(t)*D+weekOff*7*D};
 /* 下拉選項：與「特力屋管家招募工作台」Excel 一致 */
-const STORES=['林口中山店','三重集美店','新莊幸福店','樹林樹新店','大安安和店','基隆義一店','南港興華店','汐止新台店','蘆洲集賢店','蘆洲長安店','大同重慶店','淡水中山北店','板橋北門店','板橋合宜店','永和得和店','新莊店','內湖店','士林店','土城店','新店店','中和店','三峽店','南崁店','其他'];
 const TAS=['1 門市服務','2 業務','3 居家產業','4 重返職場','5 修繕愛好者','6 應屆生','其他'];
 const VIAS=['104 訊息邀約','直接致電','其他'];
 const DECL_CAT=['薪資','地點通勤','工作內容','業績壓力','輪班工時','職涯規劃','其他'];
@@ -48,6 +47,6 @@ const parseDate=s=>{const [y,m,d]=s.split('-').map(Number);return +new Date(y,m-
 const uid=p=>p+(crypto.randomUUID?crypto.randomUUID().replace(/-/g,'').slice(0,16):Date.now().toString(36)+Math.random().toString(36).slice(2,10));
 const opts=(L,sel,blank)=>(blank!==undefined?`<option value="">${esc(blank)}</option>`:'')+L.map(x=>`<option ${x===sel?'selected':''}>${esc(x)}</option>`).join('');
 
-function mk(o){const now=Date.now();return Object.assign({source:'104 主動邀約',jobType:'全職',stage:'invite',status:'待聯繫',owner:null,phone:'',email:'',ta:'',bg:'',resume:'',pre:'',card:'',id104:'',via:'104 訊息邀約',contactAt:now,firstReply:null,note:'',stay90:'',createdAt:now,
+function mk(o){const now=Date.now();return Object.assign({source:'104 主動邀約',jobType:'全職',stage:'invite',status:'待聯繫',owner:null,phone:'',email:'',ta:'',bg:'',county:'',store:'',resume:'',pre:'',card:'',id104:'',via:'104 訊息邀約',contactAt:now,firstReply:null,note:'',stay90:'',createdAt:now,
   callback:null,callAppt:null,handoff:null,call:{rec:'',answers:{}},summary:null,review:null,interview:null,offer:null,onboard:null,reject:null,prevStage:null,reached:['invite'],timeline:[]},o)}
 

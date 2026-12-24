@@ -15,3 +15,7 @@ drop policy if exists ai_usage_sel on public.ai_usage;
 create policy ai_usage_ins on public.ai_usage for insert to authenticated with check (public.is_member());
 create policy ai_usage_sel on public.ai_usage for select to authenticated using (public.is_admin());
 create index if not exists ai_usage_at on public.ai_usage (at desc);
+
+grant insert, select on public.ai_usage to authenticated;
+revoke all on public.ai_usage from anon;
+notify pgrst, 'reload schema';
