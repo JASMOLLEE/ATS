@@ -465,3 +465,8 @@ textarea.ref{color:#7A5A2E;background:#FFFAF2;border:1px dashed #D9A066}.refn{di
 table.stack tr.grp td{background:#FFF3E6}
 table.imt td:last-child{width:1%;white-space:nowrap}
 @media(max-width:760px){table.imt thead{display:none}table.imt,table.imt tbody,table.imt tr{display:block}table.imt td,table.imt td:last-child{display:block;width:auto;border:0;padding:3px 12px;white-space:normal}table.imt tr{border-bottom:1px solid #E5E5E5;padding:8px 0}table.imt tr.grp{padding:0}table.imt tr.grp td{padding:10px 12px}.imp2.dcv .cv{max-height:28vh}.imp2.dcv .scal{max-height:200px}}
+
+/* 錄取分析：表格格子裡的小字獨立一行 */
+.an td small{display:block;font-size:12px;opacity:.75;font-weight:400}
+.an td small.mute{opacity:.6}
+.an .dcard{margin-bottom:14px}.an .dtw{overflow-x:auto}.an td .mute{white-space:nowrap}
