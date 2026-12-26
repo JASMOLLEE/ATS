@@ -22,12 +22,13 @@ function ckRow(title,x,now){const tt=ckRaw(title),nm=ckRaw(String(title).split(/
     /* 名字和時間在同一行 */
     if(l.startsWith(nm)){const t1=ckTime(l.slice(nm.length).trim(),now);if(t1!==undefined){time=time||t1;return}}
     say.push(l)});return {time,say:say.join('')}}
-/* 系統上次看到這個人的時間和內容；沒看過回 null，分不清是誰回 'dup' */
-function ckKnown(name){const L=S.cands.concat(S.trash).filter(c=>c.name===name);if(L.length>1)return 'dup';const e=L[0];
-  if(e){const h=(e.msgHist||[]).slice(-1)[0];return {at:e.chatAt||(h?h.at-10*60e3:0),row:e.chatRow||'',last:h?String(h.text).trim().split('\n').pop():'',sent:e.sentTxt||''}}
-  const s=S.seen?.list?.[name];return s?{at:s.t,row:s.r,last:'',sent:''}:null}
+/* 系統上次看到這個人的時間和內容：候選人、刪除紀錄、還沒處理的清單、看過的紀錄，取最近一次；都沒有回 null */
+function ckKnown(name){const K=S.cands.concat(S.trash).filter(c=>c.name===name).map(e=>{const h=(e.msgHist||[]).slice(-1)[0];return {at:e.chatAt||(h?h.at-10*60e3:0),row:e.chatRow||'',last:h?String(h.text).trim().split('\n').pop():'',sent:e.sentTxt||''}});
+  S.impq.forEach(q=>{const x=q.iq;if(x.name===name&&x.ck)K.push({at:x.ck[1],row:x.ck[0],last:String(x.full||'').trim().split('\n').pop(),sent:''})});
+  const s=S.seen?.list?.[name];if(s)K.push({at:s.t,row:s.r,last:'',sent:''});
+  return K.sort((a,b)=>b.at-a.at)[0]||null}
 function chkRows(rows,now=Date.now()){const cnt={};rows.forEach(r=>cnt[r.n]=(cnt[r.n]||0)+1);
-  return rows.map(r=>{const k=ckKnown(r.n);if(!k)return 1;if(k==='dup'||cnt[r.n]>1||!k.at)return 2;
+  return rows.map(r=>{const k=ckKnown(r.n);if(!k)return 1;if(cnt[r.n]>1||!k.at)return 2;
     const {time,say}=ckRow(r.t,r.x,now);if(time&&time[1]<=k.at)return 0;/* 最後訊息比上次看的還早 */
     if(ckSame(say,k.sent))return 0;/* 最後一則是我們從系統送出的，對方還沒再回 */
     if(time&&time[0]>k.at)return 2;
@@ -35,12 +36,12 @@ function chkRows(rows,now=Date.now()){const cnt={};rows.forEach(r=>cnt[r.n]=(cnt
 addEventListener('message',ev=>{if(!CHK||ev.origin!=='https://vip.104.com.tw'||ev.data?.ats!=='check'||!Array.isArray(ev.data.rows)||!ev.source)return;
   const re=o=>ev.source.postMessage({ats:'checked',...o},ev.origin);
   if(!me){if(document.getElementById('f-pw'))re({state:'login'});return}/* 還在載入就先不回，書籤會再問 */
-  if(!loaded)return;if(!isHR())return re({state:'role'});re({state:'ok',need:chkRows(ev.data.rows)})});
+  if(!loaded)return;if(!isHR())return re({state:'role'});re({state:'ok',need:chkRows(ev.data.rows),wait:(impRaw()?0:impData()?.list?.length)||0})});
 /* 書籤這次讀過的每一列：姓名 → [最後訊息, 讀的時間] */
 const ckMap=o=>Object.fromEntries((o.seen||[]).map(([n,t,x,at])=>[n,[ckRow(t,x,at).say.slice(0,160),at]]));
-/* 記下看過了。清單上還沒處理的人不記，下次才會再出現；提醒「已約好但像婉拒」的人也不記 */
+/* 記下看過了。清單上還沒處理的人存在 S.impq（impqSync），不在這裡記；提醒「已約好但像婉拒」的人也不記 */
 function impMark(o){const m=ckMap(o),d=impData();if(!d||!Object.keys(m).length)return;let ch=0;const list={...(S.seen?.list||{})};
-  for(const n in m){const x=(d.list||[]).find(y=>y.name===n),L=S.cands.concat(S.trash).filter(c=>c.name===n),e=L[0];if((d.bkNo||[]).includes(n)||L.length>1)continue;
+  for(const n in m){const x=(d.list||[]).find(y=>y.name===n),L=S.cands.concat(S.trash).filter(c=>c.name===n),e=L[0];if((d.bkNo||[]).includes(n))continue;if(L.length>1){if(!x){list[n]={t:m[n][1],r:m[n][0]};ch=1}continue}
     if(e){if(!x||e.stage==='invite'&&e.lastReply?.text&&e.lastReply.text===chatLastTheirs(x.full)){e.chatRow=m[n][0];e.chatAt=m[n][1]}}
     else if(!x){list[n]={t:m[n][1],r:m[n][0]};ch=1}}
   if(ch){for(const n in list)if(list[n].t<Date.now()-7*D)delete list[n];S.seen={at:Date.now(),list}}}

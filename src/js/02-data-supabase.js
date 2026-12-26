@@ -1,14 +1,14 @@
 /* ---------- 資料：Supabase（四張表：candidates、duty、outreach、app_kv） ---------- */
 const cfg=(()=>{let c={};try{c=JSON.parse(localStorage.getItem(CKEY)||'{}')}catch(e){}return {url:SUPABASE_URL||c.url||'',key:SUPABASE_ANON_KEY||c.key||''}})();
 let sb=null;
-const emptyState=()=>({cands:[],trash:[],duty:[],outreach:[],offers:[],msgs:[],bank:DEF_BANK.map(x=>({...x})),scripts:{'全職':DEF_BANK.map(b=>b.id),'兼職':DEF_BANK.map(b=>b.id)},statuses:DEF_STATUSES.slice(),templates:DEF_TPL.map(x=>({...x})),goal:{text:'',by:'',at:0},regions:{},storeHC:JSON.parse(JSON.stringify(DEF_STOREHC)),aiRej:{at:0},rubric:{at:0},bkcfg:{at:0,roles:['hr','mgr']},bklog:{at:0,list:[]},seen:{at:0,list:{}},mig:0});
+const emptyState=()=>({cands:[],trash:[],impq:[],duty:[],outreach:[],offers:[],msgs:[],bank:DEF_BANK.map(x=>({...x})),scripts:{'全職':DEF_BANK.map(b=>b.id),'兼職':DEF_BANK.map(b=>b.id)},statuses:DEF_STATUSES.slice(),templates:DEF_TPL.map(x=>({...x})),goal:{text:'',by:'',at:0},regions:{},storeHC:JSON.parse(JSON.stringify(DEF_STOREHC)),aiRej:{at:0},rubric:{at:0},bkcfg:{at:0,roles:['hr','mgr']},bklog:{at:0,list:[]},seen:{at:0,list:{}},mig:0});
 let S=emptyState();
 let loaded=false,syncState='',syncErr='';
 const KV=['bank','scripts','statuses','templates','goal','regions','storeHC','aiRej','rubric','bkcfg','bklog','seen','mig'];
 /* 還沒人存過就不送出預設值，免得蓋掉別人剛存的 */
 const KV_LAZY=['rubric','bkcfg','bklog','seen'];
 const dutyId=x=>`${x.u}|${x.d}|${x.s}${x.g?'|'+x.g:''}`;
-const COLL={candidates:{get:()=>S.cands.concat(S.trash),set:v=>{S.cands=v.filter(x=>!x.del);S.trash=v.filter(x=>x.del)},id:x=>x.id},duty:{get:()=>S.duty,set:v=>S.duty=v,id:dutyId},outreach:{get:()=>S.outreach,set:v=>S.outreach=v,id:x=>x.id},offers:{get:()=>S.offers,set:v=>S.offers=v,id:x=>x.id},msgs:{get:()=>S.msgs,set:v=>S.msgs=v,id:x=>x.id},
+const COLL={candidates:{/* x.iq＝104 帶入後還沒處理的人，一人一筆；同時標 del，還開著舊版網頁的人不會把它當成候選人 */get:()=>S.cands.concat(S.trash,S.impq),set:v=>{S.cands=v.filter(x=>!x.del);S.trash=v.filter(x=>x.del&&!x.iq);S.impq=v.filter(x=>x.iq)},id:x=>x.id},duty:{get:()=>S.duty,set:v=>S.duty=v,id:dutyId},outreach:{get:()=>S.outreach,set:v=>S.outreach=v,id:x=>x.id},offers:{get:()=>S.offers,set:v=>S.offers=v,id:x=>x.id},msgs:{get:()=>S.msgs,set:v=>S.msgs=v,id:x=>x.id},
   /* 評分標準還沒人存過就不送出預設值，免得蓋掉主管剛存的 */
   app_kv:{get:()=>KV.filter(k=>!KV_LAZY.includes(k)||S[k]?.at||synced.app_kv.has(k)).map(k=>({id:k,v:S[k]})),set:v=>v.forEach(x=>{if(KV.includes(x.id))S[x.id]=x.v}),id:x=>x.id,wrap:x=>x.v,unwrap:(id,d)=>({id,v:d})}};
 const synced={};for(const t in COLL)synced[t]=new Map();
@@ -17,7 +17,7 @@ async function fetchAll(t){const out=[];for(let from=0;;from+=1000){const {data,
 async function loadAll(){
   const [P,...R]=await Promise.all([sb.from('profiles').select('id,name,role,base,active'),...Object.keys(COLL).map(fetchAll)]);
   if(P.error)throw P.error;USERS=P.data.filter(u=>u.active).map(u=>({...u,shift:u.base}));
-  const fresh=emptyState();S.cands=[];S.trash=[];S.duty=[];S.outreach=[];S.offers=[];S.msgs=[];KV.forEach(k=>S[k]=fresh[k]);
+  const fresh=emptyState();S.cands=[];S.trash=[];S.impq=[];S.duty=[];S.outreach=[];S.offers=[];S.msgs=[];KV.forEach(k=>S[k]=fresh[k]);
   Object.keys(COLL).forEach((t,i)=>{synced[t].clear();const C=COLL[t];const items=R[i].map(r=>C.unwrap?C.unwrap(r.id,r.data):r.data);
     if(t==='app_kv'){C.set(items);items.forEach(x=>synced[t].set(x.id,JSON.stringify(x.v)))}
     else{C.set(items);items.forEach(x=>synced[t].set(C.id(x),JSON.stringify(x)))}});
