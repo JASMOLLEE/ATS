@@ -43,6 +43,12 @@ const NOISE=/\/api\/ai\/|ERR_CONNECTION_REFUSED|Failed to load resource/;
     // 凍結分數：通過當下把分數記進時間軸（格式「凍結分數 N、A/B/C 級」）
     await mp.evaluate(()=>{location.hash='find'});await mp.fill('#f-fq','歐陽芷涵');await mp.waitForTimeout(300);const fid=await mp.locator('#fres .fdc a').first().getAttribute('href');await mp.evaluate(h=>{location.hash='cand-'+h.split('-').pop()},fid);await mp.waitForTimeout(400);
     const frz=await mp.evaluate(()=>/審核通過（凍結分數 \d+、[ABC] 級）/.test(document.body.innerText));done('通過時凍結分數',frz&&!mp.errs.length,String(frz));
+    // 不通過也要凍結：實際對范姜士傑按「不通過」，時間軸要出現「審核不通過（凍結分數 N、X 級）」
+    await mp.evaluate(()=>{location.hash='pending'});await mp.waitForSelector('.mrow');await mp.locator('.mrow:has-text("范姜士傑") .mgo').click();await mp.waitForSelector('.dbtn [data-a=m-fail]');
+    await mp.click('.dbtn [data-a=m-fail]');await mp.click('#dlgok');await mp.waitForTimeout(500);
+    await mp.evaluate(()=>{location.hash='find'});await mp.fill('#f-fq','范姜士傑');await mp.waitForTimeout(300);const fh=await mp.locator('#fres .fdc a').first().getAttribute('href');await mp.evaluate(h=>{location.hash='cand-'+h.split('-').pop()},fh);await mp.waitForTimeout(400);
+    const failTl=await mp.evaluate(()=>document.body.innerText);
+    done('不通過時凍結分數',/審核不通過（凍結分數 \d+、[ABC] 級）/.test(failTl)&&!mp.errs.length,String(/凍結分數/.test(failTl)));
     await mp.evaluate(()=>{location.hash='find'});await mp.fill('#f-fq','五金 門市');await mp.waitForTimeout(300);const f=await mp.locator('#fres .fdc').count();done('找人',f>=1&&!mp.errs.length,'「五金 門市」'+f+' 位');
     await mp.click('[data-tb=bell]');const bl=await mp.locator('#tbbell a').count();await mp.fill('#tbq','鄭雅婷');const tr=await mp.locator('#tbres a[href^="#c"]').count();await mp.fill('#tbq','');done('鈴鐺與上方搜尋',bl>=1&&tr>=1&&!mp.errs.length,`待辦 ${bl}、結果 ${tr}`);
     await mp.evaluate(()=>{location.hash='find'});await mp.click('#f-lcq');await mp.locator('#f-lcq').pressSequentially('高雄');await mp.press('#f-lcq','Enter');await mp.waitForTimeout(200);done('縣市可輸入',await mp.inputValue('#f-lcq')==='高雄市'&&!mp.errs.length,await mp.inputValue('#f-lcq'));await mp.fill('#f-lcq','');await mp.press('#f-lcq','Enter');await mp.waitForTimeout(200);
