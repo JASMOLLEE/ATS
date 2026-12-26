@@ -1,5 +1,7 @@
 /* ---------- 招募目標方向、有意願待回覆 ---------- */
-const goalBar=()=>S.goal?.text?`<div class="banner" style="margin-bottom:12px"><b>目前招募目標方向</b>（${esc(S.goal.by||'主管')}，${fmtD(S.goal.at)}）<br><span style="white-space:pre-line">${esc(S.goal.text)}</span></div>`:'';
+/* 首頁最上方：預設收起，點標題展開；重新整理後回到收起 */
+let goalOpen=false;
+const goalBar=()=>S.goal?.text?`<details class="banner goalb" id="goalb" ${goalOpen?'open':''}><summary><b>目前招募目標方向</b>（${esc(S.goal.by||'主管')}，${fmtD(S.goal.at)}）</summary><div>${esc(S.goal.text)}</div></details>`:'';
 const goalCard=()=>`<section class="card" style="margin-bottom:14px"><h2>目前招募目標方向</h2><p class="small mute" style="margin:4px 0 8px">會顯示給實習生（訊息班找人選、回訊息時參考）。</p><textarea id="f-goal" rows="3" placeholder="例：本月優先招土城、新莊門市，有零售或業務經驗者；北部優先">${esc(S.goal?.text||'')}</textarea><div class="acts"><button class="p" data-a="goalsave">儲存</button>${S.goal?.at?`<span class="small mute">上次更新：${esc(S.goal.by||'')} ${fmt(S.goal.at)}</span>`:''}</div></section>`;
 const impDecl=s=>/暫不考慮|不考慮|祝您找人順利|謝謝您的邀約|婉拒|不用了|不需要|沒興趣|無意願|敬請見諒|已有工作|已找到|不接受|不太適合/.test(s||'')||(NEG.test(s||'')&&!TT(s));
 const NEG=/不方便|沒辦法|無法|不行|不能|沒空|沒有空|不便|衝突/;

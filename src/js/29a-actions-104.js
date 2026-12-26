@@ -48,9 +48,9 @@ ACT_PARTS.push(({e,b,a,c})=>({
    chatcopy(){if(val('f-chat').includes(NO_SLOT))return toast('請先在日曆選時段');navigator.clipboard.writeText(val('f-chat')).then(()=>toast('已複製'),()=>toast('無法自動複製，請手動選取'))},
    impsent(){const d=window.__amMode?{list:[window.__amx]}:impData();if(!d)return;const ix=+b.dataset.i,x=d.list[ix],cat=(!window.__amMode&&impK[ix]===3)||(window.__amMode?window.__amcl:(impCls.res?.[ix]||{})).cat===3?3:2;
      const dcat=cat===3?val('f-dcat'):'';if(cat===3&&!dcat)return toast('請先看完訊息，選原因分類');
-     const md=cat===3?'':window.__impMode||'tpl',key='imp'+ix;
+     const md=cat===3?'':window.__impMode||'tpl',key='imp'+ix,txt=val('f-chat');
      modal('確認已送出',`<p>你已經在 104 按下「傳送訊息」，把這則訊息送給「${esc(x.name)}」了嗎？</p><p class="small mute">${md==='tpl'?'確認後會排到「待確認」最下面，對方有新訊息才會往上移。':`確認後系統會記錄為「${cat===3?'訊息婉拒':'已傳時段'}」${cat===3?'，並從這份清單移除':'，並排到「待確認」最下面'}。`}還沒按傳送請先取消。</p>`,()=>{
-       recSent(x,cat,md==='tpl'?null:[key],dcat);if(hlp.amS)delete hlp.amS[key];impCls={sig:'',busy:false,res:{},err:''}},'確認已送出')},
+       recSent(x,cat,md==='tpl'?null:[key],dcat,txt);if(hlp.amS)delete hlp.amS[key];impCls={sig:'',busy:false,res:{},err:''}},'確認已送出')},
    impcopy(){const t=document.querySelector('[data-impr="'+b.dataset.i+'"]');if(t)navigator.clipboard.writeText(t.value).then(()=>toast('已複製，貼到 104 回覆即可'),()=>toast('無法自動複製，請手動選取'))},
    impreclass(){const d=impData();if(d){impCC.clear();impCls={sig:'',busy:false,res:{},err:''};render()}},
    impdecl(){const d=impData();if(!d)return;const ix=[...document.querySelectorAll('[data-imp]:checked')].map(e=>+e.dataset.imp);if(!ix.length)return toast('請先勾選');ix.forEach(i=>impMake(d.list[i],d,true));

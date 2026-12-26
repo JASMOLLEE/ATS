@@ -126,6 +126,7 @@ tbody tr{cursor:pointer}tbody tr:hover{background:var(--chip)}
 .tl li::before{content:"";position:absolute;left:-7px;top:4px;width:12px;height:12px;border-radius:50%;background:var(--panel);border:2px solid var(--red)}
 .tl li:last-child{border-left-color:transparent}
 .banner{border-radius:10px;padding:10px 14px;background:var(--amberbg);color:var(--ink);border:1px solid var(--amber)}
+.goalb{margin-bottom:12px}.goalb summary{cursor:pointer}.goalb>div{white-space:pre-line;margin-top:8px}
 .banner.r{background:var(--albg);border-color:var(--al)}
 .fit{height:10px;background:var(--chip);border-radius:5px;overflow:hidden}.fit i{display:block;height:100%;background:var(--red)}
 .docs label{display:flex;gap:8px;align-items:center;padding:6px 0;cursor:pointer}
@@ -745,12 +746,12 @@ const locBar=(all,shown)=>all.length?`<div class="row lfb">${locFilter(all)}${vi
 /* ---------- 資料：Supabase（四張表：candidates、duty、outreach、app_kv） ---------- */
 const cfg=(()=>{let c={};try{c=JSON.parse(localStorage.getItem(CKEY)||'{}')}catch(e){}return {url:SUPABASE_URL||c.url||'',key:SUPABASE_ANON_KEY||c.key||''}})();
 let sb=null;
-const emptyState=()=>({cands:[],trash:[],duty:[],outreach:[],offers:[],msgs:[],bank:DEF_BANK.map(x=>({...x})),scripts:{'全職':DEF_BANK.map(b=>b.id),'兼職':DEF_BANK.map(b=>b.id)},statuses:DEF_STATUSES.slice(),templates:DEF_TPL.map(x=>({...x})),goal:{text:'',by:'',at:0},regions:{},storeHC:JSON.parse(JSON.stringify(DEF_STOREHC)),aiRej:{at:0},rubric:{at:0},bkcfg:{at:0,roles:['hr','mgr']},bklog:{at:0,list:[]},mig:0});
+const emptyState=()=>({cands:[],trash:[],duty:[],outreach:[],offers:[],msgs:[],bank:DEF_BANK.map(x=>({...x})),scripts:{'全職':DEF_BANK.map(b=>b.id),'兼職':DEF_BANK.map(b=>b.id)},statuses:DEF_STATUSES.slice(),templates:DEF_TPL.map(x=>({...x})),goal:{text:'',by:'',at:0},regions:{},storeHC:JSON.parse(JSON.stringify(DEF_STOREHC)),aiRej:{at:0},rubric:{at:0},bkcfg:{at:0,roles:['hr','mgr']},bklog:{at:0,list:[]},seen:{at:0,list:{}},mig:0});
 let S=emptyState();
 let loaded=false,syncState='',syncErr='';
-const KV=['bank','scripts','statuses','templates','goal','regions','storeHC','aiRej','rubric','bkcfg','bklog','mig'];
+const KV=['bank','scripts','statuses','templates','goal','regions','storeHC','aiRej','rubric','bkcfg','bklog','seen','mig'];
 /* 還沒人存過就不送出預設值，免得蓋掉別人剛存的 */
-const KV_LAZY=['rubric','bkcfg','bklog'];
+const KV_LAZY=['rubric','bkcfg','bklog','seen'];
 const dutyId=x=>`${x.u}|${x.d}|${x.s}${x.g?'|'+x.g:''}`;
 const COLL={candidates:{get:()=>S.cands.concat(S.trash),set:v=>{S.cands=v.filter(x=>!x.del);S.trash=v.filter(x=>x.del)},id:x=>x.id},duty:{get:()=>S.duty,set:v=>S.duty=v,id:dutyId},outreach:{get:()=>S.outreach,set:v=>S.outreach=v,id:x=>x.id},offers:{get:()=>S.offers,set:v=>S.offers=v,id:x=>x.id},msgs:{get:()=>S.msgs,set:v=>S.msgs=v,id:x=>x.id},
   /* 評分標準還沒人存過就不送出預設值，免得蓋掉主管剛存的 */
@@ -1035,7 +1036,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){const d=document.qu
 /* 選單依使用場景分組，組內照工作先後排；第三格為 1 的組平常用不到，桌機收進左下角設定選單。手機「更多」用同一份 */
 const navGroups=pend=>{const P=['人選',[['find','找人'],['list','候選人'],['hist','歷史人選庫',tellWait().length]]],roster=['roster','排班'],calls=['calls','電訪行事曆'];
   if(isMsg())return [['',[['home','首頁']]],['邀約與約時間',[['import','104 一鍵帶入'],calls,['sent','發送登記'],roster,['ask','補問',askWait().length]]],P,['招募方向',[['region','各地招募']],1],['紀錄與成效',[['perf','我的招募成效'],['analysis','錄取分析'],['trash','刪除紀錄']],1],['設定',[['rubric','評分標準'],['tools','功能設定']],1]];
-  if(isHR())return [['',[['home','首頁']]],['電訪',[['phone','電訪頁'],calls,roster]],P,['招募方向',[['region','各地招募']],1],['紀錄與成效',[['perf','我的招募成效'],['analysis','錄取分析'],['trash','刪除紀錄']],1],['設定',[['rubric','評分標準']],1]];
+  if(isHR())return [['',[['home','首頁']]],['電訪',[['phone','電訪頁'],calls,roster]],P,['招募方向',[['region','各地招募']],1],['紀錄與成效',[['perf','我的招募成效'],['analysis','錄取分析'],['trash','刪除紀錄']],1],['設定',[['rubric','評分標準'],['tools','功能設定']],1]];
   return [['審核與面談',[['pending','待審核',pend],['confirm','待確認',cfmList().length],['result','面談結果',resWait().length]]],['電訪',[['calls','電訪行事曆'],['review','已完成電訪'],roster]],P,['招募方向',[['region','各地招募'],['msgs','訊息']],1],['紀錄',[['analysis','錄取分析'],['log','操作紀錄'],['trash','刪除紀錄']],1],['設定',[['rubric','評分標準']],1]]};
 /* 每組可收合，收合狀態記在這台電腦（view.ngc）；目前頁面所在的組一律展開 */
 const navGrp=(t,L,active)=>{const A=L.map(([h,l,n])=>`<a href="#${h}" class="${active===h?'on':''}" ${active===h?'aria-current="page"':''}>${l}${n?`<b>${n}</b>`:''}</a>`).join('');if(!t)return `<div class="ng">${A}</div>`;
@@ -1717,25 +1718,34 @@ const BM_SRC=function(){var q=function(r,s){return r.querySelector(s)},t=functio
   /* 讀履歷：104 的履歷頁是開啟後才由程式畫出內容，直接抓原始碼是空的。先用看不見的內嵌頁等它畫完，不行再開一個小視窗讀，讀完關掉。
      畫完後按它的「列印」，以列印出來的內容為準；找不到列印才用履歷頁本身 */
   var PI='',ct=function(s){return String(s||'').replace(/[ \t]+/g,' ').replace(/\s*\n\s*/g,'\n').trim()},tx=function(b){var t=ct(b&&b.textContent),k=t.indexOf('最高學歷');if(k>40)t=t.slice(k-40);return t.slice(0,12000)},good=function(t){return t.length>60&&/最高學歷|工作經歷/.test(t)},
-  tp=function(d){return d&&d.body?ct(d.body.innerText).slice(0,12000):''},gp=function(t){return t.length>60&&/學歷|工作經歷|工作經驗/.test(t)},
+  tp=function(d){if(!d||!d.body)return '';var s=ct(d.body.innerText);[].slice.call(d.querySelectorAll('iframe')).forEach(function(f){try{s+='\n'+ct(f.contentDocument.body.innerText)}catch(x){}});return s.trim().slice(0,12000)},gp=function(t){return t.length>60&&/學歷|教育(背景|程度)|工作經歷|工作經驗/.test(t)},
   wt=function(get,ms,cb,T,G){T=T||function(d){return d&&d.body?tx({textContent:d.body.innerText}):''};G=G||good;var n=0,p='',f=function(){var s='';n+=400;try{s=T(get())}catch(x){cb('');return}if(G(s)&&s===p){cb(s);return}if(n>=ms){cb(G(s)?s:'');return}p=s;setTimeout(f,400)};setTimeout(f,400)},
-  ifr=function(u){var f=document.createElement('iframe');f.setAttribute('sandbox','allow-same-origin allow-scripts allow-forms');f.style.cssText='position:fixed;left:-3000px;top:0;width:1200px;height:900px;border:0';f.onload=function(){try{if(!f.contentDocument)f.ng=1}catch(x){f.ng=1}};f.src=u;document.body.appendChild(f);return f},
+  ifr=function(u){var f=document.createElement('iframe');f.setAttribute('sandbox','allow-same-origin allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox');f.style.cssText='position:fixed;left:-3000px;top:0;width:1200px;height:900px;border:0';f.onload=function(){try{if(!f.contentDocument)f.ng=1}catch(x){f.ng=1}};f.src=u;document.body.appendChild(f);return f},
   pm=function(D){[].slice.call(D.styleSheets).forEach(function(s){var fx=function(m){if(!m||!m.mediaText)return;if(/\bprint\b/.test(m.mediaText)&&!/not\s+print/.test(m.mediaText))m.mediaText='all';else if(/\bscreen\b/.test(m.mediaText))m.mediaText='not all'};try{fx(s.media);[].slice.call(s.cssRules).forEach(function(r){fx(r.media)})}catch(x){}})},
-  prt=function(W,cb){var D,fin=0,cap='',buf='',n=0,h0='',end=function(s){if(fin)return;fin=1;window.__atsNP=s?0:(window.__atsNP||0)+1;cb(s)},A=function(e,k){return e.getAttribute(k)||''};
-    if(window.__atsNP>2){cb('');return}
+  /* 列印頁：先用看不見的內嵌頁，再直接抓網頁，最後照 104 自己的方式開小視窗（擋掉列印對話框，才不會卡住）。哪一種讀得到，後面的人就直接用那一種 */
+  ppg=function(u,nm,ft,OW,cb){var L=[],ks=[];try{new URL(u).searchParams.forEach(function(v,k){ks.push(k)})}catch(x){}PI+=' → '+u.split('?')[0]+(ks.length?'（參數 '+ks.join(',')+'）':'');
+    var S1=function(nx){var f=ifr(u),ln=0;wt(function(){if(f.ng)throw 0;return f.contentDocument},9000,function(s){var g=f.ng;f.remove();if(!s)PI+='；內嵌頁'+(g?'被擋':'讀到 '+ln+' 字');nx(s)},function(d){var t=tp(d);ln=t.length;return t},gp)},
+      S2=function(nx){fetch(u,{credentials:'include'}).then(function(r){var c=(r.headers.get('content-type')||'').split(';')[0];if(!/html|text/.test(c)){PI+='；直接抓 '+r.status+' '+c;return ''}return r.text().then(function(h){var t=htx(h);if(!gp(t))PI+='；直接抓 '+r.status+' '+t.length+' 字';return gp(t)?t:''})}).catch(function(){PI+='；直接抓失敗';return ''}).then(nx)},
+      S3=function(nx){var w=null,n=0,p='',best='',ln=0,ng=0,no=function(){};try{w=OW(u,nm||'atsprint',ft||'width=1000,height=800')}catch(x){}if(!w)try{w=window.open(u,'atsprint','width=1000,height=800')}catch(x){}if(!w){PI+='；小視窗被擋';nx('');return}
+        var tm=setInterval(function(){n++;var s='';try{w.print=no;if(!w.closed&&n%12===0){s=tp(w.document);ln=Math.max(ln,s.length)}}catch(x){ng=1}
+          var hit=gp(s)&&s===p;if(gp(s))best=s;if(n%12===0)p=s;if(hit||w.closed||n>400){clearInterval(tm);try{w.close()}catch(x){}if(!best)PI+='；小視窗'+(ng?'讀不到':'讀到 '+ln+' 字');nx(best)}},30)},
+      Q=[S1,S2,S3],k0=window.__atsPg,od=k0?[k0-1].concat([0,1,2].filter(function(k){return k!==k0-1})):[0,1,2],go=function(i){if(i>2){cb('');return}Q[od[i]](function(s){if(s){window.__atsPg=od[i]+1;PI+='；'+['內嵌頁','直接抓','小視窗'][od[i]]+'成功';cb(s)}else go(i+1)})};go(0)},
+  htx=function(h){var d=new DOMParser().parseFromString(h,'text/html');d.querySelectorAll('script,style,noscript').forEach(function(e){e.remove()});d.querySelectorAll('div,p,li,tr,h1,h2,h3,h4,br').forEach(function(e){e.appendChild(d.createTextNode('\n'))});return ct(d.body.textContent).slice(0,12000)},
+  prt=function(W,cb){var D,fin=0,cap='',cn='',cf='',OW=null,buf='',n=0,h0='',end=function(s){if(fin)return;fin=1;window.__atsNP=s?0:(window.__atsNP||0)+1;cb(s)},A=function(e,k){return e.getAttribute(k)||''};
+    if(window.__atsNP>1){cb('');return}
     try{D=W.document;h0=W.location.href}catch(x){end('');return}
     var L=[].slice.call(D.querySelectorAll('a,button,[role="button"],input[type="button"],[onclick],[title*="列印"],[aria-label*="列印"],[class*="print"],[id*="print"],[class*="Print"],li,span,i')).filter(function(e){var s=(e.textContent+(e.value||'')+A(e,'title')+A(e,'aria-label')+A(e,'alt')).replace(/\s+/g,'');return (/列印/.test(s)&&s.length<16)||/(btn|icon|button)[-_]?print|print[-_]?(btn|icon|button)/i.test(A(e,'class')+' '+A(e,'id'))}),
-      b=L.filter(function(e){return /^(A|BUTTON|INPUT)$/.test(e.tagName)})[0]||L[L.length-1];
+      ic=D.querySelector('.vip-icon-printer'),b=(ic&&(ic.closest('button,a,[role="button"]')||ic))||L.filter(function(e){return /^(A|BUTTON|INPUT)$/.test(e.tagName)})[0]||L[L.length-1];
     if(!b){PI='履歷頁上找不到「列印」';end('');return}
     PI='<'+b.tagName.toLowerCase()+' class="'+A(b,'class').slice(0,60)+'" id="'+A(b,'id').slice(0,40)+'">';
-    var go=function(u){try{u=new URL(u,h0).href}catch(x){end('');return}PI+=' → '+u.split('?')[0];var f=ifr(u);wt(function(){if(f.ng)throw 0;return f.contentDocument},9000,function(s){f.remove();end(s)},tp,gp)},
+    var go=function(u){try{u=new URL(u,h0).href}catch(x){end('');return}ppg(u,cn,cf,function(a,b,c){return (OW||window.open).call(OW?W:window,a,b,c)},end)},
       an=b.closest('a[href]'),hr=an?an.getAttribute('href'):'';
     if(hr&&!/^(javascript|#)/i.test(hr)){go(an.href);return}
     var grab=function(){if(fin)return;try{pm(D);var s=tp(D);if(gp(s)){PI+=' → print()';end(s)}}catch(x){}},no=function(){},
       fk={document:{write:function(h){buf+=h},writeln:function(h){buf+=h},open:no,close:no},print:no,close:no,focus:no,addEventListener:no,location:''};
-    try{W.print=function(){setTimeout(grab,0)};W.open=function(u){if(u&&!/^about:/.test(u))cap=String(u);return fk};b.click()}catch(x){end('');return}
+    try{W.print=function(){setTimeout(grab,0)};OW=W.open;W.open=function(u,a,c){if(u&&!/^about:/.test(u)){cap=String(u);cn=a||'';cf=c||''}return fk};b.click()}catch(x){end('');return}
     var w=function(){if(fin)return;n++;var lc=fk.location&&(fk.location.href||String(fk.location));if(cap||lc){go(cap||lc);return}
-      if(buf&&n>2){var d=new DOMParser().parseFromString(buf,'text/html');d.querySelectorAll('script,style').forEach(function(e){e.remove()});d.querySelectorAll('div,p,li,tr,h1,h2,h3,h4,br').forEach(function(e){e.appendChild(d.createTextNode('\n'))});var s=ct(d.body.textContent).slice(0,12000);if(gp(s)){PI+=' → write()';end(s);return}}
+      if(buf&&n>2){var s=htx(buf);if(gp(s)){PI+=' → write()';end(s);return}}
       try{if(W.location.href!==h0){var s2=tp(W.document);if(gp(s2)){PI+=' → 換頁';end(s2);return}}
         var fs=[].slice.call(D.querySelectorAll('iframe'));for(var i=0;i<fs.length;i++){var s3='';try{s3=tp(fs[i].contentDocument)}catch(x){}if(n>3&&gp(s3)){PI+=' → iframe';end(s3);return}}}catch(x){}
       if(n>14){end('');return}setTimeout(w,250)};setTimeout(w,250)},
@@ -1747,25 +1757,41 @@ const BM_SRC=function(){var q=function(r,s){return r.querySelector(s)},t=functio
     var sd=function(e){var c=e.parentElement;while(c&&c!==document.body){var ov=getComputedStyle(c).overflowY;if((ov==='auto'||ov==='scroll')&&c.scrollHeight>c.clientHeight)break;c=c.parentElement}c=c||document.body;var a=c.getBoundingClientRect(),r=e.getBoundingClientRect();return (a.right-r.right)<(r.left-a.left)?'我方：':'對方：'};
     if(!window.__atsFill){window.__atsFill=1;var ao=APP.replace(/^(https?:\/\/[^\/]+).*$/,'$1');window.addEventListener('message',function(ev){if(ev.origin!==ao||!ev.data||ev.data.ats!=='fill')return;var go=function(){var ta=document.querySelector('textarea.inputbox-textarea')||document.querySelector('textarea');if(!ta){alert('找不到 104 的訊息輸入框');return}var st=Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set;st.call(ta,String(ev.data.text||''));ta.dispatchEvent(new Event('input',{bubbles:true}));ta.focus()},n2=ev.data.name;if(n2){var it=[].slice.call(document.querySelectorAll('.chat-list-title')).filter(function(e){return (e.getAttribute('title')||'').indexOf(n2)===0})[0];if(it){it.click();setTimeout(go,900);return}}go()})}
     var rd=function(){var d2=[].slice.call(document.querySelectorAll('.chat-dialog-text')),W=window.innerWidth;return d2.map(function(e){var x=e.textContent.trim().replace(/\s+/g,' ');return (/我們是特力屋招募團隊/.test(x)?'我方：':sd(e))+x}).join('\n')},
-    all=[],ok5=function(e){var li=e.closest('li,[class*="chat-list-item"],[class*="list-item"]')||(e.parentElement&&e.parentElement.parentElement),tx=li?li.innerText:'',n=new Date(),rr=tx.match(/(\d+)\s*(分鐘|小時|天|週|個月|年)前/);if(rr)return rr[2]==='分鐘'||rr[2]==='小時'||(rr[2]==='天'&&+rr[1]<=2);var m=tx.match(/(\d{4})\/(\d{1,2})\/(\d{1,2})/),d;if(m)d=new Date(+m[1],m[2]-1,+m[3]);else{m=tx.match(/(?:^|\D)(\d{1,2})\/(\d{1,2})(?![\d:])/);if(!m)return true;d=new Date(n.getFullYear(),m[1]-1,+m[2]);if(d>n)d.setFullYear(d.getFullYear()-1)}return (n-d)/864e5<=2.99},getAll=function(){return [].slice.call(document.querySelectorAll('.chat-list-title')).filter(function(e){if(!ok5(e))return false;var t0=e.getAttribute('title')||'';return /全台擴大招募/.test(t0)&&/特力屋管家/.test(t0)&&/居家修繕顧問/.test(t0)})};
-    var run=function(){all=getAll();if(!all.length){alert('左側沒有「(特力屋_全台擴大招募)特力屋管家(居家修繕顧問)」的對話。');return}
-    if(!confirm('左側找到 '+all.length+' 位最近 2 天「(特力屋_全台擴大招募)特力屋管家(居家修繕顧問)」的對話（已讀、未讀都算）。\n只帶入對方有回覆的人；只有我們發出邀約、對方沒回的會略過。\n按「確定」＝依序自動點開並讀取（會變成已讀）；\n按「取消」＝什麼都不做。'))return;
+    all=[],rw=function(e){var li=e.closest('li,[class*="chat-list-item"],[class*="list-item"]')||(e.parentElement&&e.parentElement.parentElement);return li?li.innerText:''},ok5=function(e){var tx=rw(e),pl=tx.split('\n').map(function(l){return l.trim()}).filter(function(l){return /^((\d{4}[\/-])?\d{1,2}[\/-]\d{1,2}(\s+\d{1,2}:\d{2})?|\d+\s*(分鐘|小時|天|週|個月|年)前|(上午|下午|晚上)?\s*\d{1,2}:\d{2}|(今天|昨天|剛剛)(\s*\d{1,2}:\d{2})?)$/.test(l)})[0];if(pl){if(/^(今天|昨天|剛剛|上午|下午|晚上|\d{1,2}:)/.test(pl))return true;tx=pl.replace(/-/g,'/')}var n=new Date(),rr=tx.match(/(\d+)\s*(分鐘|小時|天|週|個月|年)前/);if(rr)return rr[2]==='分鐘'||rr[2]==='小時'||(rr[2]==='天'&&+rr[1]<=2);var m=tx.match(/(\d{4})\/(\d{1,2})\/(\d{1,2})/),d;if(m)d=new Date(+m[1],m[2]-1,+m[3]);else{m=tx.match(/(?:^|\D)(\d{1,2})\/(\d{1,2})(?![\d:])/);if(!m)return true;d=new Date(n.getFullYear(),m[1]-1,+m[2]);if(d>n)d.setFullYear(d.getFullYear()-1)}return (n-d)/864e5<=2.99},getAll=function(){return [].slice.call(document.querySelectorAll('.chat-list-title')).filter(function(e){if(!ok5(e))return false;var t0=e.getAttribute('title')||'';return /全台擴大招募/.test(t0)&&/特力屋管家/.test(t0)&&/居家修繕顧問/.test(t0)})};
+    /* 先開系統小視窗，把左側的名字和最後訊息交給它比對，只讀新的人和有更新的人；比對規則在系統這邊（chkRows） */
+    var AO=APP.replace(/^(https?:\/\/[^\/]+).*$/,'$1'),CK=null,BX=null,
+    /* 右下角顯示目前做到哪；彈出視窗被擋時給一個按鈕，按了就能繼續，不用重來 */
+    note=function(t,bt,fn){if(BX)BX.remove();BX=null;if(!t)return;BX=document.createElement('div');BX.id='atsnote';BX.style.cssText='position:fixed;right:20px;bottom:20px;z-index:2147483647;background:#222;color:#fff;padding:14px 18px;border-radius:10px;font:15px/1.6 sans-serif;max-width:320px;box-shadow:0 4px 16px rgba(0,0,0,.3)';var d=document.createElement('div');d.textContent='特力屋ATS：'+t;BX.appendChild(d);if(bt){var b=document.createElement('button');b.type='button';b.textContent=bt;b.style.cssText='margin-top:10px;background:#EC6C00;color:#fff;border:0;border-radius:6px;padding:8px 14px;font-size:15px;cursor:pointer';b.addEventListener('click',fn);BX.appendChild(b)}document.body.appendChild(BX)},
+    opn=function(u,nm,ft,cb){var w=null;try{w=window.open(u,nm,ft)}catch(x){}if(w){cb(w);return}note('瀏覽器擋住了彈出視窗。','按這裡繼續',function(){opn(u,nm,ft,cb)})};
+    var shut=function(){try{CK&&CK.close()}catch(x){}},nmOf=function(e){return (e.getAttribute('title')||'').split(/\s+/)[0]},
+    chk=function(cb){var rs=all.map(function(e){return {n:nmOf(e),t:e.getAttribute('title')||'',x:rw(e).slice(0,400)}}),n=0,mx=30,fin=0,tm=0,end=function(r){if(fin)return;fin=1;clearInterval(tm);window.removeEventListener('message',on);cb(r)},
+      on=function(ev){if(ev.origin!==AO||!ev.data||ev.data.ats!=='checked')return;if(ev.data.state==='login'){if(mx<600){mx=600;note('請在小視窗登入（訊息班帳號），登入後會自動繼續。')}return}end(ev.data)},ask=function(){n++;if(n>mx||CK.closed){end(null);return}try{CK.postMessage({ats:'check',rows:rs},AO)}catch(x){}};
+      note('和系統比對誰有更新…');opn(APP+'#check','atscheck','width=460,height=620',function(w){CK=w;note('和系統比對誰有更新…');window.addEventListener('message',on);tm=setInterval(ask,500);ask()})};
+    var run=function(){all=getAll();if(!all.length){note();alert('左側沒有「(特力屋_全台擴大招募)特力屋管家(居家修繕顧問)」的對話。');return}
+    var T1=document.title;document.title='[比對中] '+T1;chk(function(R){document.title=T1;note();
+    if(R&&R.state==='role'){shut();alert('目前登入的不是實習生帳號，請換成訊息班帳號後再按一次書籤。');return}
+    shut();var N=all.length,TL='\n按「確定」＝依序自動點開並讀取（會變成已讀）；\n按「取消」＝什麼都不做。';
+    if(R&&R.need&&R.need.length===N){var a1=R.need.filter(function(v){return v===1}).length,a2=R.need.filter(function(v){return v===2}).length;
+      if(!(a1+a2)){if(!confirm('最近 2 天的 '+N+' 位都看過了，沒有新訊息，不用再讀。\n按「取消」＝結束；\n按「確定」＝仍要全部重讀一次。'))return}
+      else{if(!confirm('要讀 '+(a1+a2)+' 位：新的 '+a1+' 位、有更新 '+a2+' 位。'+(N>a1+a2?'\n其他 '+(N-a1-a2)+' 位看過了、沒有新訊息，直接略過。':'')+TL))return;all=all.filter(function(e,k){return R.need[k]})}}
+    else if(!confirm('連不到特力屋ATS，沒辦法比對誰已經看過。\n按「取消」＝先不讀，稍後再按一次書籤；\n按「確定」＝'+N+' 位全部重讀。'))return;
     {
-      var out=[],noRep=[],fail=[],i=0,MX=Math.min(all.length,150),sg=function(){return rd()},tick=function(){
+      var out=[],noRep=[],fail=[],seen=[],i=0,MX=Math.min(all.length,150),sg=function(){return rd()},tick=function(){
         if(i>=MX||out.length>=60){document.title=document.title.replace(/^\[.*?\]\s*/,'');
-          if(!out.length){alert('讀了 '+i+' 位，沒有對方回覆的對話。'+(fail.length?'\n讀不到內容：'+fail.join('、'):''));return}
-          var en=function(){return btoa(unescape(encodeURIComponent(JSON.stringify({v:1,bv:6,m:'chats',list:out,noRep:noRep,fail:fail,pi:PI,left:all.length-i})))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')},b4=en();
+          if(!seen.length){note();alert('讀不到對話內容：'+fail.join('、')+'。請再按一次書籤。');return}
+          var en=function(){return btoa(unescape(encodeURIComponent(JSON.stringify({v:1,bv:9,m:'chats',list:out,seen:seen,noRep:noRep,fail:fail,pi:PI,left:all.length-i})))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')},b4=en();
           [6000,3000,1500,600,0].forEach(function(n){if(b4.length>1800000){out.forEach(function(o){o.resumeText=o.resumeText.slice(0,n)});b4=en()}});
-          if(!window.open(APP+'#imp='+b4,'_blank'))alert('瀏覽器擋住了彈出視窗，請允許後再按一次。');return}
-        var gr=function(cb){var ic=document.getElementById('vip-icon-resume');if(!ic){cb('','');return}var fd=false,done=function(u,t,p){if(fd)return;fd=true;cb(u||'',t||'',p?1:0)},lu='',load=function(u){var ab;try{ab=new URL(u,location.href).href}catch(x){done('','');return}lu=ab;live(ab,function(u,t,p){if(t){done(u,t,p);return}fetch(ab,{credentials:'include'}).then(function(r){return r.text()}).then(function(h){var d=new DOMParser().parseFromString(h,'text/html');d.querySelectorAll('script,style,noscript').forEach(function(n){n.remove()});d.querySelectorAll('div,p,li,tr,h1,h2,h3,h4,br').forEach(function(n){n.appendChild(d.createTextNode('\n'))});var ft=tx(d.body);done(ab,good(ft)?ft:'')}).catch(function(){done(ab,'')})})},an=ic.closest?ic.closest('a[href]'):null;setTimeout(function(){done(lu,'')},45000);if(an&&!/^javascript/i.test(an.getAttribute('href')||'')){load(an.href);return}var ow=window.open,cap='';window.open=function(u){cap=u?String(u):cap;return null};(ic.querySelector('i')||ic).click();var n=0,w=function(){n++;if(cap||n>12){window.open=ow;if(cap)load(cap);else done('','')}else setTimeout(w,250)};setTimeout(w,250)};
-        var e=all[i],tt2=e.getAttribute('title')||'',before=sg(),pb=location.pathname,pv=null;document.title='['+(i+1)+'/'+MX+' 讀取中] '+document.title.replace(/^\[.*?\]\s*/,'');e.click();var tries=0,w=function(){tries++;var cur=sg(),ok=cur&&cur===pv&&(cur!==before||(tries>5&&location.pathname!==pb)||tries>12);pv=cur;
+          note('讀完了，正在開啟系統…');opn(APP+'#imp='+b4,'_blank','',function(){note()});return}
+        var gr=function(cb){var ic=document.getElementById('vip-icon-resume');if(!ic){cb('','');return}var fd=false,done=function(u,t,p){if(fd)return;fd=true;cb(u||'',t||'',p?1:0)},lu='',load=function(u){var ab;try{ab=new URL(u,location.href).href}catch(x){done('','');return}lu=ab;live(ab,function(u,t,p){if(t){done(u,t,p);return}fetch(ab,{credentials:'include'}).then(function(r){return r.text()}).then(function(h){var d=new DOMParser().parseFromString(h,'text/html');d.querySelectorAll('script,style,noscript').forEach(function(n){n.remove()});d.querySelectorAll('div,p,li,tr,h1,h2,h3,h4,br').forEach(function(n){n.appendChild(d.createTextNode('\n'))});var ft=tx(d.body);done(ab,good(ft)?ft:'')}).catch(function(){done(ab,'')})})},an=ic.closest?ic.closest('a[href]'):null;setTimeout(function(){done(lu,'')},75000);if(an&&!/^javascript/i.test(an.getAttribute('href')||'')){load(an.href);return}var ow=window.open,cap='';window.open=function(u){cap=u?String(u):cap;return null};(ic.querySelector('i')||ic).click();var n=0,w=function(){n++;if(cap||n>12){window.open=ow;if(cap)load(cap);else done('','')}else setTimeout(w,250)};setTimeout(w,250)};
+        var e=all[i],tt2=e.getAttribute('title')||'',rx=rw(e).slice(0,400),before=sg(),pb=location.pathname,pv=null;document.title='['+(i+1)+'/'+MX+' 讀取中] '+document.title.replace(/^\[.*?\]\s*/,'');note('讀取第 '+(i+1)+'／'+MX+' 位，請不要關掉或切換這一頁。');e.click();var tries=0,w=function(){tries++;var cur=sg(),ok=cur&&cur===pv&&(cur!==before||(tries>5&&location.pathname!==pb)||tries>12);pv=cur;
           if(ok||tries>24){var nm0=tt2.split(/\s+/)[0],jb0=tt2.split(/\s+/).slice(1).join(' ').slice(0,80);
             if(!cur){fail.push(nm0);i++;tick();return}
+            seen.push([nm0,tt2,rx,Date.now()]);
             if(!/(^|\n)對方：/.test(cur)){noRep.push(nm0);i++;tick();return}
             var u0=(/\/message\/msgMaster\/\d+\/\d+/.test(location.pathname)?location.origin+location.pathname:'');
             gr(function(ru,rt,rp){out.push({pr:rp,url:u0,name:nm0,job:jb0,thread:cur.slice(-4000),resumeUrl:ru,resumeText:rt});i++;tick()})}else setTimeout(w,250)};setTimeout(w,300)};
-      tick();return}};
-    var ldAll=function(cb){var c0=document.querySelector('.chat-list-title'),sc=c0;while(sc&&sc!==document.body){var ov=getComputedStyle(sc).overflowY;if((ov==='auto'||ov==='scroll')&&sc.scrollHeight>sc.clientHeight)break;sc=sc.parentElement}if(!sc||sc===document.body){cb();return}var last=-1,same=0,n=0,T0=document.title,st=function(){var cur=document.querySelectorAll('.chat-list-title').length;document.title='[載入對話清單 '+cur+'] '+T0;var lt=document.querySelectorAll('.chat-list-title');if(cur===last)same++;else{same=0;last=cur}if(lt.length&&!ok5(lt[lt.length-1]))same=9;n++;if(same>=3||n>60){sc.scrollTop=0;document.title=T0;cb();return}sc.scrollTop=sc.scrollHeight;setTimeout(st,800)};st()};
+      tick();return}})};
+    var ldAll=function(cb){var c0=document.querySelector('.chat-list-title'),sc=c0;while(sc&&sc!==document.body){var ov=getComputedStyle(sc).overflowY;if((ov==='auto'||ov==='scroll')&&sc.scrollHeight>sc.clientHeight)break;sc=sc.parentElement}if(!sc||sc===document.body){cb();return}var last=-1,same=0,n=0,T0=document.title,st=function(){var cur=document.querySelectorAll('.chat-list-title').length;document.title='[載入對話清單 '+cur+'] '+T0;note('載入左側名單，目前 '+cur+' 個對話…');var lt=document.querySelectorAll('.chat-list-title');if(cur===last)same++;else{same=0;last=cur}if(lt.length&&!ok5(lt[lt.length-1]))same=9;n++;if(same>=3||n>60){sc.scrollTop=0;document.title=T0;cb();return}sc.scrollTop=sc.scrollHeight;setTimeout(st,800)};st()};
     ldAll(run);return}
   if(dt.length){var ti=[].slice.call(document.querySelectorAll('.chat-list-title')),pk=null;ti.forEach(function(e){if(!pk&&e.closest('[class*="active"],[class*="select"],[class*="current"]'))pk=e});
     var tt=((pk||ti[0]||{}).getAttribute?(pk||ti[0]).getAttribute('title'):'')||'',nm=tt.split(/\s+/)[0]||'',jb=tt.split(/\s+/).slice(1).join(' '),W=window.innerWidth,
@@ -1778,7 +1804,7 @@ const BM_SRC=function(){var q=function(r,s){return r.querySelector(s)},t=functio
   if(k0>=0&&bt0.indexOf('最高學歷',k0+4)<0&&bt0.indexOf('工作經歷')>=0&&document.querySelectorAll('[data-qa-id="resumeCard"]').length<2){
     var cl=function(s){return s.replace(/[ \t]+/g,' ').replace(/\s*\n\s*/g,'\n').trim()},id0=(location.href.match(/[?&]idno=([0-9a-zA-Z_-]+)/i)||['',''])[1];
     var nw=window.open('about:blank','_blank');if(!nw){alert('瀏覽器擋住了彈出視窗，請允許後再按一次。');return}try{nw.document.body.textContent='讀取履歷的列印版…'}catch(x){}
-    var sent=0,snd=function(u,p,ok){if(sent)return;sent=1;var j0=JSON.stringify({v:1,bv:6,m:'resume',pr:ok?1:0,pi:PI,url:location.href,id104:id0,head:cl(bt0.slice(0,k0)).slice(-600),text:ok?p:cl(bt0.slice(Math.max(0,k0-40))).slice(0,20000)}),b0=btoa(unescape(encodeURIComponent(j0))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');nw.location=APP+'#imp='+b0};setTimeout(function(){snd('','',0)},15000);live(location.href,snd);return}
+    var sent=0,snd=function(u,p,ok){if(sent)return;sent=1;var j0=JSON.stringify({v:1,bv:9,m:'resume',pr:ok?1:0,pi:PI,url:location.href,id104:id0,head:cl(bt0.slice(0,k0)).slice(-600),text:ok?p:cl(bt0.slice(Math.max(0,k0-40))).slice(0,20000)}),b0=btoa(unescape(encodeURIComponent(j0))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');nw.location=APP+'#imp='+b0};setTimeout(function(){snd('','',0)},50000);live(location.href,snd);return}
   var rows=[].slice.call(document.querySelectorAll('tr')),M='',L2=[],NR=[],now=new Date(),dk=now.getFullYear()+'/'+('0'+(now.getMonth()+1)).slice(-2)+'/'+('0'+now.getDate()).slice(-2);
   rows.forEach(function(r){var tx=r.innerText||'',tm=tx.match(/(\d{4})\/(\d{2})\/(\d{2})\s+(\d{2}):(\d{2})/);
     if(0){}
@@ -1786,7 +1812,7 @@ const BM_SRC=function(){var q=function(r,s){return r.querySelector(s)},t=functio
       if(pi>=1){M='resp';var jb0=(cs[pi+2]||''),rt=tx.match(/(\d+)\s*(分鐘|小時|天|週|個月|年)前/),ua=r.querySelector('a[href*="/message/msgMaster/"]');if((rt?(rt[2]==='分鐘'||rt[2]==='小時'||(rt[2]==='天'&&+rt[1]<=2)):(!tm||(Date.now()-new Date(+tm[1],tm[2]-1,+tm[3]))/864e5<=2.99))&&/全台擴大招募/.test(jb0)&&/特力屋管家/.test(jb0)&&/居家修繕顧問/.test(jb0)){if(/未回覆/.test(cs[pi]))NR.push(cs[pi-1]);else L2.push({url:ua?O+ua.getAttribute('href'):'',name:cs[pi-1],progress:cs[pi],snippet:(cs[pi+1]||'').slice(0,200),full:tx.replace(/\s+/g,' ').slice(0,3000),job:(cs[pi+2]||'').slice(0,60),phone:((tx.match(/09\d{2}[-\s]?\d{3}[-\s]?\d{3}/)||[''])[0]).replace(/\D/g,'')})}}}});
   if(!M){var bt=document.body.innerText||'',am,re2=/([^\s，。:：]{2,8})\s*在\s*(\d{1,2}:\d{2})\s*已(接受|拒絕|婉拒)/g;while((am=re2.exec(bt)))L2.push({name:am[1],state:am[3]==='接受'?'接受':'拒絕',at:am[2]});if(L2.length)M='accept'}
   if(M){if(!L2.length){alert(M==='resp'?'這一頁沒有最近 2 天內、對方有回覆的特力屋管家（全台擴大招募）人選。'+(NR.length?'\n對方未回覆、已略過：'+NR.length+' 位。':'')+'\n若職缺欄看不到，請把頁面往右捲或縮小再按一次。':'找不到可帶入的訊息。');return}
-    var j2=JSON.stringify({v:1,bv:6,m:M,list:L2.slice(0,100),noRep:NR}),b2=btoa(unescape(encodeURIComponent(j2))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+    var j2=JSON.stringify({v:1,bv:9,m:M,list:L2.slice(0,100),noRep:NR}),b2=btoa(unescape(encodeURIComponent(j2))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
     if(!window.open(APP+'#imp='+b2,'_blank'))alert('瀏覽器擋住了彈出視窗，請允許後再按一次。');return}
     var L=[].slice.call(document.querySelectorAll('[data-qa-id="resumeCard"], .resume-info.user-info')).map(one).filter(function(x){return x.name||x.id104});
   if(!L.length){var im=location.href.match(/[?&]idno=([0-9a-zA-Z_-]+)/i),id=im?im[1]:'',ne=q(document,'a.name, [data-qa-id="candidate-name"], .candidate-name, .user-name, h1'),ae=q(document,'li[data-qa-id="cardPreferArea"], [data-qa-id="preferred-area"]');
@@ -1837,8 +1863,8 @@ const impEnded=(x,e)=>{if(impKeep.has(x.name))return '';const dd=declDone(x);if(
 /* 婉拒原因用對方的話粗分，分不出來就留空給人選 */
 const declGuess=s=>[['薪資',/薪|待遇/],['地點通勤',/通勤|太遠|距離|地點|交通/],['業績壓力',/業績|業務性質|推銷/],['輪班工時',/輪班|排班|假日|工時|晚班/],['已有工作／不轉職',/已有工作|已找到|找到工作|錄取|到職|不轉職|沒有轉職/],['職涯規劃',/職涯|規劃/],['工作內容',/工作內容|職務|不太適合|不適合/],['暫不考慮',/暫不|暫時/]].find(([,r])=>r.test(s||''))?.[0]||'';
 function impAutoDecl(){const d=impData();if(d?.m!=='resp')return;(d.ended||[]).forEach(([n,w,x])=>{const e=impFind(x);if(w!=='婉拒且已回覆'||!e||e.stage==='reject'&&(e.reject?.reason!=='訊息婉拒'||e.reject.replied))return;const k=impMake(x,{m:'resp'},true);if(!k?.reject)return;k.reject.replied=true;k.reject.cat=k.reject.cat||declGuess(k.reject.note);log(k,'104 帶入：對方婉拒且我方已回覆，記成訊息婉拒、已回覆');impBF.decl.push(n)})}
-const impNote=d=>[d.bv>=6?'':'<b>你用的是舊版書籤</b>，請到「功能設定」刪掉舊的、重新拖一次，新版才會讀履歷的列印版。',d.bkNo?.length?`<b>已約好或面試中，但對方最新訊息像是婉拒：</b>${esc(d.bkNo.join('、'))}，請到 104 確認。`:'',(d.ended=(d.ended||[]).filter(([n])=>!impBF.decl.includes(n))).length?`<details><summary>已結束或已回覆婉拒，不顯示 ${d.ended.length} 位</summary>${d.ended.map(([n,w])=>`<button type="button" class="s" data-a="impkeep" data-n="${esc(n)}" title="按一下帶回清單">${esc(n)}（${w}）</button>`).join(' ')}</details>`:'',d.noRep?.length?`<details><summary>對方還沒回覆，不顯示 ${d.noRep.length} 位</summary>${esc(d.noRep.join('、'))}</details>`:'',d.fail?.length?`<b>讀不到對話內容：</b>${esc(d.fail.join('、'))}，請再按一次書籤。`:'',d.left>0?`還有 ${d.left} 位沒讀到（一次最多帶入 60 位），處理完請再按一次書籤。`:''].filter(Boolean).map(t=>`<div>${t}</div>`).join('');
-const impData=()=>{try{const s=sessionStorage.getItem('tlw-imp');if(!s)return null;const o=JSON.parse(decodeURIComponent(escape(atob(s.replace(/-/g,'+').replace(/_/g,'/')))));if(o&&o.m==='chats'&&o.list){o.m='resp';const nr=[];o.list=o.list.filter(x=>x.name&&x.thread).map(x=>({...x,thread:x.thread.replace(/^對方：(?=.*我們是特力屋招募團隊)/gm,'我方：')})).filter(x=>chatLastTheirs(x.thread)||(nr.push(x.name),false));o.noRep=[...(o.noRep||[]),...nr];o.list=o.list.map(x=>({url:x.url||'',name:x.name,job:x.job,progress:'有意願',snippet:chatLastTheirs(x.thread).slice(0,200),full:x.thread,resumeUrl:x.resumeUrl||'',resumeText:x.resumeText||'',pr:x.pr}))}if(o&&o.m==='resp'&&o.list){o.list=o.list.filter(x=>/^(有意願|無意願|不確定|面試(同意|不同意|婉拒|拒絕))/.test(x.progress||''));const n0=o.list.length;o.list=o.list.filter(x=>!x.job||(/全台擴大招募/.test(x.job)&&/特力屋管家/.test(x.job)&&/居家修繕顧問/.test(x.job)));o.skipped=n0-o.list.length;const n1=o.list.length;o.list=o.list.filter(x=>{const e=impFind(x);if(e&&x.url)e.chatUrl=x.url;const hide=!!(e&&((e.callAppt&&e.callAppt.confirmed!==false)||['interview','offer','onboard'].includes(e.stage)));if(hide&&e.stage!=='reject'&&impNo(x))(o.bkNo=o.bkNo||[]).push(x.name);return !hide});o.booked=n1-o.list.length;o.ended=[];o.list=o.list.filter(x=>{const w=impEnded(x,impFind(x));if(w)o.ended.push([x.name,w,x]);return !w});const n2=o.list.length;o.list=o.list.filter(x=>!impWaiting(impFind(x),x));o.waiting=n2-o.list.length}return o}catch(e){return null}};
+const impNote=d=>[d.bv>=9?'':'<b>你用的是舊版書籤</b>，請到「功能設定」刪掉舊的、重新拖一次，新版只讀新的人和有更新的人，履歷也能讀到列印版。',d.bkNo?.length?`<b>已約好或面試中，但對方最新訊息像是婉拒：</b>${esc(d.bkNo.join('、'))}，請到 104 確認。`:'',(d.ended=(d.ended||[]).filter(([n])=>!impBF.decl.includes(n))).length?`<details><summary>已結束或已回覆婉拒，不顯示 ${d.ended.length} 位</summary>${d.ended.map(([n,w])=>`<button type="button" class="s" data-a="impkeep" data-n="${esc(n)}" title="按一下帶回清單">${esc(n)}（${w}）</button>`).join(' ')}</details>`:'',d.fail?.length?`<b>讀不到對話內容：</b>${esc(d.fail.join('、'))}，請再按一次書籤。`:'',d.left>0?`還有 ${d.left} 位沒讀到（一次最多帶入 60 位），處理完請再按一次書籤。`:''].filter(Boolean).map(t=>`<div>${t}</div>`).join('');
+const impData=()=>{try{const s=sessionStorage.getItem('tlw-imp');if(!s)return null;const o=JSON.parse(decodeURIComponent(escape(atob(s.replace(/-/g,'+').replace(/_/g,'/')))));if(o&&o.m==='chats'&&o.list){o.m='resp';const nr=[],ck=ckMap(o);o.list=o.list.filter(x=>x.name&&x.thread).map(x=>({...x,thread:x.thread.replace(/^對方：(?=.*我們是特力屋招募團隊)/gm,'我方：')})).filter(x=>chatLastTheirs(x.thread)||(nr.push(x.name),false));o.noRep=[...(o.noRep||[]),...nr];o.list=o.list.map(x=>({url:x.url||'',name:x.name,job:x.job,progress:'有意願',snippet:chatLastTheirs(x.thread).slice(0,200),full:x.thread,resumeUrl:x.resumeUrl||'',resumeText:x.resumeText||'',pr:x.pr,ck:ck[x.name]}))}if(o&&o.m==='resp'&&o.list){o.list=o.list.filter(x=>/^(有意願|無意願|不確定|面試(同意|不同意|婉拒|拒絕))/.test(x.progress||''));const n0=o.list.length;o.list=o.list.filter(x=>!x.job||(/全台擴大招募/.test(x.job)&&/特力屋管家/.test(x.job)&&/居家修繕顧問/.test(x.job)));o.skipped=n0-o.list.length;const n1=o.list.length;o.list=o.list.filter(x=>{const e=impFind(x);if(e&&x.url)e.chatUrl=x.url;const hide=!!(e&&((e.callAppt&&e.callAppt.confirmed!==false)||['interview','offer','onboard'].includes(e.stage)));if(hide&&e.stage!=='reject'&&impNo(x))(o.bkNo=o.bkNo||[]).push(x.name);return !hide});o.booked=n1-o.list.length;o.ended=[];o.list=o.list.filter(x=>{const w=impEnded(x,impFind(x));if(w)o.ended.push([x.name,w,x]);return !w});const n2=o.list.length;o.list=o.list.filter(x=>!impWaiting(impFind(x),x));o.waiting=n2-o.list.length}return o}catch(e){return null}};
 /* 我們回過、對方訊息沒有更新：不重複列出，留在「待確認」最下面；對方再傳新訊息才會往上移 */
 const impWaiting=(e,x)=>!!(e&&e.stage==='invite'&&!e.callAppt&&e.sentSlotsAt&&e.sentKey&&e.sentKey===impKey(x));
 /* 已傳時段後對方回覆同意的時段（0＝沒有） */
@@ -1850,7 +1876,7 @@ function impBackfill(){const raw=sessionStorage.getItem('tlw-imp')||'';if(!raw||
   (o.list||[]).forEach(x=>{const L=S.cands.filter(c=>c.name===x.name);if(!L.length)return;if(L.length>1){impBF.dup.push(x.name);return}
     const e=L[0],had=!!e.resumeText;impProfile(e,x);if(x.url)e.chatUrl=x.url;if(e.stage==='invite'&&!e.callAppt&&e.sentSlotsAt&&e.sentKey&&e.sentKey!==impKey(x)){const t=chatLastTheirs(x.thread);if(t&&t!==e.lastReply?.text){e.lastReply={text:t,at:Date.now()};e.amSkip=0;log(e,'104 書籤：對方回覆「'+t.slice(0,60)+'」')}}if(!['reject','later'].includes(e.stage))impHist(e,x);/* 已結束的先不記，才分得出有沒有新訊息 */resAuto(e.id);
     if(!had&&e.resumeText){impBF.ok.push(e.name);log(e,'104 書籤：補上履歷')}else if(!had&&!['reject','later'].includes(e.stage))impBF.none.push(e.id)});
-  impAutoDecl();save()}
+  impAutoDecl();impMark(o);save()}
 /* 履歷有抓到但不是列印版：說清楚，並附上按鈕線索方便回報 */
 const impPrNote=o=>{if(!o||!(o.bv>=6)||o.m!=='chats')return '';const L=(o.list||[]).filter(x=>x.resumeText&&!x.pr);return L.length?`<div class="banner" style="margin-bottom:12px"><b>${L.length} 位沒讀到列印版，先用履歷頁內容：</b>${esc(L.map(x=>x.name).join('、'))}。<details><summary>回報用資訊</summary>${esc(o.pi||'沒有線索')}</details></div>`:''};
 const impBFBar=()=>{const {ok,none,dup,decl}=impBF;return impPrNote(impRaw())+(ok.length+none.length+dup.length+decl.length?`<div class="banner" style="margin-bottom:12px">${ok.length?`<b>已替 ${ok.length} 位補上履歷：</b>${esc(ok.join('、'))}。`:''}${decl.length?` <b>已自動記成訊息婉拒 ${decl.length} 位：</b>${esc(decl.join('、'))}。看錯時，到「歷史人選庫」按「重新聯絡」。`:''}${none.length?` <b>${none.length} 位抓不到履歷：</b>${none.map(id=>{const c=byId(id);return !c?'':c.resume&&/^https?:/i.test(c.resume)?`<a href="${esc(c.resume)}" target="_blank" rel="noopener noreferrer">${esc(c.name)}</a>`:esc(c.name)}).filter(Boolean).join('、')}。請點名字（或在 104）打開他的履歷頁，再按一次書籤。`:''}${dup.length?` 同名多人，請到履歷頁個別帶入：${esc(dup.join('、'))}。`:''}</div>`:'')};
@@ -1904,9 +1930,9 @@ dlg.addEventListener('close',()=>dlg.classList.remove('big'));
 /* 我們問過時段了沒：系統有記，或對話裡對方最後一則之前我方給過時間 */
 const impAsked=(e,x)=>{if(e?.sentSlotsAt&&e.offeredSlots?.length)return true;const L=String(x.full||'').split('\n');let i=L.length-1;while(i>=0&&!/^對方：/.test(L[i]))i--;while(i>=0&&!/^我方：/.test(L[i]))i--;return i>=0&&/以下時段|\d{1,2}[:：]\d{2}/.test(L[i])};
 const amTag=(yes,asked)=>yes?'同意時間':asked?'要改時間':'想約，給時段';
-function recSent(x,cat,keys,dcat){let e=impFind(x);
-  if(cat===3){const k=impMake(x,{m:'resp'},true);if(k?.reject){if(dcat&&k.reject.reason==='訊息婉拒')k.reject.cat=dcat;if(!k.reject.replied){k.reject.replied=true;log(k,'已禮貌回覆婉拒')}}save();toast('已標記為訊息婉拒，並記錄已回覆');return}
-  e=impMake(x,{m:'resp'},false);if(!e)return;let sl=[];if(keys)keys.concat([e.id]).some(k=>{const v=hlp.amS?.[k];if(v&&v.length){sl=v;return true}});if(keys&&!sl.length)sl=e.pendSlots||[];
+function recSent(x,cat,keys,dcat,txt){let e=impFind(x);const st=k=>{if(k&&txt)k.sentTxt=ckN(txt)};
+  if(cat===3){const k=impMake(x,{m:'resp'},true);st(k);if(k?.reject){if(dcat&&k.reject.reason==='訊息婉拒')k.reject.cat=dcat;if(!k.reject.replied){k.reject.replied=true;log(k,'已禮貌回覆婉拒')}}save();toast('已標記為訊息婉拒，並記錄已回覆');return}
+  e=impMake(x,{m:'resp'},false);if(!e)return;st(e);let sl=[];if(keys)keys.concat([e.id]).some(k=>{const v=hlp.amS?.[k];if(v&&v.length){sl=v;return true}});if(keys&&!sl.length)sl=e.pendSlots||[];
   e.offeredSlots=sl.slice();e.sentSlotsAt=Date.now();e.status=sl.length?'已傳時段，待對方回覆':'已回覆，待對方回覆';e.pendSlots=[];e.sentKey=x.am&&e.msgKey||impKey(x);e.notDecl=0;e.lastReply=null;e.replyTime=false;log(e,sl.length?'104 傳送電訪時段：'+sl.map(t=>fmtD(t).slice(5)+' '+fmt(t).slice(6)).join('、'):'104 已傳訊息');toast('已記錄，等對方回覆');save()}
 const chatLastTheirs=th=>{const L=String(th||'').split('\n').filter(l=>/^對方：/.test(l));return (L[L.length-1]||'').replace(/^對方：/,'')};
 /* AI 判讀過的對話先記著，處理完一個人、名單變短時不用整份重新判讀 */
@@ -1939,7 +1965,8 @@ function impProfile(e,x){if(!e.ta&&x.aiTa&&TAS.includes(x.aiTa))e.ta=x.aiTa;if(!
   if(!String(e.phone||'').replace(/\D/g,'')){const t=String(x.resumeText||'').match(/(?:^|\D)(09\d{2})[-\s]?(\d{3})[-\s]?(\d{3})(?!\d)/);if(t)e.phone=t[1]+'-'+t[2]+'-'+t[3]}
   /* 履歷以 104 列印版為準：列印版會取代先前從履歷頁抓的；已有列印版就不會被履歷頁的內容蓋掉 */
   if(x.resumeText&&(x.pr?x.resumeText!==e.resumeText:!(e.resumePrint&&e.resumeText)&&x.resumeText.length>(e.resumeText||'').length)){e.resumeText=x.resumeText;e.resumePrint=x.pr?1:0}}
-function impMake(x,d,decl){let e=impFind(x);const by=me.name;
+function impMake(x,d,decl){const e=impMake0(x,d,decl);if(e&&x.ck){e.chatAt=x.ck[1];e.chatRow=x.ck[0]}return e}
+function impMake0(x,d,decl){let e=impFind(x);const by=me.name;
   if(d.m==='accept'){if(!e)return null;const ca=e.callAppt;if(x.state==='接受'){if(ca&&ca.confirmed===false){ca.confirmed=true;if(e.status==='電訪暫定')e.status='已約電訪';log(e,'104：對方已接受邀約，電訪時間確認 '+fmt(ca.at))}else if(!ca){e.intent='yes';if(e.status!=='已約電訪')e.status='有意願，待約電訪';log(e,'104：對方已接受邀約，待登記電訪')}}else{log(e,'104：對方拒絕邀約');if(ca&&ca.confirmed===false)e.status='對方拒絕，請聯絡改時間'}return e}
   if(d.m==='resp'){const yes=/^(有意願|面試同意|不確定)/.test(x.progress||'');
     if(!e){if(!yes&&!decl)return null;e=mk({id:uid('c'),name:x.name,phone:x.phone||'',source:'104 應徵',owner:me.id,contactAt:Date.now()});if(x.job)setAppStore(e,x.job);e.timeline.unshift({t:Date.now(),by,text:'104 聯絡訊息帶入：'+(x.progress||'')});S.cands.unshift(e)}
@@ -1961,6 +1988,52 @@ function impMake(x,d,decl){let e=impFind(x);const by=me.name;
   else e.timeline.unshift({t:Date.now(),by,text:'104 一鍵帶入建檔'});
   S.cands.unshift(e);return e}
 
+/* ===== 104 書籤先比對：書籤開 #check 小視窗，送來左側每個人的名字和那一列的文字，這裡回答誰要讀 =====
+   只回答要不要讀（0 看過、1 新的、2 有更新），不把系統裡的資料傳給 104 頁面 */
+const CHK=location.hash==='#check';
+const chkPage=()=>'<div style="padding:24px"><h2 style="margin:0 0 8px">比對 104 名單</h2><p style="margin:0">比對完會自動關閉。如果沒有關閉，請回 104 再按一次書籤。</p></div>';
+/* 比對用的文字：去掉空白、開頭的發話人、結尾的刪節號，只留前 60 字 */
+const ckRaw=s=>String(s||'').replace(/\s+/g,'').replace(/^(您|你|我方|對方)[：:]/,'');
+const ckCut=s=>ckRaw(s).replace(/(…|\.{3})$/,'');
+const ckN=s=>ckCut(s).slice(0,60);
+const ckSame=(p,k)=>{const a=ckN(p),b=ckN(k);return !!a&&!!b&&(a===b||/(…|\.{3})$/.test(ckRaw(p))&&a.length>=6&&b.startsWith(a))};
+/* 列上的時間換成一段範圍 [最早, 最晚]；看不懂回 null，不是時間回 undefined */
+function ckTime(L,now){const day=t=>[t,t+D-1],hm=(d,h,m,ap)=>{h=+h;if(/下午|晚上|pm/i.test(ap||'')&&h<12)h+=12;if(/上午|am/i.test(ap||'')&&h===12)h=0;const t=d+h*H+m*60e3;return [t,t+59999]},AP='(上午|下午|晚上|am|pm)?',T=`(?:\\s*${AP}\\s*(\\d{1,2}):(\\d{2})\\s*${AP})?`,d0=dayStart(now);let m;
+  if(/^剛剛$/.test(L))return [now-6e4,now];
+  if(m=L.match(/^(\d+)\s*(分鐘|小時|天)前$/)){const u={分鐘:6e4,小時:H,天:D}[m[2]];return [now-(+m[1]+1)*u,now-m[1]*u]}
+  if(/^(\d+\s*(週|個月|年)前|(星期|週|周)[一二三四五六日天])$/.test(L))return null;
+  if(m=L.match(new RegExp(`^${AP}\\s*(\\d{1,2}):(\\d{2})\\s*${AP}$`,'i')))return hm(d0,m[2],+m[3],m[1]||m[4]);
+  if(m=L.match(new RegExp(`^(今天|昨天)${T}$`,'i'))){const d=m[1]==='今天'?d0:dayStart(d0-H);return m[3]?hm(d,m[3],+m[4],m[2]||m[5]):day(d)}
+  if(m=L.match(new RegExp(`^(?:(\\d{4})[/-])?(\\d{1,2})[/-](\\d{1,2})${T}$`,'i'))){let t=+new Date(m[1]||new Date(now).getFullYear(),m[2]-1,+m[3]);if(!m[1]&&t>now)t=+new Date(new Date(now).getFullYear()-1,m[2]-1,+m[3]);return m[5]?hm(t,m[5],+m[6],m[4]||m[7]):day(t)}}
+/* 一列拆成時間和最後訊息；名字、職缺、未讀數字不算 */
+function ckRow(title,x,now){const tt=ckRaw(title),nm=ckRaw(String(title).split(/\s+/)[0]);let time=null;const say=[];
+  String(x||'').split('\n').forEach(l=>{l=l.trim();if(!l)return;const t0=ckTime(l,now);if(t0!==undefined){time=time||t0;return}
+    const c=ckCut(l);if(!c||c===nm||c.length>3&&tt.includes(c)||/^\d{1,3}\+?$/.test(c)||/^(已讀|未讀|new)$/i.test(c))return;
+    /* 名字和時間在同一行 */
+    if(l.startsWith(nm)){const t1=ckTime(l.slice(nm.length).trim(),now);if(t1!==undefined){time=time||t1;return}}
+    say.push(l)});return {time,say:say.join('')}}
+/* 系統上次看到這個人的時間和內容；沒看過回 null，分不清是誰回 'dup' */
+function ckKnown(name){const L=S.cands.concat(S.trash).filter(c=>c.name===name);if(L.length>1)return 'dup';const e=L[0];
+  if(e){const h=(e.msgHist||[]).slice(-1)[0];return {at:e.chatAt||(h?h.at-10*60e3:0),row:e.chatRow||'',last:h?String(h.text).trim().split('\n').pop():'',sent:e.sentTxt||''}}
+  const s=S.seen?.list?.[name];return s?{at:s.t,row:s.r,last:'',sent:''}:null}
+function chkRows(rows,now=Date.now()){const cnt={};rows.forEach(r=>cnt[r.n]=(cnt[r.n]||0)+1);
+  return rows.map(r=>{const k=ckKnown(r.n);if(!k)return 1;if(k==='dup'||cnt[r.n]>1||!k.at)return 2;
+    const {time,say}=ckRow(r.t,r.x,now);if(time&&time[1]<=k.at)return 0;/* 最後訊息比上次看的還早 */
+    if(ckSame(say,k.sent))return 0;/* 最後一則是我們從系統送出的，對方還沒再回 */
+    if(time&&time[0]>k.at)return 2;
+    return ckSame(say,k.row)||ckSame(say,k.last)?0:2})}
+addEventListener('message',ev=>{if(!CHK||ev.origin!=='https://vip.104.com.tw'||ev.data?.ats!=='check'||!Array.isArray(ev.data.rows)||!ev.source)return;
+  const re=o=>ev.source.postMessage({ats:'checked',...o},ev.origin);
+  if(!me){if(document.getElementById('f-pw'))re({state:'login'});return}/* 還在載入就先不回，書籤會再問 */
+  if(!loaded)return;if(!isHR())return re({state:'role'});re({state:'ok',need:chkRows(ev.data.rows)})});
+/* 書籤這次讀過的每一列：姓名 → [最後訊息, 讀的時間] */
+const ckMap=o=>Object.fromEntries((o.seen||[]).map(([n,t,x,at])=>[n,[ckRow(t,x,at).say.slice(0,160),at]]));
+/* 記下看過了。清單上還沒處理的人不記，下次才會再出現；提醒「已約好但像婉拒」的人也不記 */
+function impMark(o){const m=ckMap(o),d=impData();if(!d||!Object.keys(m).length)return;let ch=0;const list={...(S.seen?.list||{})};
+  for(const n in m){const x=(d.list||[]).find(y=>y.name===n),L=S.cands.concat(S.trash).filter(c=>c.name===n),e=L[0];if((d.bkNo||[]).includes(n)||L.length>1)continue;
+    if(e){if(!x||e.stage==='invite'&&e.lastReply?.text&&e.lastReply.text===chatLastTheirs(x.full)){e.chatRow=m[n][0];e.chatAt=m[n][1]}}
+    else if(!x){list[n]={t:m[n][1],r:m[n][0]};ch=1}}
+  if(ch){for(const n in list)if(list[n].t<Date.now()-7*D)delete list[n];S.seen={at:Date.now(),list}}}
 /* ===== 通話錄音 → 逐字稿（後端 /api/ai/transcribe）→ AI 填答 ===== */
 async function aiRaw(path,bytes){const {data}=await sb.auth.getSession();const tok=data.session?.access_token;if(!tok)throw new Error('登入已過期，請重新登入');
   const r=await fetch(AI_URL+path,{method:'POST',headers:{'content-type':'application/octet-stream',authorization:'Bearer '+tok},body:bytes});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||('後端回 '+r.status));return j}
@@ -2075,7 +2148,9 @@ function cfgPanel(){const tab=view.cfg||'bank';
   return seg+(tab==='bank'?bank:scr)}
 
 /* ---------- 招募目標方向、有意願待回覆 ---------- */
-const goalBar=()=>S.goal?.text?`<div class="banner" style="margin-bottom:12px"><b>目前招募目標方向</b>（${esc(S.goal.by||'主管')}，${fmtD(S.goal.at)}）<br><span style="white-space:pre-line">${esc(S.goal.text)}</span></div>`:'';
+/* 首頁最上方：預設收起，點標題展開；重新整理後回到收起 */
+let goalOpen=false;
+const goalBar=()=>S.goal?.text?`<details class="banner goalb" id="goalb" ${goalOpen?'open':''}><summary><b>目前招募目標方向</b>（${esc(S.goal.by||'主管')}，${fmtD(S.goal.at)}）</summary><div>${esc(S.goal.text)}</div></details>`:'';
 const goalCard=()=>`<section class="card" style="margin-bottom:14px"><h2>目前招募目標方向</h2><p class="small mute" style="margin:4px 0 8px">會顯示給實習生（訊息班找人選、回訊息時參考）。</p><textarea id="f-goal" rows="3" placeholder="例：本月優先招土城、新莊門市，有零售或業務經驗者；北部優先">${esc(S.goal?.text||'')}</textarea><div class="acts"><button class="p" data-a="goalsave">儲存</button>${S.goal?.at?`<span class="small mute">上次更新：${esc(S.goal.by||'')} ${fmt(S.goal.at)}</span>`:''}</div></section>`;
 const impDecl=s=>/暫不考慮|不考慮|祝您找人順利|謝謝您的邀約|婉拒|不用了|不需要|沒興趣|無意願|敬請見諒|已有工作|已找到|不接受|不太適合/.test(s||'')||(NEG.test(s||'')&&!TT(s));
 const NEG=/不方便|沒辦法|無法|不行|不能|沒空|沒有空|不便|衝突/;
@@ -2916,6 +2991,7 @@ let detHash='';
 const detMap=()=>{const n={};return [...document.querySelectorAll('main details:not([id])')].map(d=>{const t=(d.querySelector('summary')?.textContent||'').replace(/[\d（(].*$/s,'').trim();n[t]=(n[t]||0)+1;return [t+'#'+n[t],d]})};
 function render(){if(/^#offer=/.test(location.hash))return;const app=document.getElementById('app');
   if(!me){app.innerHTML=login();return}
+  if(CHK){app.innerHTML=chkPage();return}
   let h=location.hash.slice(1)||'home';{const m=/^(?:result-(todo|soon|done)|calendar)$/.exec(h);if(m){if(m[1])view.rst=m[1];h='result';history.replaceState(null,'','#result')}}/* 舊的面試行事曆網址也導到面談結果 */if(h==='mlog'){h='hist';history.replaceState(null,'','#hist')}/* 「不通過」已併入歷史人選庫 */const route=h.split('-')[0];
   const allow=isAdm()?['admin']:isDir()?['dash']:isMgr()?['pending','confirm','result','review','calls','list','cand','card','msgs','roster','log',...(isAdm()?['admin']:[])]:isMsg()?['home','helper','calls','sent','roster','list','cand']:isMgr()?['review','list','cand']:['home','list','calls','roster','phone','cand'];
   if(isMsg())allow.push('ask');allow.push('region','find','analysis');if(isHR()||isMgr())allow.push('hist','trash','confirm','rubric');if(isHR())allow.push('perf');if(isHR())allow.push('import','tools');
@@ -2939,7 +3015,7 @@ function render(){if(/^#offer=/.test(location.hash))return;const app=document.ge
   else if(h==='import'&&isHR())html=importPage();
   else if(route==='card'&&isMgr())html=cardPage();
   else if(route==='region')html=regionPage();
-  else if(h==='tools'&&isMsg())html=importPage(true);
+  else if(h==='tools'&&isHR())html=importPage(true);
   else if(h==='helper'&&isMsg())html=helperPage();
   else if(h==='dash'&&isDir())html=dash();
   else if(h==='pending'&&isMgr())html=pendingPage();
@@ -3028,9 +3104,9 @@ ACT_PARTS.push(({e,b,a,c})=>({
    chatcopy(){if(val('f-chat').includes(NO_SLOT))return toast('請先在日曆選時段');navigator.clipboard.writeText(val('f-chat')).then(()=>toast('已複製'),()=>toast('無法自動複製，請手動選取'))},
    impsent(){const d=window.__amMode?{list:[window.__amx]}:impData();if(!d)return;const ix=+b.dataset.i,x=d.list[ix],cat=(!window.__amMode&&impK[ix]===3)||(window.__amMode?window.__amcl:(impCls.res?.[ix]||{})).cat===3?3:2;
      const dcat=cat===3?val('f-dcat'):'';if(cat===3&&!dcat)return toast('請先看完訊息，選原因分類');
-     const md=cat===3?'':window.__impMode||'tpl',key='imp'+ix;
+     const md=cat===3?'':window.__impMode||'tpl',key='imp'+ix,txt=val('f-chat');
      modal('確認已送出',`<p>你已經在 104 按下「傳送訊息」，把這則訊息送給「${esc(x.name)}」了嗎？</p><p class="small mute">${md==='tpl'?'確認後會排到「待確認」最下面，對方有新訊息才會往上移。':`確認後系統會記錄為「${cat===3?'訊息婉拒':'已傳時段'}」${cat===3?'，並從這份清單移除':'，並排到「待確認」最下面'}。`}還沒按傳送請先取消。</p>`,()=>{
-       recSent(x,cat,md==='tpl'?null:[key],dcat);if(hlp.amS)delete hlp.amS[key];impCls={sig:'',busy:false,res:{},err:''}},'確認已送出')},
+       recSent(x,cat,md==='tpl'?null:[key],dcat,txt);if(hlp.amS)delete hlp.amS[key];impCls={sig:'',busy:false,res:{},err:''}},'確認已送出')},
    impcopy(){const t=document.querySelector('[data-impr="'+b.dataset.i+'"]');if(t)navigator.clipboard.writeText(t.value).then(()=>toast('已複製，貼到 104 回覆即可'),()=>toast('無法自動複製，請手動選取'))},
    impreclass(){const d=impData();if(d){impCC.clear();impCls={sig:'',busy:false,res:{},err:''};render()}},
    impdecl(){const d=impData();if(!d)return;const ix=[...document.querySelectorAll('[data-imp]:checked')].map(e=>+e.dataset.imp);if(!ix.length)return toast('請先勾選');ix.forEach(i=>impMake(d.list[i],d,true));
@@ -3259,7 +3335,7 @@ document.addEventListener('click',e=>{
   {const k=(b.dataset.id&&byId(b.dataset.id))||c;if(roAct(k,a)){e.preventDefault();toast(roMsg(k));return}}
   if(A[a]){e.preventDefault&&a!=='poolview'&&e.preventDefault();A[a]()}
 });
-document.addEventListener('toggle',e=>{if(e.target.id==='setdet')view.setOpen=e.target.open;if(e.target.id==='fltd')view.fo=e.target.open},true);
+document.addEventListener('toggle',e=>{if(e.target.id==='setdet')view.setOpen=e.target.open;if(e.target.id==='fltd')view.fo=e.target.open;if(e.target.id==='goalb')goalOpen=e.target.open},true);
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='f-pw')document.querySelector('[data-a=dologin]')?.click()});
 document.addEventListener('change',e=>{const t=e.target;const c=cur();
   if(t.id==='f-who'){document.getElementById('f-acctw').style.display=t.value?'none':'';return}
