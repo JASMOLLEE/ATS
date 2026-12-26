@@ -99,11 +99,12 @@ async function buildBackup(){if(!window.ExcelJS)throw new Error('Excel 元件沒
   const now=new Date(),stamp=`${now.getFullYear()}${p2(now.getMonth()+1)}${p2(now.getDate())}-${p2(now.getHours())}${p2(now.getMinutes())}`;
   return {name:`特力屋管家招募工作台_備份_${stamp}.xlsx`,buf:await wb.xlsx.writeBuffer(),n:all.length}}
 async function downloadBackup(){try{setSync(syncState);const {name,buf,n}=await buildBackup();const blob=new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
-  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast(`已下載備份（${n} 位候選人）`)}catch(e){console.error(e);toast('備份失敗：'+(e.message||e))}}
-function openRestore(){
-  modal('備份',`<p class="small mute" style="margin:0">備份檔與「特力屋管家招募工作台」同格式（候選人紀錄、訊息婉拒清單、排班與當班回報），可直接用 Excel 或 Google 試算表開啟。</p>
-  <div class="banner">檔案裡有求職者的姓名、104 識別碼、履歷連結、期望薪資與婉拒原因，屬於個資。只存在公司允許的電腦，不要轉寄、不要上傳到公開或個人雲端，用完請刪除。</div>
-  <div><button type="button" class="p" data-a="bkdl" style="min-height:44px">下載備份檔（.xlsx）</button></div>`,()=>{},'關閉')}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);bkNote('excel',n);toast(`已下載分析匯出（${n} 位候選人）`)}catch(e){console.error(e);toast('備份失敗：'+(e.message||e))}}
+function openRestore(){const can=bkCan();
+  modal('備份與匯出',`<div class="banner">匯出的檔案含求職者的姓名、104 識別碼、履歷連結、期望薪資與婉拒原因，屬於個資。只存在公司允許的電腦，不要轉寄、不要上傳到公開或個人雲端，用完請刪除。</div>
+  <h3 style="margin:8px 0 2px">分析匯出（Excel）</h3><p class="small mute" style="margin:0">給人看與分析：候選人紀錄、電訪工作清單、招募儀表板等工作表，可用 Excel 或 Google 試算表開啟。所有角色都能下載。</p>
+  <div><button type="button" class="p" data-a="bkdl" style="min-height:44px">下載分析匯出（.xlsx）</button></div>
+  <h3 style="margin:14px 0 2px">完整備份（JSON）</h3>${can?`<p class="small mute" style="margin:0">把全部資料原樣存成一個檔案，給出事時救資料用，不是用來閱讀的。不含錄音、履歷原檔與帳號。</p>${bkBanner()}<div><button type="button" class="p" data-a="bkfull" style="min-height:44px">下載完整備份（.json）</button></div>`:'<p class="small mute" style="margin:0">你的角色目前沒有完整備份的權限。需要的話請管理員到「管理中心 → 備份」開放。</p>'}`,()=>{},'關閉')}
 function restoreFile(){}
 
 const land=()=>isDir()?'dash':isAdm()?'admin':isMgr()?'pending':'home';
