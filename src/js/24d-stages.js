@@ -14,7 +14,7 @@ function confirmPage(){const A=cfmList().filter(cfmMine),L=A.filter(locHit).sort
   return shell('confirm',`<div class="hdr"><h1>待確認</h1></div>${locBar(A,L.length)}<div class="stack">${L.map(cfmRow).join('')||'<p class="mute">目前沒有待確認的人選。</p>'}</div>`)}
 /* 面談結果 */
 const resOf=c=>c.mg?.result||ivResult(c);
-const resAll=()=>S.cands.filter(c=>(c.stage==='interview'?c.interview?.at:['offer','onboard'].includes(c.stage)||c.stage==='reject'&&['interview','offer','onboard'].includes(c.prevStage)));
+const resAll=()=>S.cands.filter(c=>(c.stage==='interview'?c.interview?.at:['offer','onboard'].includes(c.stage)||ivEnded(c)));
 const resDue=c=>!!c.interview?.at&&c.interview.at+(dayOnly(c.interview.at)?D:0)<=Date.now();
 const resTodo=()=>resAll().filter(c=>!resOf(c)&&resDue(c));
 const resWait=()=>resAll().filter(c=>!resOf(c)); /* 選單人數：已約面談、還沒有結果的人 */
