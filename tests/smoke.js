@@ -58,16 +58,38 @@ const NOISE=/\/api\/ai\/|ERR_CONNECTION_REFUSED|Failed to load resource/;
     await mr.click('[data-a=rstab][data-v=done]');await mr.waitForTimeout(300);
     const declined=await mr.locator('.cfr:has-text("潘柏安")').count(),notHired=await mr.locator('.cfr:has-text("石雅文")').innerText();
     done('面談前婉拒不算不錄取、面談後不錄取照算',declined===0&&/不錄取/.test(notHired)&&!mr.errs.length,`潘柏安 ${declined} 筆、石雅文「${notHired.includes('不錄取')?'不錄取':'?'}」`+(mr.errs.length?' '+JSON.stringify(mr.errs.slice(0,2)):''));
-    // 錄取分析：統計＋明細。前面主管通過了歐陽芷涵，所以她要有凍結分數；可搜尋、篩選；總監看得到但沒有連結
-    {const an=async(who)=>{const p=await login(who,false);await p.evaluate(()=>{location.hash='analysis'});await p.waitForSelector('#ares tbody tr');return p};
-      const m=await an('測試主管');const tops=await m.locator('.dk').count(),tabs=await m.locator('.an .dcard h3').allInnerTexts(),all=await m.locator('#ares tbody tr').count();
-      await m.fill('#f-aq','歐陽');await m.waitForTimeout(300);const r1=await m.locator('#ares tbody tr').count(),txt=await m.locator('#ares tbody tr').first().innerText(),href=await m.locator('#ares tbody a').first().getAttribute('href');
-      await m.fill('#f-aq','');await m.selectOption('#f-ars','pass');await m.waitForTimeout(400);const rp=await m.locator('#ares tbody tr').count();
-      await m.selectOption('#f-agr','none');await m.waitForTimeout(300);const none=await m.locator('#ares tbody tr').count();
-      done('錄取分析：統計與明細（主管）',tops===4&&tabs.length>=4&&all>10&&r1===1&&/\d+\s*（[ABC]）/.test(txt)&&/^#(card|cand)-/.test(href)&&rp>=1&&none<=rp&&!m.errs.length,JSON.stringify([tops,tabs,all,r1,txt.replace(/\s+/g,' '),href,rp,none,m.errs]));
-      const d=await an('測試總監');const dl=await d.locator('#ares tbody a').count(),dr=await d.locator('#ares tbody tr').count(),back=await d.locator('a.btn:has-text("回主頁")').count();
-      done('錄取分析：總監看得到、沒有連結',dr>10&&dl===0&&back===1&&!d.errs.length,JSON.stringify([dr,dl,back,d.errs]));
-      const a=await an('測試管理員');done('錄取分析：管理員',await a.locator('.dk').count()===4&&!a.errs.length,JSON.stringify(a.errs))}
+    // 錄取分析：總覽與明細分成兩個分頁；假資料（dev/seed.js 的分析情境）讓每個部分都有東西可驗證
+    {const an=async(who,tab)=>{const p=await login(who,false);await p.evaluate(()=>{location.hash='analysis'});await p.waitForSelector('.an .dtabs');if(tab){await p.click('[data-a=antab][data-v='+tab+']');await p.waitForSelector('#ares tbody tr')}return p};
+      const card=(p,t)=>p.locator('.an .dcard',{has:p.locator('h3',{hasText:t})});
+      const m=await an('測試主管');
+      // 總覽：四張數字卡、四個表、百分比與「樣本太少」都有出現；明細不在這一頁
+      const kpi=await m.locator('.an .dk').count(),h3=await m.locator('.an .dcard h3').allInnerTexts(),noDetail=await m.locator('#ares').count()===0;
+      const gr=await card(m,'依分數等級').locator('tbody tr').allInnerTexts(),grA=gr.find(x=>/^A 級/.test(x))||'',grC=gr.find(x=>/^C 級/.test(x))||'',grN=gr.find(x=>/^未凍結/.test(x))||'';
+      const sc=await card(m,'凍結分數').locator('tbody tr').allInnerTexts();
+      const endH=await card(m,'結束原因').locator('thead th').allInnerTexts();
+      const ta=await card(m,'依 TA').locator('tbody tr').allInnerTexts();
+      const ends=['訊息婉拒','邀約階段結束','電訪後結束','主管未通過','面談前婉拒','面談後不錄取','錄取後婉拒'];
+      done('錄取分析：總覽的每個部分',kpi===4&&h3.length===4&&noDetail&&gr.length===4&&/%/.test(grA)&&/樣本太少/.test(grC)&&/^未凍結\s+\d/.test(grN)&&sc.length===6&&sc.every(x=>/\d+\s*分/.test(x)&&!/樣本太少/.test(x))&&ends.every(e=>endH.includes(e))&&ta.length>=7&&ta.some(x=>/樣本太少/.test(x))&&ta.some(x=>/%/.test(x))&&!m.errs.length,JSON.stringify([kpi,h3,gr,sc,endH,ta.length,m.errs]));
+      // 從總覽點「A 級」跳到明細，只剩 A 級的人
+      await card(m,'依分數等級').locator('button.lk',{hasText:'A 級'}).click();await m.waitForSelector('#ares tbody tr');
+      const dtOn=await m.locator('[data-a=antab][data-v=dt].on').count(),aRows=await m.locator('#ares tbody tr').allInnerTexts();
+      done('錄取分析：點分組跳到明細',dtOn===1&&aRows.length>=10&&aRows.every(x=>/（A）/.test(x)),JSON.stringify([dtOn,aRows.length]));
+      // 明細：搜尋、結果篩選、TA 篩選、清除；邱柏翰與曾怡君（已錄取）要有凍結分數，且連回人選
+      await m.click('[data-a=anclr]').catch(()=>{});await m.fill('#f-aq','邱柏翰');await m.waitForTimeout(300);const q1=await m.locator('#ares tbody tr').allInnerTexts(),href=await m.locator('#ares tbody a').first().getAttribute('href');
+      await m.fill('#f-aq','曾怡君');await m.waitForTimeout(300);const q2=await m.locator('#ares tbody tr').allInnerTexts();
+      await m.fill('#f-aq','歐陽');await m.waitForTimeout(300);const q3=await m.locator('#ares tbody tr').allInnerTexts();
+      await m.fill('#f-aq','');await m.selectOption('#f-ars','no');await m.waitForTimeout(400);const no=await m.locator('#ares tbody tr').allInnerTexts();
+      await m.selectOption('#f-ars','kept');await m.waitForTimeout(400);const kept=await m.locator('#ares tbody tr').allInnerTexts();
+      await m.selectOption('#f-ars','fail');await m.waitForTimeout(400);const fl=await m.locator('#ares tbody tr').allInnerTexts();
+      await m.selectOption('#f-ars','');await m.selectOption('#f-ata','1 門市服務');await m.waitForTimeout(400);const t1=await m.locator('#ares tbody tr').allInnerTexts();
+      await m.click('[data-a=anclr]');await m.waitForSelector('#ares tbody tr');const shown=await m.locator('#ares tbody tr').count(),all=+((await m.innerText('#ares [role=status]')).match(/共\s*(\d+)\s*位/)||[])[1];
+      done('錄取分析：明細的搜尋與篩選',q1.length===1&&/（A）/.test(q1[0])&&!/未凍結/.test(q1[0])&&/^#(card|cand)-/.test(href)&&q2.length===1&&/（B）/.test(q2[0])&&!/未凍結/.test(q2[0])&&q3.length===1&&/（[ABC]）/.test(q3[0])&&no.length>=6&&no.every(x=>/不錄取/.test(x))&&kept.length>=8&&kept.every(x=>/90 天在職/.test(x))&&fl.length>=9&&t1.length>=8&&t1.every(x=>/1 門市服務/.test(x))&&all>=60&&shown===50&&!m.errs.length,JSON.stringify([q1,q2,q3,no.length,kept.length,fl.length,t1.length,all,m.errs]));
+      // 凍結分數與「現在重算」不同時，兩個都要看得到
+      await m.fill('#f-aq','趙心怡');await m.waitForTimeout(300);const dr=(await m.locator('#ares tbody tr').first().innerText()).replace(/\s+/g,' ');
+      done('錄取分析：凍結與現在重算並列',/92（A）/.test(dr)&&/現在重算 99/.test(dr),dr);
+      const d=await an('測試總監','dt');const dl=await d.locator('#ares tbody a').count(),dr2=await d.locator('#ares tbody tr').count(),back=await d.locator('a.btn:has-text("回主頁")').count();
+      done('錄取分析：總監看得到、沒有連結',dr2>10&&dl===0&&back===1&&!d.errs.length,JSON.stringify([dr2,dl,back,d.errs]));
+      const a=await an('測試管理員');done('錄取分析：管理員',await a.locator('.an .dk').count()===4&&!a.errs.length,JSON.stringify(a.errs))}
     await b.close();
   }finally{stop()}
   process.exit(bad?1:0);
