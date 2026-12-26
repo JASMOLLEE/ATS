@@ -58,14 +58,41 @@ const NOISE=/\/api\/ai\/|ERR_CONNECTION_REFUSED|Failed to load resource/;
     await mr.click('[data-a=rstab][data-v=done]');await mr.waitForTimeout(300);
     const declined=await mr.locator('.cfr:has-text("潘柏安")').count(),notHired=await mr.locator('.cfr:has-text("石雅文")').innerText();
     done('面談前婉拒不算不錄取、面談後不錄取照算',declined===0&&/不錄取/.test(notHired)&&!mr.errs.length,`潘柏安 ${declined} 筆、石雅文「${notHired.includes('不錄取')?'不錄取':'?'}」`+(mr.errs.length?' '+JSON.stringify(mr.errs.slice(0,2)):''));
-    // 備份匯出：主管可以下載，檔案是真的 xlsx 且候選人紀錄有資料；總監沒有按鈕
-    {const bm=await login('測試主管',false);await bm.locator('[data-a=backup]').first().evaluate(e=>e.click());await bm.waitForSelector('[data-a=bkdl]');
+    // 管理中心的備份提醒：三種情境（剛備份、超過 7 天、從沒備份）；紀錄表要有兩種類型與各角色
+    {const adm=async sc=>{await fetch(URL+'dev/reset?backup='+sc);const p=await login('測試管理員',false);await p.evaluate(()=>{location.hash='admin'});await p.waitForSelector('.dtabs');
+        const top=await p.locator('.dsub').locator('xpath=following-sibling::*[1]').innerText(),warn=await p.locator('.dtabs ~ .banner, .dsub ~ .banner').count();
+        await p.click('[data-a=atab][data-v=bk]');await p.waitForSelector('[data-a=bkrole]');const rows=await p.locator('main table tbody tr').allInnerTexts();return {p,top,warn,rows}};
+      const ok=await adm('ok'),st=await adm('stale'),no=await adm('none');
+      done('備份提醒：剛備份過',/上次完整備份.*3 天前.*測試管理員/.test(ok.top)&&ok.warn===0&&ok.rows.some(r=>/完整備份/.test(r)&&/測試管理員/.test(r))&&ok.rows.some(r=>/分析匯出/.test(r)&&/林小雅（實習生）/.test(r))&&ok.rows.some(r=>/王小明/.test(r))&&!ok.p.errs.length,JSON.stringify([ok.top,ok.warn,ok.rows.length]));
+      done('備份提醒：超過 7 天會警示',/12 天前/.test(st.top)&&/已超過 7 天/.test(st.top)&&st.warn===1&&!st.p.errs.length,JSON.stringify([st.top,st.warn]));
+      done('備份提醒：從沒備份會警示',/還沒有完整備份/.test(no.top)&&no.warn===1&&!no.rows.some(r=>/完整備份/.test(r))&&no.rows.some(r=>/分析匯出/.test(r))&&!no.p.errs.length,JSON.stringify([no.top,no.warn,no.rows.length]));
+      await fetch(URL+'dev/reset?backup=ok')}
+    // 分析匯出（Excel）：所有角色都能下載；完整備份（JSON）：依管理員勾選的角色
+    {const EX=require('exceljs'),fs=require('fs');
+      const openBk=async p=>{await p.locator('[data-a=backup]').first().evaluate(e=>e.click());await p.waitForSelector('[data-a=bkdl]')};
+      const bm=await login('測試主管',false);await openBk(bm);
       const warn=await bm.locator('.banner:has-text("個資")').count();
-      const [bd]=await Promise.all([bm.waitForEvent('download'),bm.click('[data-a=bkdl]')]);const bp=await bd.path(),bbuf=require('fs').readFileSync(bp);
-      const EX=require('exceljs'),wb=new EX.Workbook();await wb.xlsx.load(bbuf);const ws=wb.getWorksheet('1 候選人紀錄');
-      done('備份匯出',warn===1&&bbuf.subarray(0,2).toString()==='PK'&&/\.xlsx$/.test(bd.suggestedFilename())&&!!ws&&ws.actualRowCount>5&&!bm.errs.length,JSON.stringify([warn,bd.suggestedFilename(),ws&&ws.actualRowCount,bm.errs]));
-      const bdr=await login('測試總監',false);let got=false;bdr.on('download',()=>got=true);await bdr.evaluate(()=>{const x=document.createElement('button');x.dataset.a='bkdl';x.id='fake-bk';document.body.appendChild(x)});await bdr.click('#fake-bk');await bdr.waitForTimeout(1500);
-      done('總監沒有備份按鈕，硬點也下載不了',await bdr.locator('[data-a=backup]').count()===0&&!got&&!bdr.errs.length,String(got))}
+      const [bd]=await Promise.all([bm.waitForEvent('download'),bm.click('[data-a=bkdl]')]);const bbuf=fs.readFileSync(await bd.path());
+      const wb=new EX.Workbook();await wb.xlsx.load(bbuf);const ws=wb.getWorksheet('1 候選人紀錄');
+      done('分析匯出（主管）',warn===1&&bbuf.subarray(0,2).toString()==='PK'&&/\.xlsx$/.test(bd.suggestedFilename())&&!!ws&&ws.actualRowCount>5&&!bm.errs.length,JSON.stringify([warn,bd.suggestedFilename(),ws&&ws.actualRowCount,bm.errs]));
+      const [fd]=await Promise.all([bm.waitForEvent('download'),bm.click('[data-a=bkfull]')]);const fj=JSON.parse(fs.readFileSync(await fd.path(),'utf8'));
+      done('完整備份（主管，預設有權限）',fj.format==='ats-full-backup'&&/\.json$/.test(fd.suggestedFilename())&&fj.data.candidates.length>5&&fj.data.app_kv.length>0&&fj.by==='測試主管'&&!bm.errs.length,JSON.stringify([fd.suggestedFilename(),fj.counts,bm.errs]));
+      await bm.waitForTimeout(2500);
+      // 管理中心看得到「已備份、被誰備份」
+      const ad=await login('測試管理員',false);await ad.evaluate(()=>{location.hash='admin'});await ad.waitForSelector('.dtabs');const topTxt=await ad.locator('.dsub').locator('xpath=following-sibling::*[1]').innerText();
+      await ad.click('[data-a=atab][data-v=bk]');await ad.waitForSelector('[data-a=bkrole]');const bkTxt=await ad.innerText('main');
+      done('管理中心顯示誰備份',/由 測試主管 備份/.test(topTxt+bkTxt)&&/完整備份/.test(bkTxt)&&/分析匯出/.test(bkTxt)&&!ad.errs.length,JSON.stringify([topTxt.slice(0,60)]));
+      // 總監：可下載分析匯出；沒有完整備份，硬點也下載不了
+      const bdr=await login('測試總監',false);await openBk(bdr);
+      const noFull=await bdr.locator('[data-a=bkfull]').count()===0;
+      const [dd]=await Promise.all([bdr.waitForEvent('download'),bdr.click('[data-a=bkdl]')]);
+      let got=false;bdr.on('download',()=>got=true);await bdr.evaluate(()=>{const x=document.createElement('button');x.dataset.a='bkfull';x.id='fake-bk';document.body.appendChild(x)});await bdr.click('#fake-bk',{force:true});await bdr.waitForTimeout(1500);
+      done('總監：能下載分析匯出，不能完整備份',noFull&&/\.xlsx$/.test(dd.suggestedFilename())&&!got&&!bdr.errs.length,JSON.stringify([noFull,got,bdr.errs]));
+      // 管理員取消「主管」後，主管就沒有完整備份按鈕
+      await ad.locator('[data-a=bkrole][data-r=mgr]').click();await ad.waitForTimeout(2500);
+      const bm2=await login('測試主管',false);await openBk(bm2);
+      done('管理員可關閉某角色的完整備份',await bm2.locator('[data-a=bkfull]').count()===0&&await bm2.locator('[data-a=bkdl]').count()===1&&!ad.errs.length&&!bm2.errs.length);
+    }
     await b.close();
   }finally{stop()}
   process.exit(bad?1:0);

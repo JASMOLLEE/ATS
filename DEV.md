@@ -16,6 +16,7 @@ npm run dev          # 開 http://localhost:8787
 | 主管 / 總監 / 管理員 | 測試主管、測試總監、測試管理員 |
 
 - 假資料只在記憶體，重啟或開 `http://localhost:8787/dev/reset` 就還原；日期都是相對今天，行事曆永遠有內容。
+- 備份提醒有三種情境，開 `/dev/reset?backup=ok`（3 天前備份過，預設）、`?backup=stale`（12 天前，超過 7 天會警示）、`?backup=none`（從沒做過完整備份）切換，再重新登入。
 - 想加情境（例如某階段的人選）：改 `dev/seed.js`。
 - 模擬按下 104 書籤：先用訊息班登入，再開 `http://localhost:8787/dev/import`；要模擬「對方回覆後再按一次」開 `/dev/import?r=2`。資料在 `dev/fake-import.js`。
 - AI：本機模擬環境用固定樣板假裝訊息分類、履歷預審、面試題、退件分析、週報（畫面會標「本機模擬」）；其他 AI 功能會回「沒有這項功能」。要測真 AI，請另外跑 `server/server.js`（需要自己的金鑰，放 `server/.env`，不可提交）。

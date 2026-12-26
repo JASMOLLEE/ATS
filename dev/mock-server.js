@@ -15,7 +15,7 @@ const seedFiles = db => new Map(db.candidates.map(r => r.data.call.audio).filter
 const raw = req => new Promise(r => { const L = []; req.on('data', d => L.push(d)); req.on('end', () => r(Buffer.concat(L))) });
 function filePart(buf, ct) { const m = /boundary=(.+)$/.exec(ct || ''); if (!m) return { buf, type: ct }; const sep = Buffer.from('--' + m[1]); let i = buf.indexOf(sep), best = null; while (i >= 0) { const j = buf.indexOf(sep, i + sep.length); if (j < 0) break; const h = buf.indexOf('\r\n\r\n', i), head = buf.slice(i, h).toString(); if (/filename=/.test(head)) best = { buf: buf.slice(h + 4, j - 2), type: (/content-type: *([^\r\n]+)/i.exec(head) || [])[1] }; i = j } return best }
 let DB = {};
-function reset() { DB = make(); DB.files = seedFiles(DB); DB.resume = new Map() }
+function reset(o) { DB = make(Date.now(), o); DB.files = seedFiles(DB); DB.resume = new Map() }
 reset();
 const TABLES = ['candidates', 'duty', 'outreach', 'offers', 'msgs', 'app_kv'];
 
@@ -71,7 +71,7 @@ const srv = http.createServer(async (req, res) => {
     if (p === '/api/ai/card' && req.method === 'POST') { const b = await body(req) || {}, pc = !!b.card; return send(res, 200, { v: pc ? {} : { heart: '（本機模擬）提到會主動幫客人找商品', talk: '（本機模擬）回答清楚', drive: '（本機模擬）可以接受目標' }, r: pc || !b.facts ? {} : { heart: [0], talk: [0, 1].filter(i => i < b.facts.length) }, m: pc ? {} : { exp: 'ask', car: 'ask', heart: 'yes', talk: 'yes' }, pros: ['（本機模擬）AI 推薦點' + (pc ? '（重想）' : '')], cons: ['（本機模擬）AI 疑慮點'] }) }
     if (p.startsWith('/api/ai/')) return send(res, 503, { error: '本機模擬環境沒有這項 AI 功能，請用真的 server/server.js 測' });
     if (p === '/dev/import') { res.writeHead(302, { location: '/#imp=' + fake.encode(fake.batch(+u.searchParams.get('r') || 1)), 'cache-control': 'no-store' }); return res.end() }   // 假裝按了書籤
-    if (p === '/dev/reset') { reset(); return send(res, 200, { ok: true, msg: '假資料已還原' }) }
+    if (p === '/dev/reset') { reset({ backup: u.searchParams.get('backup') || 'ok' }); return send(res, 200, { ok: true, msg: '假資料已還原' }) }
     if (p === '/auth/v1/token') {
       const b = await body(req);
       if (u.searchParams.get('grant_type') === 'refresh_token') { const e = String(b.refresh_token).slice(2), x = profiles.find(q => q.email === e); return x ? send(res, 200, session(x)) : send(res, 400, { message: 'bad refresh' }) }
