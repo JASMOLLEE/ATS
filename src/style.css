@@ -454,6 +454,7 @@ textarea.ref{color:#7A5A2E;background:#FFFAF2;border:1px dashed #D9A066}.refn{di
 .kcmiss .banner{font-size:14px}
 .qbar{position:sticky;bottom:10px;z-index:20;display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 8px 8px 16px;box-shadow:0 6px 20px rgba(43,38,34,.16)}.qbar b{color:var(--red);font-size:18px}.qbar .okt{color:var(--grn);font-size:inherit}
 body:has(.qbar) #toast{bottom:84px}
+.cdf{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px 16px;margin:14px 0 0}.cdf dt{font-size:13px;color:var(--mute)}.cdf dd{margin:2px 0 0;overflow-wrap:anywhere}
 .mnote{border-left:4px solid var(--red)}.recb .audc{margin:10px 0}
 @media(max-width:900px){.qbar{bottom:calc(74px + env(safe-area-inset-bottom))}body:has(.qbar) #toast{bottom:calc(150px + env(safe-area-inset-bottom,0px))}}
 /* 題目在上、回答在下 */

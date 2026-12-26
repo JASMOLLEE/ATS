@@ -15,7 +15,7 @@ function callPanel(c){const qs=script(c);const A=c.call.answers;const locked=!!c
   <section class="card"><h2>電訪題目</h2>${qs.map(one).join('')}</section>${qBar(c)}${kcPanel(c)}${kcSend(c)}`}
 /* 電訪初判：存在 c.call.judge（c.call.rec 是錄音檔名，不要混用） */
 const judgeBox=c=>{const j=c.call.judge||{};return `<div class="aibox" style="margin-top:14px">
-  <label class="small mute">初判結果<select data-judge="rec">${opts(REC,j.rec||'','請選擇')}</select></label>
+  <label class="small mute">初判結果（必選）<select data-judge="rec">${opts(REC,j.rec||'','請選擇')}</select></label>
   <label class="small mute" style="display:block;margin-top:8px">初判原因<textarea data-judge="comment" placeholder="例如：有門市銷售經驗，可配合外勤與輪班">${esc(j.comment||'')}</textarea></label></div>`};
 const aiBox=()=>{const on=aiInfo.ok&&aiInfo.configured;
   const why=!aiInfo.ok?'找不到 AI 服務（/api/ai）。請確認網站已部署最新版；本機使用則要先啟動 server。':!aiInfo.configured?'AI 服務已連上，但後端還沒有金鑰。請到 '+aiEnvAt()+' 新增 ANTHROPIC_API_KEY，存檔後重新部署。':'';
@@ -49,10 +49,8 @@ function sumView(c){const s=c.summary,r=c.review||{};
   ${r.ask&&r.reply?`<p class="small" style="margin:6px 0 0"><span class="mute">先前補問：</span>${esc(r.ask)}<br><span class="mute">實習生 回覆：</span>${esc(r.reply)}</p>`:''}`}
 function stagePanel(c){const s=c.stage;
   if(s==='invite')return isMsg()?`${contactPanel(c)}${bookPanel(c)}`:`<section class="card"><h2>邀約</h2><p class="mute" style="margin:4px 0 0">已發出電訪邀約。對方回覆後，由訊息班登記電訪時間，電話班會在電訪行事曆看到。</p></section>${contactPanel(c)}`;
-  if(s==='phone'){const n=script(c).filter(q=>pcAns(c,q.id)).length,rv=c.review;/* 電訪內容只在電訪頁填，這裡只看進度 */
-   return `<section class="card"><div class="row"><h2>電訪</h2><span class="pill ${rv?.state==='followup'?'r':rv?'a':''}">${rv?.state==='followup'?'主管補問':rv?'待主管審核':c.callAppt?.done?'已撥打':'還沒完成'}</span><span class="small mute">已填 ${n}／${script(c).length} 題</span><span class="sp"></span>${isMsg()?'':`<a class="btn p" href="#phone-${c.id}">${ro(c)?'查看電訪頁':'進入電訪頁'}</a>`}</div>${rv?.state==='followup'?`<div class="banner r" style="margin-top:10px"><b>主管補問：</b>${esc(rv.ask)}</div>`:''}${c.summary&&rv?.state!=='followup'?sumView(c):''}</section>${isMsg()?apptCard(c):''}`}
-  if(s==='interview'){const iv=c.interview?.at;return `${c.summary?`<section class="card"><h2>主管已通過的摘要</h2>${sumView(c)}${c.review?.note?'':''}</section>`:''}
-   <section class="card"><h2>面試</h2>${iv?`<p>主管已排定：<b>${fmtIv(iv)}</b>（${esc(c.interview.store||'門市待定')}）</p><div class="row"><button data-a="reject">面試未通過</button><span class="sp"></span><button class="p" data-a="offer">錄取</button></div>`:'<p class="mute" style="margin:4px 0 0">主管已通過，等對方回覆面談日期。</p>'}</section>${contactPanel(c)}`}
+  if(s==='phone')return isMsg()?apptCard(c):'';/* 電訪內容在共用的「電訪紀錄」 */
+  if(s==='interview'){const iv=c.interview?.at;return `<section class="card"><h2>面試</h2>${iv?`<p>主管已排定：<b>${fmtIv(iv)}</b>（${esc(c.interview.store||'門市待定')}）</p><div class="row"><button data-a="reject">面試未通過</button><span class="sp"></span><button class="p" data-a="offer">錄取</button></div>`:'<p class="mute" style="margin:4px 0 0">主管已通過，等對方回覆面談日期。</p>'}</section>${contactPanel(c)}`}
   if(s==='offer')return `<section class="card"><h2>錄取</h2><p>原因：<b>${esc(c.offer.reason)}</b>${c.offer.note?'｜'+esc(c.offer.note):''}<br>預計到職：<b>${fmtD(c.offer.start)}</b></p>
    <div class="row"><button data-a="reject">候選人婉拒／未報到</button><span class="sp"></span><button class="p" data-a="to-onboard">進入報到追蹤</button></div></section>${contactPanel(c)}`;
   if(s==='onboard'){const o=c.onboard;const n=DOCS.filter(d=>o.docs[d]).length;return `<section class="card"><div class="row"><h2>報到追蹤</h2><span class="sp"></span>${o.done?'<span class="pill gr">已完成報到</span>':`<span class="pill ${n===DOCS.length?'gr':'a'}">文件 ${n}/${DOCS.length}</span>`}</div>
@@ -64,15 +62,12 @@ function stagePanel(c){const s=c.stage;
   return ''}
 function detail(id){const c=byId(id);if(!c)return shell('list','<p>找不到此候選人。<a href="#list">回列表</a></p>');
   if(!isHR())return mgrDetail(c);
-  const steps=FLOW.map(s=>`<span class="${c.stage===s?'c':c.reached.includes(s)?'d':''}">${SL[s]}</span>`).join('')+(c.stage==='reject'?'<span class="c">歷史人選</span>':'');
   const ho=hoOpen(c)&&c.handoff.to===me.id?`<div class="banner"><b>交接：</b>${esc(UN(c.handoff.from))} 交給你｜${esc(c.handoff.note)} <button class="s" data-a="ack">知道了</button></div>`:'';
   return shell('list',`<p style="margin:0 0 10px"><a href="#list">← 候選人列表</a></p>
   <div class="det"><div>${roBar(c)}${ho}
-  <section class="card"><div class="row"><h1>${esc(c.name)}</h1>${locPick(c)}<span class="sp"></span>
-   ${c.owner?`<span class="small">負責：<b>${esc(UN(c.owner))}</b></span>`:'<span class="pill a">待認領</span>'}
-   ${!c.owner?`<button class="p" data-a="claim">認領</button>`:c.stage!=='reject'?`<button data-a="handoff">交班</button>`:''}${c.stage!=='reject'&&c.stage!=='later'&&c.stage!=='screen'?`<button data-a="setlater">設為後續聯絡</button>`:''}${c.stage!=='reject'&&c.stage!=='screen'?`<button data-a="reject">移到歷史人選庫</button>`:''}<button data-a="delcand" style="color:#E60012">刪除</button></div>
-   <p class="small mute" style="margin:6px 0 0">${esc(c.status)}｜${c.jobType}｜${esc(c.source)}</p><div class="steps">${steps}</div>${recontactBar(c)}
-   <details class="more"><summary>基本資料</summary>
-   ${basicForm(c)}</details>${resLine(c)}${chatBox(c)}${pastBox(c)}</section>
-  ${stagePanel(c)}</div></div>`)}
+  ${candHead(c,`${c.stage==='phone'&&!isMsg()?`<a class="btn p" href="#phone-${c.id}">${ro(c)?'查看電訪頁':'進入電訪頁'}</a>`:''}${!c.owner?`<button class="p" data-a="claim">認領</button>`:c.stage!=='reject'?`<button data-a="handoff">交班</button>`:''}${c.stage!=='reject'&&c.stage!=='later'&&c.stage!=='screen'?`<button data-a="setlater">設為後續聯絡</button>`:''}${c.stage!=='reject'&&c.stage!=='screen'?`<button data-a="reject">移到歷史人選庫</button>`:''}<button data-a="delcand" style="color:#E60012">刪除</button>`)}
+  ${candBody(c)}
+  <section class="card">${recontactBar(c)}<details class="more"><summary>編輯基本資料</summary>
+   ${basicForm(c)}</details></section>
+  ${stagePanel(c)}${candLog(c)}</div></div>`)}
 
