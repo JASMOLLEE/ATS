@@ -210,7 +210,7 @@ function impResp(d,nb){
   const cats=d.list.map((x,i)=>{const e=impFind(x),cl=impCls.res?.[i]||{};let c=cl.cat||0;
     if(!c)c=impRuleCat(x,e)===3?3:chatPicked(x)||chatYes(x)?4:2;if(c===1)c=2;if(NO_PG.test(x.progress||''))c=3;
     if(c!==3&&impPicked(e,x))c=4;return {c,e,cl,at:c===4?agTime(e,x,cl):0,back:!!(e&&['reject','later'].includes(e.stage))}});
-  impK=cats.map(k=>k.c);const rsv=new Set(),G={4:[],2:[],3:[]};
+  impK=cats.map(k=>k.c);if(!impCls.busy)impAuto(d,impK);const rsv=new Set(),G={4:[],2:[],3:[]};
   d.list.forEach((x,i)=>{const K=cats[i],e=K.e,L=[];
     if(K.c===2){L.push(`<span class="pill a">${amTag(false,impAsked(K.back?null:e,x))}</span>`);const t=assignSlots({id:'imp'+i,prefer:K.cl.prefer,lastReply:{text:x.snippet||''}},1,true,rsv)[0];L.push(`<span class="small mute">${t?'可給 '+slotL(t):'近期沒有空檔，請先登記排班'}</span>`)}
     if(K.c===4)L.push(agPill(K.at));
@@ -218,6 +218,10 @@ function impResp(d,nb){
     G[K.c].push(amRow(x.name,x.snippet||x.progress,L,K.c,`data-i="${i}"`))});
   const er=impCls.busy?'<p class="small" style="margin:0 0 12px"><b>AI 正在判讀訊息…</b></p>':impCls.err?`<p class="small" style="margin:0 0 12px"><span style="color:#E60012">${impCls.bad&&impCls.bad.length<d.list.length?impCls.bad.length+' 位 AI 沒判讀成功（'+esc(impCls.bad.join('、'))+'），先用簡易規則。':'AI 分類失敗（'+esc(impCls.err)+'），已改用簡易規則。'}</span> <button type="button" data-a="impreclass">重新用 AI 分類</button></p>`:'';
   return shell('import',`<div class="hdr"><h1>104 一鍵帶入</h1><span class="sp"></span><button data-a="impclear">清除清單</button></div>${nb}${impBFBar()}${amLists(G,new Set(cats.map(k=>k.e?.id).filter(Boolean)),er)}`)}
+/* 同意時間、待確認的人自動建檔，出現在看板「邀約」；不接受電訪的不建。清單裡仍要由人回覆。
+   別人帶入的先等 2 分鐘再補建，免得兩台電腦同時建出兩筆 */
+function impAuto(d,K){const T=d.list.filter((x,i)=>K[i]!==3&&x.name&&!impFind(x)&&d.list.filter(y=>y.name===x.name).length===1&&(impRaw()||!S.impq.some(q=>q.iq.name===x.name&&q.del.at>Date.now()-12e4)));
+  if(T.length)setTimeout(()=>{let n=0;T.forEach(x=>{if(!impFind(x)&&impMake(x,{m:'resp'},false))n++});if(n){save();laterRender()}},0)}
 /* 從文字讀出「月/日 時:分」，只收未來的 */
 function txtTimes(s){const out=[],now=Date.now();for(const m of String(s||'').matchAll(/(\d{1,2})\s*[\/月]\s*(\d{1,2})\s*[日號]?([^\d:：\n]{0,14})(\d{1,2})(?:[:：](\d{2})|\s*點(半)?)/g)){let h=+m[4];if(/下午|晚上/.test(m[3])&&h<12)h+=12;const y=new Date(now).getFullYear();let t=+new Date(y,m[1]-1,+m[2],h,m[5]?+m[5]:m[6]?30:0);if(t<now-180*D)t=+new Date(y+1,m[1]-1,+m[2],h,m[5]?+m[5]:m[6]?30:0);if(t>now&&!out.includes(t))out.push(t)}return out}
 /* 我方在對話裡問過的時間，對方同意哪一個（系統沒記到傳過的時段時用） */
