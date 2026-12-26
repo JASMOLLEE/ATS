@@ -44,8 +44,9 @@ function make(now = Date.now(), opt = {}) {
 
   const cands = [
     // 邀約階段
-    C('陳大文', { owner: P.m1, status: '待聯繫', contactAt: now - 3 * H }),
-    C('林美玲', { owner: P.m1, status: '已傳邀約', contactAt: now - 20 * H }),
+    C('陳大文', { owner: P.m1, status: '待聯繫', contactAt: now - 9 * D, createdAt: now - 9 * D }),
+    // 和陳大文同一支電話：看「可能重複」；兩人分別 9 天、4 天沒動作
+    C('林美玲', { owner: P.m1, status: '已傳邀約', phone: '0910137211', contactAt: now - 4 * D, createdAt: now - 4 * D }),
     C('黃志豪', { owner: P.m2, intent: 'yes', status: '有意願，待約電訪', firstReply: now - 2 * H, replyTime: true, lastReply: { text: '平日晚上六點後都可以', at: now - 2 * H }, respKind: '有意願' }),
     C('吳佩珊', { owner: P.m2, intent: 'yes', status: '有意願，待約電訪', sentSlotsAt: now - 5 * H, offeredSlots: [at(1, 14, 0)], pendSlots: [at(1, 14, 0)], firstReply: now - 6 * H, respKind: '有意願' }),
     C('蔡宗翰', { owner: P.m1, intent: 'yes', status: '有意願，待約電訪', firstReply: now - 30 * 60e3, respKind: '有意願' }),
