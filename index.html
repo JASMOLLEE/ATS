@@ -1813,7 +1813,7 @@ const bmHref=()=>'javascript:('+encodeURIComponent(BM_SRC.replace('__APP__',loca
 const NO_PG=/^(無意願|面試(不同意|婉拒|拒絕))/;
 const impNo=x=>NO_PG.test(x.progress||'')||(/^對方：/.test(String(x.full||'').trim().split('\n').pop())&&impDecl(x.snippet));
 /* 已經結束的不帶入：
-   系統裡已結束（歷史人選庫）→ 沒有新訊息就略過，有新訊息就和其他人一樣分到待確認或不接受電訪，並標「結束後又傳訊息」；已刪除 → 略過；
+   系統裡已結束（歷史人選庫）→ 沒有新訊息就略過，有新訊息就和其他人一樣分到待確認或不接受電訪；已刪除 → 略過；
    對方已婉拒且最後一則是我方回覆（declDone）→ 不用再回，略過；系統裡有這個人就順便記成訊息婉拒、已回覆（impAutoDecl）。略過的都列出名字，按名字可帶回來（避免同名誤判） */
 const impKeep=new Set();
 const thLines=t=>String(t||'').split('\n').filter(l=>/^對方：/.test(l)).map(l=>l.replace(/^對方：/,'').trim());
@@ -1875,12 +1875,10 @@ function impResp(d,nb){
     if(c!==3&&impPicked(e,x))c=4;return {c,e,cl,at:c===4?agTime(e,x,cl):0,back:!!(e&&['reject','later'].includes(e.stage))}});
   impK=cats.map(k=>k.c);const rsv=new Set(),G={4:[],2:[],3:[]};
   d.list.forEach((x,i)=>{const K=cats[i],e=K.e,L=[];
-    if(K.back)L.push('<span class="pill r">結束後又傳訊息</span>');
     if(K.c===2){L.push(`<span class="pill a">${amTag(false,impAsked(K.back?null:e,x))}</span>`);const t=assignSlots({id:'imp'+i,prefer:K.cl.prefer,lastReply:{text:x.snippet||''}},1,true,rsv)[0];L.push(`<span class="small mute">${t?'可給 '+slotL(t):'近期沒有空檔，請先登記排班'}</span>`)}
     if(K.c===4)L.push(agPill(K.at));
     if(/^我方：/.test(String(x.full||'').trim().split('\n').pop()))L.push('<span class="pill">最後一則是我方訊息</span>');
-    if(K.back)L.push(`<span class="small mute">上次結束：${esc([e.reject?.reason,e.reject?.cat||e.reject?.hrCat].filter(Boolean).join('｜')||'後續聯絡')}</span>`);
-    G[K.c].push(amRow(x.name,x.snippet||x.progress,L,K.c,`data-i="${i}"`,K.back?`<button type="button" class="s" data-a="impend" data-i="${i}">維持結束</button>`:''))});
+    G[K.c].push(amRow(x.name,x.snippet||x.progress,L,K.c,`data-i="${i}"`))});
   const er=impCls.busy?'<p class="small" style="margin:0 0 12px"><b>AI 正在判讀訊息…</b></p>':impCls.err?`<p class="small" style="margin:0 0 12px"><span style="color:#E60012">${impCls.bad&&impCls.bad.length<d.list.length?impCls.bad.length+' 位 AI 沒判讀成功（'+esc(impCls.bad.join('、'))+'），先用簡易規則。':'AI 分類失敗（'+esc(impCls.err)+'），已改用簡易規則。'}</span> <button type="button" data-a="impreclass">重新用 AI 分類</button></p>`:'';
   return shell('import',`<div class="hdr"><h1>104 一鍵帶入</h1><span class="sp"></span><button data-a="impclear">清除這次帶入</button></div>${nb}${impBFBar()}${amLists(G,new Set(cats.map(k=>k.e?.id).filter(Boolean)),er)}`)}
 /* 從文字讀出「月/日 時:分」，只收未來的 */
@@ -2109,16 +2107,16 @@ function inferSlot(text,ts){const s=String(text||'');if(!ts?.length)return null;
     else if(/都可以|都方便|皆可|皆方便|都OK|都ok|沒問題|沒有不方便|可以|好的|方便|OK|ok/.test(s)){pick=ok[0];why='對方表示沒有不方便，安排最早的時段'}}
   return pick?{t:pick.t,why}:null}
 function allFree(){const out=[],now=Date.now(),t0=dayStart(now);for(let d=0;d<10;d++){const day=t0+d*D;for(let q=0;q<26;q++){const t=day+9*H+q*30*60e3;if(t<=now+H)continue;const L=dutyList(t);const booked=S.cands.filter(c=>c.callAppt&&!c.callAppt.done&&c.callAppt.at===t).length;if(L.length>booked)out.push(t)}}return out}
-/* 對方最新的話像婉拒：歸在「不接受電訪」。人看過後移回待確認的不算 */
+/* 對方最新的話像婉拒：歸在「不接受電訪」。舊資料裡人工移回待確認的（notDecl）不算 */
 const amDecl=c=>!c.notDecl&&!!c.lastReply&&impDecl(c.lastReply.text);
 const amPick=c=>c.sentSlotsAt&&c.offeredSlots?.length&&c.lastReply?inferSlot(c.lastReply.text,c.offeredSlots)?.t||0:0;
-const amRow=(name,say,tags,k,at,more='')=>`<tr><td><b>${esc(name)}</b></td><td>${esc(String(say||'—').slice(0,120))}${tags.length?`<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:6px">${tags.join('')}</div>`:''}</td><td><div class="row" style="gap:6px;flex-wrap:wrap"><button type="button" class="s ${k?'p':''}" data-a="impfull" ${at}>${k===4?'看訊息並登記':k?'看訊息並回覆':'看訊息'}</button>${more}</div></td></tr>`;
+const amRow=(name,say,tags,k,at)=>`<tr><td><b>${esc(name)}</b></td><td>${esc(String(say||'—').slice(0,120))}${tags.length?`<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:6px">${tags.join('')}</div>`:''}</td><td><div class="row" style="gap:6px;flex-wrap:wrap"><button type="button" class="s ${k?'p':''}" data-a="impfull" ${at}>${k===4?'看訊息並登記':k?'看訊息並回覆':'看訊息'}</button></div></td></tr>`;
 /* 三類放同一份清單：同意時間在最前面、待確認、不接受電訪。G＝這次書籤抓到的列；我們回過而對方還沒回的，也在待確認，排在最下面 */
 function amLists(G,skip,top=''){const act=S.cands.filter(c=>c.intent==='yes'&&c.stage==='invite'&&!c.callAppt&&!c.amSkip&&!skip?.has(c.id)).sort((a,b)=>(a.lastReply?.at||0)-(b.lastReply?.at||0)),W=act.filter(c=>c.sentSlotsAt&&!c.lastReply),dl=S.cands.filter(c=>c.stage==='reject'&&c.reject?.reason==='訊息婉拒').sort((a,b)=>(b.firstReply||0)-(a.firstReply||0));
-  const R={4:[...(G?.[4]||[])],2:[...(G?.[2]||[])],3:[...(G?.[3]||[])]},at=c=>`data-am="${c.id}"`,skipB=c=>`<button class="s" data-a="amskip" data-id="${c.id}">不處理</button>`,backB=c=>`<button class="s" data-a="declundo" data-id="${c.id}">移回待確認</button>`,say=c=>c.reject?.note||c.lastReply?.text;
-  act.forEach(c=>{if(c.sentSlotsAt&&!c.lastReply)return;if(amDecl(c))return R[3].push(amRow(c.name,say(c),[],3,at(c),backB(c)));const t=amPick(c);R[t?4:2].push(amRow(c.name,say(c),[t?agPill(t):`<span class="pill a">${amTag(false,!!(c.sentSlotsAt&&c.offeredSlots?.length))}</span>`],t?4:2,at(c),skipB(c)))});
-  W.sort((a,b)=>a.sentSlotsAt-b.sentSlotsAt).forEach(c=>R[2].push(amRow(c.name,chatLastTheirs((c.msgHist||[]).slice(-1)[0]?.text),[`<span class="pill">${c.offeredSlots?.length?'已傳時段 '+c.offeredSlots.map(slotL).join('、'):'已回覆 '+fmt(c.sentSlotsAt)}</span>`],0,at(c),skipB(c))));
-  dl.forEach(c=>{if(!c.reject.replied&&!c.endSeen&&!skip?.has(c.id))R[3].push(amRow(c.name,say(c),[],3,at(c),backB(c)))});
+  const R={4:[...(G?.[4]||[])],2:[...(G?.[2]||[])],3:[...(G?.[3]||[])]},at=c=>`data-am="${c.id}"`,say=c=>c.reject?.note||c.lastReply?.text;
+  act.forEach(c=>{if(c.sentSlotsAt&&!c.lastReply)return;if(amDecl(c))return R[3].push(amRow(c.name,say(c),[],3,at(c)));const t=amPick(c);R[t?4:2].push(amRow(c.name,say(c),[t?agPill(t):`<span class="pill a">${amTag(false,!!(c.sentSlotsAt&&c.offeredSlots?.length))}</span>`],t?4:2,at(c)))});
+  W.sort((a,b)=>a.sentSlotsAt-b.sentSlotsAt).forEach(c=>R[2].push(amRow(c.name,chatLastTheirs((c.msgHist||[]).slice(-1)[0]?.text),[`<span class="pill">${c.offeredSlots?.length?'已傳時段 '+c.offeredSlots.map(slotL).join('、'):'已回覆 '+fmt(c.sentSlotsAt)}</span>`],0,at(c))));
+  dl.forEach(c=>{if(!c.reject.replied&&!c.endSeen&&!skip?.has(c.id))R[3].push(amRow(c.name,say(c),[],3,at(c)))});
   const KT={4:'同意時間',2:'待確認',3:'不接受電訪'},body=[4,2,3].filter(k=>R[k].length).map(k=>`<tr class="grp"><td colspan="3"><b>${KT[k]}（${R[k].length}）</b></td></tr>${R[k].join('')}`).join('');
   return `<section class="card" style="margin-bottom:16px">${top}${body?`<div class="tw"><table class="stack imt"><thead><tr><th>姓名</th><th>對方說</th><th></th></tr></thead><tbody>${body}</tbody></table></div>`:'<p class="small mute" style="margin:0">沒有要回的人。到 104「聯絡」頁點書籤，會自動讀取對話並由 AI 分類。</p>'}</section>`}
 
@@ -2976,8 +2974,6 @@ function sched(c,t,store){if(!t)return toast('請選擇面試時間');const clas
 const ACT_PARTS=[];
 /* 動作表（104）：由 29z-actions-dispatch.js 合併；b=被點的按鈕、a=動作名、c=目前候選人、e=事件 */
 ACT_PARTS.push(({e,b,a,c})=>({
-   declundo(){const k=byId(b.dataset.id);if(!k)return;modal('移回待確認',`<p>把 ${esc(k.name)} 移回「待確認」？</p>`,()=>{const t=k.lastReply?.text||k.reject?.note||'';k.stage='invite';k.status='有意願，待約電訪';k.intent='yes';k.reject=null;k.amSkip=0;k.notDecl=1;k.sentSlotsAt=0;k.offeredSlots=[];k.lastReply=t?{text:t,at:Date.now()}:null;log(k,'從不接受電訪移回待確認')},'移回')},
-   amskip(){const k=byId(b.dataset.id);if(!k)return;modal('不處理',`<p>「${esc(k.name)}」先不處理？會從這份名單移除（對方再有新回覆時會重新出現）。</p>`,()=>{k.amSkip=Date.now();log(k,'104：標記不處理');toast('已略過')},'確認不處理')},
    mcard(){if(byId(b.dataset.id))location.hash='#card-'+b.dataset.id},
    async hlpgo(){const msg=val('f-hm').trim();hlp.name=val('f-hn').trim();hlp.msg=msg;if(!msg)return toast('請先貼上對方的訊息');
      if(!aiInfo.ok){await aiCheck();if(!aiInfo.ok){hlp.err='AI 還沒連線，請管理者設定 AI 後端';return render()}}
@@ -2991,7 +2987,6 @@ ACT_PARTS.push(({e,b,a,c})=>({
      else{k=mk({id:uid('c'),name,source:'104 主動邀約',via:'104 訊息邀約',owner:me.id});k.recontact=parseDate(d);k.recontactNote=note;k.status='暫緩聯絡';k.timeline.unshift({t:Date.now(),by:me.name,text:'建檔：暫緩聯絡，預計 '+d+' 再聯絡'});S.cands.unshift(k)}
      save();toast('已設定，到期會出現在首頁待辦');hlp={msg:'',name:'',res:null,err:'',busy:false,slots:[]};render()},
    impkeep(){impKeep.add(b.dataset.n);render()},
-   impend(){const x=impData()?.list[+b.dataset.i],e=x&&impFind(x);if(!e)return;e.endSeen=impKey(x);impHist(e,x);log(e,'結束後又傳訊息，維持結束');save();render();toast('維持結束，沒有新訊息就不會再出現')},
    /* 看完訊息一鍵登記：時間用日曆上選的那一格（先帶入對方同意的） */
    impone(){const x=window.__amMode?window.__amx:impData()?.list?.[window.__impIx],t=(window.__impSel||[])[0],hr=val('f-ohr');if(!x)return;if(!t)return toast('請先在日曆選時段');const e0=impFind(x),er=bookErr(e0?.stage==='invite'?e0:null,t,hr);if(er)return toast(er);
      const e=window.__amMode?e0:impMake(x,{m:'resp'},false);if(!e)return;const r=doBook(e,t,hr,'104 訊息約定',true);if(r)return toast(r);if(hlp.amS)delete hlp.amS['imp'+window.__impIx];impCls={sig:'',busy:false,res:{},err:''};save();dlg.close();render()},

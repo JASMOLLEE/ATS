@@ -114,7 +114,7 @@ const bmHref=()=>'javascript:('+encodeURIComponent(BM_SRC.replace('__APP__',loca
 const NO_PG=/^(無意願|面試(不同意|婉拒|拒絕))/;
 const impNo=x=>NO_PG.test(x.progress||'')||(/^對方：/.test(String(x.full||'').trim().split('\n').pop())&&impDecl(x.snippet));
 /* 已經結束的不帶入：
-   系統裡已結束（歷史人選庫）→ 沒有新訊息就略過，有新訊息就和其他人一樣分到待確認或不接受電訪，並標「結束後又傳訊息」；已刪除 → 略過；
+   系統裡已結束（歷史人選庫）→ 沒有新訊息就略過，有新訊息就和其他人一樣分到待確認或不接受電訪；已刪除 → 略過；
    對方已婉拒且最後一則是我方回覆（declDone）→ 不用再回，略過；系統裡有這個人就順便記成訊息婉拒、已回覆（impAutoDecl）。略過的都列出名字，按名字可帶回來（避免同名誤判） */
 const impKeep=new Set();
 const thLines=t=>String(t||'').split('\n').filter(l=>/^對方：/.test(l)).map(l=>l.replace(/^對方：/,'').trim());
@@ -176,12 +176,10 @@ function impResp(d,nb){
     if(c!==3&&impPicked(e,x))c=4;return {c,e,cl,at:c===4?agTime(e,x,cl):0,back:!!(e&&['reject','later'].includes(e.stage))}});
   impK=cats.map(k=>k.c);const rsv=new Set(),G={4:[],2:[],3:[]};
   d.list.forEach((x,i)=>{const K=cats[i],e=K.e,L=[];
-    if(K.back)L.push('<span class="pill r">結束後又傳訊息</span>');
     if(K.c===2){L.push(`<span class="pill a">${amTag(false,impAsked(K.back?null:e,x))}</span>`);const t=assignSlots({id:'imp'+i,prefer:K.cl.prefer,lastReply:{text:x.snippet||''}},1,true,rsv)[0];L.push(`<span class="small mute">${t?'可給 '+slotL(t):'近期沒有空檔，請先登記排班'}</span>`)}
     if(K.c===4)L.push(agPill(K.at));
     if(/^我方：/.test(String(x.full||'').trim().split('\n').pop()))L.push('<span class="pill">最後一則是我方訊息</span>');
-    if(K.back)L.push(`<span class="small mute">上次結束：${esc([e.reject?.reason,e.reject?.cat||e.reject?.hrCat].filter(Boolean).join('｜')||'後續聯絡')}</span>`);
-    G[K.c].push(amRow(x.name,x.snippet||x.progress,L,K.c,`data-i="${i}"`,K.back?`<button type="button" class="s" data-a="impend" data-i="${i}">維持結束</button>`:''))});
+    G[K.c].push(amRow(x.name,x.snippet||x.progress,L,K.c,`data-i="${i}"`))});
   const er=impCls.busy?'<p class="small" style="margin:0 0 12px"><b>AI 正在判讀訊息…</b></p>':impCls.err?`<p class="small" style="margin:0 0 12px"><span style="color:#E60012">${impCls.bad&&impCls.bad.length<d.list.length?impCls.bad.length+' 位 AI 沒判讀成功（'+esc(impCls.bad.join('、'))+'），先用簡易規則。':'AI 分類失敗（'+esc(impCls.err)+'），已改用簡易規則。'}</span> <button type="button" data-a="impreclass">重新用 AI 分類</button></p>`:'';
   return shell('import',`<div class="hdr"><h1>104 一鍵帶入</h1><span class="sp"></span><button data-a="impclear">清除這次帶入</button></div>${nb}${impBFBar()}${amLists(G,new Set(cats.map(k=>k.e?.id).filter(Boolean)),er)}`)}
 /* 從文字讀出「月/日 時:分」，只收未來的 */

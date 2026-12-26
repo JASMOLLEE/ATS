@@ -1,7 +1,5 @@
 /* 動作表（104）：由 29z-actions-dispatch.js 合併；b=被點的按鈕、a=動作名、c=目前候選人、e=事件 */
 ACT_PARTS.push(({e,b,a,c})=>({
-   declundo(){const k=byId(b.dataset.id);if(!k)return;modal('移回待確認',`<p>把 ${esc(k.name)} 移回「待確認」？</p>`,()=>{const t=k.lastReply?.text||k.reject?.note||'';k.stage='invite';k.status='有意願，待約電訪';k.intent='yes';k.reject=null;k.amSkip=0;k.notDecl=1;k.sentSlotsAt=0;k.offeredSlots=[];k.lastReply=t?{text:t,at:Date.now()}:null;log(k,'從不接受電訪移回待確認')},'移回')},
-   amskip(){const k=byId(b.dataset.id);if(!k)return;modal('不處理',`<p>「${esc(k.name)}」先不處理？會從這份名單移除（對方再有新回覆時會重新出現）。</p>`,()=>{k.amSkip=Date.now();log(k,'104：標記不處理');toast('已略過')},'確認不處理')},
    mcard(){if(byId(b.dataset.id))location.hash='#card-'+b.dataset.id},
    async hlpgo(){const msg=val('f-hm').trim();hlp.name=val('f-hn').trim();hlp.msg=msg;if(!msg)return toast('請先貼上對方的訊息');
      if(!aiInfo.ok){await aiCheck();if(!aiInfo.ok){hlp.err='AI 還沒連線，請管理者設定 AI 後端';return render()}}
@@ -15,7 +13,6 @@ ACT_PARTS.push(({e,b,a,c})=>({
      else{k=mk({id:uid('c'),name,source:'104 主動邀約',via:'104 訊息邀約',owner:me.id});k.recontact=parseDate(d);k.recontactNote=note;k.status='暫緩聯絡';k.timeline.unshift({t:Date.now(),by:me.name,text:'建檔：暫緩聯絡，預計 '+d+' 再聯絡'});S.cands.unshift(k)}
      save();toast('已設定，到期會出現在首頁待辦');hlp={msg:'',name:'',res:null,err:'',busy:false,slots:[]};render()},
    impkeep(){impKeep.add(b.dataset.n);render()},
-   impend(){const x=impData()?.list[+b.dataset.i],e=x&&impFind(x);if(!e)return;e.endSeen=impKey(x);impHist(e,x);log(e,'結束後又傳訊息，維持結束');save();render();toast('維持結束，沒有新訊息就不會再出現')},
    /* 看完訊息一鍵登記：時間用日曆上選的那一格（先帶入對方同意的） */
    impone(){const x=window.__amMode?window.__amx:impData()?.list?.[window.__impIx],t=(window.__impSel||[])[0],hr=val('f-ohr');if(!x)return;if(!t)return toast('請先在日曆選時段');const e0=impFind(x),er=bookErr(e0?.stage==='invite'?e0:null,t,hr);if(er)return toast(er);
      const e=window.__amMode?e0:impMake(x,{m:'resp'},false);if(!e)return;const r=doBook(e,t,hr,'104 訊息約定',true);if(r)return toast(r);if(hlp.amS)delete hlp.amS['imp'+window.__impIx];impCls={sig:'',busy:false,res:{},err:''};save();dlg.close();render()},
