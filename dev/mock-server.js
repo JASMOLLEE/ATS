@@ -60,7 +60,7 @@ const srv = http.createServer(async (req, res) => {
       if (k === 'rejects') return send(res, 200, { n: b.items.length, themes: [{ title: M + '工作條件未確認', advice: '先問清楚外勤與輪班', fail: b.items.filter(x => x.kind !== 'ask').length, ask: b.items.filter(x => x.kind === 'ask').length }], checklist: [M + '外勤、輪班是否確認', M + '期望薪資是否填寫'] });
       return send(res, 200, { text: `${M}本期新增邀約 ${b.stats.本期.新增邀約} 人。`, odd: [] });
     }
-    if (p === '/api/ai/rcard' && req.method === 'POST') { const b = await body(req) || {}, L = String(b.resume).split('\n').map(x => x.trim()).filter(Boolean), g = r => L.find(x => r.test(x)) || ''; return send(res, 200, { v: { work: g(/\d\s*年/), exp: g(/業務|銷售|門市|專櫃/), mode: g(/到府|外勤|業績|輪班/), area: g(/希望地點/), diy: g(/修繕|水電|五金|系統櫃/) } }) }
+    if (p === '/api/ai/rcard' && req.method === 'POST') { const b = await body(req) || {}, L = String(b.resume).split('\n').map(x => x.trim()).filter(Boolean), g = r => L.find(x => r.test(x)) || ''; return send(res, 200, { v: { work: g(/\d\s*年/), exp: g(/業務|銷售|門市|專櫃/), mode: g(/到府|外勤|業績|輪班/), area: g(/希望地點/), diy: g(/修繕|水電|五金|系統櫃/) }, ta: g(/五金|家飾|系統櫃|修繕/) ? '3 居家產業' : g(/門市|專櫃/) ? '1 門市服務' : g(/業務|銷售/) ? '2 業務' : '' }) }
     if (p === '/api/ai/fill' && req.method === 'POST') {   // 逐字稿每一行含題目短標籤就填進去，例：「交通工具：有機車」
       const b = await body(req) || {}, answers = {};
       for (const q of b.questions || []) { const k = String(q.q).split('：')[0], l = String(b.transcript || '').split('\n').find(x => x.startsWith(k)); if (l) answers[q.id] = { text: l.replace(/^[^：:]*[：:]/, '').trim(), pick: q.opts && q.opts.includes('有') ? '有' : '', conf: .9 } }

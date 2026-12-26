@@ -1975,7 +1975,7 @@ function assignSlots(c,n=3,peek,rsv){const now=Date.now(),pool=allFree(),taken=n
   if(out.length<n)p.forEach(t=>{if(out.length<n&&!out.includes(t))out.push(t)});out.sort((a,b)=>a-b);if(rsv)out.forEach(t=>rsv.add(t));
   if(!peek){hlp.amS=hlp.amS||{};hlp.amS[c.id]=out;c.pendSlots=out}return out}
 function setAppStore(e,job){e.job104=job;const m=job.match(/特力[屋家居]*[_＿\s]*([^()（）\s]{2,6}?)(店|館)/);if(!m)return;const nm=m[1].replace(/\/.*/,''),ex=stOf(nm+'店'),L=ex?[ex.name]:STORES.filter(s=>s.startsWith(nm.slice(0,2)));e.appHint=m[1]+m[2];if(L.length===1)e.appStore=L[0]}
-function impProfile(e,x){if(!e.ta&&x.aiTa&&TAS.includes(x.aiTa))e.ta=x.aiTa;if(!e.bg&&(x.aiBg||x.recentExperience))e.bg=x.aiBg||x.recentExperience;if(!e.resume&&x.resumeUrl)e.resume=x.resumeUrl;
+function impProfile(e,x){if(!e.ta&&x.aiTa&&TAS.includes(x.aiTa)){e.ta=x.aiTa;e.taAi=1}if(!e.bg&&(x.aiBg||x.recentExperience))e.bg=x.aiBg||x.recentExperience;if(!e.resume&&x.resumeUrl)e.resume=x.resumeUrl;
   /* 履歷上有手機號碼就帶入，電話班不用再自己找 */
   if(!String(e.phone||'').replace(/\D/g,'')){const t=String(x.resumeText||'').match(/(?:^|\D)(09\d{2})[-\s]?(\d{3})[-\s]?(\d{3})(?!\d)/);if(t)e.phone=t[1]+'-'+t[2]+'-'+t[3]}
   /* 履歷以 104 列印版為準：列印版會取代先前從履歷頁抓的；已有列印版就不會被履歷頁的內容蓋掉 */
@@ -2619,11 +2619,14 @@ const rcCan=c=>isHR()&&!ro(c)&&!rvLocked(c)&&rcAi()&&String(c.resumeText||'').tr
 const rcBusy=new Set(),rcTried=new Set();
 async function rcRun(id){const c=byId(id);if(!c||rcBusy.has(id))return;rcBusy.add(id);
   try{const t=c.resumeText,r=await aiCall('/api/ai/rcard',{resume:t.split(c.name).join('')}),k=byId(id);if(!k)return;
-    k.ai=Object.assign({},k.ai,{rc:{at:Date.now(),n:t.length,v:r.v||{}}});log(k,'AI 依履歷整理圖卡','AI');save()}
+    k.ai=Object.assign({},k.ai,{rc:{at:Date.now(),n:t.length,v:r.v||{}}});if(TAS.includes(r.ta)&&(!k.ta||k.taAi)){k.ta=r.ta;k.taAi=1}log(k,'AI 依履歷整理圖卡','AI');save()}
   finally{rcBusy.delete(id)}}
 /* 負責的人打開電訪頁就自動做一次；履歷更新過會重做。正在打字時先不重畫 */
 function rcAuto(c){const rc=c.ai?.rc,key=c.id+(c.resumeText||'').length;if(callHr(c)!==me.id||!rcCan(c)||rc&&rc.n===c.resumeText.length||rcTried.has(key))return;
   rcTried.add(key);rcRun(c.id).catch(e=>console.warn('rcard',e.message)).finally(laterRender);}
+/* TA 族群：AI 依履歷先填（c.taAi=1），送主管的視窗裡由人確認，沒選不能送 */
+const taField=c=>`<label>TA 族群（請確認）<select name="ta" id="f-sta">${opts(TAS,c.ta,'請選擇')}</select>${c.ta&&c.taAi?'<span class="small mute">AI 依履歷先填的，不對請改。</span>':''}</label>`;
+const taSave=(c,v)=>{if(!TAS.includes(v)){toast('請先選 TA 族群');return false}const was=c.ta;c.ta=v;delete c.taAi;if(was!==v)log(c,'TA 族群：'+(was||'未分類')+' → '+v);return true};
 const resUrlBtn=c=>{const u=resumeUrl(c);return /^https?:\/\//i.test(u)?`<a class="btn s" href="${esc(u)}" target="_blank" rel="noopener noreferrer">開 104</a>`:''};
 /* 履歷一律由 104 書籤抓；沒抓到只說明怎麼抓 */
 const resBtn=c=>resCan()&&(resHas(c)||c.resumeText)?`<button class="s" data-a="pdfres" data-id="${c.id}">下載履歷</button>`:'<span class="pill r" title="在 104 打開他的履歷，按一次書籤就會抓進來">還沒抓到履歷</span>';
@@ -3201,7 +3204,7 @@ ACT_PARTS.push(({e,b,a,c})=>({
    rmode(){view.rm=b.dataset.v;save();render()},
    rgsel(){rgGo(b.dataset.n)},
    sendmgr(){readAnswers(c);const A=c.call.answers;const answers=script(c).map(q=>({key:q.key,text:A[q.id]?.text||'',pick:A[q.id]?.pick||''})).filter(x=>x.text||x.pick);if(!answers.length)return toast('還沒有填任何題目');if(kcStop(c))return;
-     modal('確認送出給主管',`<div class="fl">居住地區（主管會看到）${liveSel(locOf(c),{id:'f-sg',cname:'gk',name:'gs'})}</div>`+'<label>給主管的備註<textarea name="note" placeholder="選填"></textarea></label><p class="small mute">主管會看到履歷、圖卡和你的初判。</p>'+(n=>n.length?`<div class="banner" style="margin:0"><b>圖卡還有 ${n.length} 項待確認：</b>${n.map(x=>x[1]).join('、')}。可以先送，也可以取消回去補。</div>`:'')(KC_CRIT.filter(([x])=>kcOf(c).m[x]==='ask'))+(audLive(c.call.audio)?'<p class="small" style="margin:0">已附電訪錄音，主管可以播放。</p>':'<p class="banner" style="margin:0">還沒有上傳錄音檔，主管會聽不到這通電訪。可以先送出，之後再到這個人的電訪頁補上傳。</p>')+rejCheck(),f=>{if(!f.gk){toast('請先選居住縣市');return false}setLoc(c,f.gk,f.gs);sendMgr(c,answers,f.note)},'確認送出')},
+     modal('確認送出給主管',`<div class="fl">居住地區（主管會看到）${liveSel(locOf(c),{id:'f-sg',cname:'gk',name:'gs'})}</div>`+taField(c)+'<label>給主管的備註<textarea name="note" placeholder="選填"></textarea></label><p class="small mute">主管會看到履歷、圖卡和你的初判。</p>'+(n=>n.length?`<div class="banner" style="margin:0"><b>圖卡還有 ${n.length} 項待確認：</b>${n.map(x=>x[1]).join('、')}。可以先送，也可以取消回去補。</div>`:'')(KC_CRIT.filter(([x])=>kcOf(c).m[x]==='ask'))+(audLive(c.call.audio)?'<p class="small" style="margin:0">已附電訪錄音，主管可以播放。</p>':'<p class="banner" style="margin:0">還沒有上傳錄音檔，主管會聽不到這通電訪。可以先送出，之後再到這個人的電訪頁補上傳。</p>')+rejCheck(),f=>{if(!f.gk){toast('請先選居住縣市');return false}if(!taSave(c,f.ta))return false;setLoc(c,f.gk,f.gs);sendMgr(c,answers,f.note)},'確認送出')},
    offnew(){const k=byId(b.dataset.id),o=S.offers.find(x=>x.id===k.slotOffer);modal('提供面試時段｜'+k.name,offerFields(k,o),f=>{if(makeOffer(k,f)===false)return false;toast('已建立，請複製通知訊息或用 Email 寄出')},'建立')},
    offcopy(){const k=byId(b.dataset.id),o=S.offers.find(x=>x.id===k.slotOffer);if(!o)return;navigator.clipboard.writeText(offMsg(k,o)).then(()=>toast('已複製，可貼到 104 站內信、LINE 或 Email'),()=>toast('無法自動複製，請手動選取連結'))},
    mgsave(){const k=byId(b.dataset.id),g=id=>val('f-mg-'+id),mg=k.mg||(k.mg={});mg.nextAct=g('na');mg.result=g('rs');const stv=g('st'),iv=g('iv'),dc=g('dc'),sd=g('sd'),t=iv?+new Date(iv):0;
@@ -3255,7 +3258,7 @@ ACT_PARTS.push(({e,b,a,c})=>({
    savesum(){readSummary(c);log(c,'更新摘要（匹配度 '+fitOf(c)+'）');save();render();toast('已儲存')},
    kcgo(){kcGo(b.dataset.k)},
    toMgr(){readSummary(c);const fu=c.review?.state==='followup';if(fu&&!c.review.reply)return toast('請先填寫補問回覆');if(kcStop(c))return;
-     modal(fu?'回覆補問並重新送審':'交接給主管審核',`<div class="fl">居住地區（主管會看到）${liveSel(locOf(c),{id:'f-sg',cname:'gk',name:'gs'})}</div><label>給主管的備註<textarea name="note" id="f-mn" placeholder="選填">${esc(c.review?.note||'')}</textarea></label>${c.call?.audio?'':'<p class="small" style="margin:0;color:var(--ald)"><b>還沒放電訪錄音。</b>主管審核時要聽，請先取消並上傳，或送出後盡快補上。</p>'}${rejCheck()}`,f=>{if(!f.gk){toast('請先選居住縣市');return false}setLoc(c,f.gk,f.gs);if(fu)mlogReply(c,c.review.reply);c.review=Object.assign(c.review||{},{state:'pending',sentAt:Date.now(),note:f.note});c.status='待主管審核';log(c,(fu?'回覆補問「'+c.review.reply+'」並重新送審':'交接給主管審核')+(f.note?'：'+f.note:''));toast('已送主管審核')},'送出')},
+     modal(fu?'回覆補問並重新送審':'交接給主管審核',`<div class="fl">居住地區（主管會看到）${liveSel(locOf(c),{id:'f-sg',cname:'gk',name:'gs'})}</div>${taField(c)}<label>給主管的備註<textarea name="note" id="f-mn" placeholder="選填">${esc(c.review?.note||'')}</textarea></label>${c.call?.audio?'':'<p class="small" style="margin:0;color:var(--ald)"><b>還沒放電訪錄音。</b>主管審核時要聽，請先取消並上傳，或送出後盡快補上。</p>'}${rejCheck()}`,f=>{if(!f.gk){toast('請先選居住縣市');return false}if(!taSave(c,f.ta))return false;setLoc(c,f.gk,f.gs);if(fu)mlogReply(c,c.review.reply);c.review=Object.assign(c.review||{},{state:'pending',sentAt:Date.now(),note:f.note});c.status='待主管審核';log(c,(fu?'回覆補問「'+c.review.reply+'」並重新送審':'交接給主管審核')+(f.note?'：'+f.note:''));toast('已送主管審核')},'送出')},
    offer(){modal('錄取 '+c.name,reasonBody(OFFER_R,`<label>預計到職日<input type="date" name="start" id="f-os" required value="${toLocalDate(Date.now()+7*D)}"></label>`),f=>{c.offer={reason:f.reason,note:f.note,start:parseDate(f.start)};setStage(c,'offer');c.status='待報到';log(c,`錄取：${f.reason}${f.note?'｜'+f.note:''}，預計到職 ${fmtD(c.offer.start)}`)},'確認錄取')},
    'to-onboard'(){c.onboard={start:c.offer.start,docs:{}};setStage(c,'onboard');log(c,'進入報到追蹤');save();render()},
    done(){c.onboard.done=true;c.status='已到職';log(c,'完成報到，文件齊全');save();render();toast('恭喜！已完成報到')},
@@ -3363,7 +3366,7 @@ document.addEventListener('change',e=>{const t=e.target;const c=cur();
   if(t.id==='f-trf'){const f=t.files[0];if(f)f.text().then(x=>{document.getElementById('f-tr').value=x.replace(/^\d+\s*$/gm,'').replace(/^[\d:.,]+\s*-->.*$/gm,'').replace(/^WEBVTT.*$/gm,'').replace(/\n{2,}/g,'\n').trim();toast('已讀入逐字稿，請按「AI 填入各題」')});return}
   if(t.id==='f-rs'){restoreFile(t.files[0]);return}
   if(t.id==='f-kind'){document.getElementById('declw').style.display=t.value==='decl'?'grid':'none';document.getElementById('laterw').style.display=t.value==='later'?'grid':'none';return}
-  if(t.dataset.f&&c){c[t.dataset.f]=t.value;save();if(t.dataset.f==='jobType')render();return}
+  if(t.dataset.f&&c){c[t.dataset.f]=t.value;if(t.dataset.f==='ta')delete c.taAi;save();if(t.dataset.f==='jobType')render();return}
   if(t.dataset.fd&&c){c[t.dataset.fd]=t.value?parseDate(t.value):null;save();return}
   if(t.dataset.pick&&c){const a=c.call.answers[t.dataset.pick]||(c.call.answers[t.dataset.pick]={text:'',pick:''});a.pick=t.value;save();return}
   if(t.id==='f-scope'||t.id==='f-ch'||t.id==='f-type'||t.id==='f-src'){view[t.id.slice(2)]=t.value;save();render();return}
