@@ -22,7 +22,7 @@ const anGL=g=>g==='none'?'未凍結':g+' 級';
 const anPct=(a,b)=>!b?'<span class="mute">—</span>':b<AN_MIN?`<span class="mute">樣本太少</span><small>${a}／${b}</small>`:`<b>${Math.round(a/b*100)}%</b><small>${a}／${b}</small>`;
 const anAvg=L=>L.length<AN_MIN?`<span class="mute">樣本太少</span><small>${L.length} 人</small>`:`<b>${Math.round(L.reduce((a,x)=>a+x,0)/L.length)} 分</b><small>${L.length} 人</small>`;
 function anGroupTable(title,key,order,drill){const P=S.cands.map(anOf).filter(x=>x.decided),M={};P.forEach(x=>(M[key(x)]=M[key(x)]||[]).push(x));
-  const ks=(order||Object.keys(M).sort()).filter(k=>M[k]);
+  const ks=[...new Set((order||[]).concat(Object.keys(M).sort()))].filter(k=>M[k]); /* 不在清單上的組也要列，免得人數對不起來 */
   const rows=ks.map(k=>{const L=M[k],pass=L.filter(x=>x.pass).length,iv=L.filter(x=>x.offer||x.no),offer=iv.filter(x=>x.offer).length,a9=L.filter(x=>x.s9a);
     return [`<button class="lk" data-a="andrill" data-k="${drill}" data-v="${esc(k)}" title="看這一組的明細">${esc(k.length===1&&/[ABC]/.test(k)?k+' 級':k==='none'?'未凍結':k)}</button>`,L.length,anPct(pass,L.length),anPct(offer,iv.length),anPct(a9.filter(x=>x.kept).length,a9.length)]});
   return `<div class="dcard"><h3>${title}</h3>${dtbl(['組別（點一下看明細）','已決定人數','通過率','錄取率','90 天在職率'],rows,'還沒有主管決定的人選')}</div>`}
@@ -50,7 +50,7 @@ function anList(){const L=anRows(),mx=view.amax||50;
     return [u?`<a href="${u}"><b>${esc(c.name)}</b></a>`:`<b>${esc(c.name)}</b>`,esc(x.ta),sc,`${dec}${(x.pass||x.fail)&&c.review?.decidedAt?`<small>${fmtD(c.review.decidedAt)}</small>`:''}`,esc(out)+(tail?`<small>${tail}</small>`:''),esc(why.length>40?why.slice(0,40)+'…':why)||'—']};
   return `<p class="small mute" role="status" style="margin:0 0 10px">共 <b>${L.length}</b> 位${L.length!==S.cands.length?`（全部 ${S.cands.length} 位）`:''}。點姓名可以回到人選資料。</p>
    ${dtbl(['姓名','TA 族群','凍結分數（等級）','主管決定','目前狀態','原因'],L.slice(0,mx).map(row),'沒有符合的人選',false)}${L.length>mx?`<div class="acts"><button data-a="anmore">再看 50 位</button></div>`:''}`}
-function analysisPage(){const v=(k,L)=>L.map(([a,l])=>`<option value="${a}" ${(view[k]||'')===a?'selected':''}>${l}</option>`).join(''),tab=view.ant==='dt'?'dt':'ov',n=anRows().length;
+function analysisPage(){const v=(k,L)=>L.map(([a,l])=>`<option value="${esc(a)}" ${(view[k]||'')===a?'selected':''}>${esc(l)}</option>`).join(''),tab=view.ant==='dt'?'dt':'ov',n=anRows().length;
   const tas=[...new Set(S.cands.map(c=>c.ta||'未填'))].sort(),flt=view.aq||view.agr||view.ars||view.ata;
   const pane=tab==='ov'?anStats():`<section class="card"><input id="f-aq" type="search" enterkeyhint="search" aria-label="搜尋明細" placeholder="搜尋姓名、TA 族群、原因、門市、結果" value="${esc(view.aq||'')}" autocomplete="off">
    <div class="fdf"><select id="f-agr" aria-label="分數等級">${v('agr',[['','全部等級'],['A','A 級'],['B','B 級'],['C','C 級'],['none','未凍結']])}</select><select id="f-ata" aria-label="TA 族群">${v('ata',[['','全部 TA 族群']].concat(tas.map(t=>[t,t])))}</select><select id="f-ars" aria-label="結果">${v('ars',AN_RS)}</select>${flt?'<button class="s" data-a="anclr">清除</button>':''}</div></section>
