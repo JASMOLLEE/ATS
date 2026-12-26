@@ -15,7 +15,7 @@ document.addEventListener('change',e=>{const t=e.target;const c=cur();
   if(t.id==='f-trf'){const f=t.files[0];if(f)f.text().then(x=>{document.getElementById('f-tr').value=x.replace(/^\d+\s*$/gm,'').replace(/^[\d:.,]+\s*-->.*$/gm,'').replace(/^WEBVTT.*$/gm,'').replace(/\n{2,}/g,'\n').trim();toast('已讀入逐字稿，請按「AI 填入各題」')});return}
   if(t.id==='f-rs'){restoreFile(t.files[0]);return}
   if(t.id==='f-kind'){document.getElementById('declw').style.display=t.value==='decl'?'grid':'none';document.getElementById('laterw').style.display=t.value==='later'?'grid':'none';return}
-  if(t.dataset.f&&c){c[t.dataset.f]=t.value;save();if(t.dataset.f==='jobType')render();return}
+  if(t.dataset.f&&c){c[t.dataset.f]=t.value;if(t.dataset.f==='ta')delete c.taAi;save();if(t.dataset.f==='jobType')render();return}
   if(t.dataset.fd&&c){c[t.dataset.fd]=t.value?parseDate(t.value):null;save();return}
   if(t.dataset.pick&&c){const a=c.call.answers[t.dataset.pick]||(c.call.answers[t.dataset.pick]={text:'',pick:''});a.pick=t.value;save();return}
   if(t.id==='f-scope'||t.id==='f-ch'||t.id==='f-type'||t.id==='f-src'){view[t.id.slice(2)]=t.value;save();render();return}

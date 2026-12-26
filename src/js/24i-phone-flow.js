@@ -8,11 +8,14 @@ const rcCan=c=>isHR()&&!ro(c)&&!rvLocked(c)&&rcAi()&&String(c.resumeText||'').tr
 const rcBusy=new Set(),rcTried=new Set();
 async function rcRun(id){const c=byId(id);if(!c||rcBusy.has(id))return;rcBusy.add(id);
   try{const t=c.resumeText,r=await aiCall('/api/ai/rcard',{resume:t.split(c.name).join('')}),k=byId(id);if(!k)return;
-    k.ai=Object.assign({},k.ai,{rc:{at:Date.now(),n:t.length,v:r.v||{}}});log(k,'AI 依履歷整理圖卡','AI');save()}
+    k.ai=Object.assign({},k.ai,{rc:{at:Date.now(),n:t.length,v:r.v||{}}});if(TAS.includes(r.ta)&&(!k.ta||k.taAi)){k.ta=r.ta;k.taAi=1}log(k,'AI 依履歷整理圖卡','AI');save()}
   finally{rcBusy.delete(id)}}
 /* 負責的人打開電訪頁就自動做一次；履歷更新過會重做。正在打字時先不重畫 */
 function rcAuto(c){const rc=c.ai?.rc,key=c.id+(c.resumeText||'').length;if(callHr(c)!==me.id||!rcCan(c)||rc&&rc.n===c.resumeText.length||rcTried.has(key))return;
   rcTried.add(key);rcRun(c.id).catch(e=>console.warn('rcard',e.message)).finally(laterRender);}
+/* TA 族群：AI 依履歷先填（c.taAi=1），送主管的視窗裡由人確認，沒選不能送 */
+const taField=c=>`<label>TA 族群（請確認）<select name="ta" id="f-sta">${opts(TAS,c.ta,'請選擇')}</select>${c.ta&&c.taAi?'<span class="small mute">AI 依履歷先填的，不對請改。</span>':''}</label>`;
+const taSave=(c,v)=>{if(!TAS.includes(v)){toast('請先選 TA 族群');return false}const was=c.ta;c.ta=v;delete c.taAi;if(was!==v)log(c,'TA 族群：'+(was||'未分類')+' → '+v);return true};
 const resUrlBtn=c=>{const u=resumeUrl(c);return /^https?:\/\//i.test(u)?`<a class="btn s" href="${esc(u)}" target="_blank" rel="noopener noreferrer">開 104</a>`:''};
 /* 履歷一律由 104 書籤抓；沒抓到只說明怎麼抓 */
 const resBtn=c=>resCan()&&(resHas(c)||c.resumeText)?`<button class="s" data-a="pdfres" data-id="${c.id}">下載履歷</button>`:'<span class="pill r" title="在 104 打開他的履歷，按一次書籤就會抓進來">還沒抓到履歷</span>';
