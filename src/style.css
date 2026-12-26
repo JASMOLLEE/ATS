@@ -470,3 +470,4 @@ table.imt td:last-child{width:1%;white-space:nowrap}
 .an td small{display:block;font-size:12px;opacity:.75;font-weight:400}
 .an td small.mute{opacity:.6}
 .an .dcard{margin-bottom:14px}.an .dtw{overflow-x:auto}.an td .mute{white-space:nowrap}
+@media(min-width:1101px){dialog.big .impL .ipa{flex-wrap:nowrap}dialog.big .impL .ipa button{padding-left:10px;padding-right:10px;white-space:nowrap}}

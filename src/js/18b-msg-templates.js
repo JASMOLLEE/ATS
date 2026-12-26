@@ -1,10 +1,8 @@
-/* ---------- 訊息範本放在用得到的地方：104 回覆視窗、電訪頁（感謝、未接通）、不通過頁（婉拒） ---------- */
+/* ---------- 訊息範本放在用得到的地方：104 回覆視窗、電訪頁（感謝、未接通）、歷史人選庫（婉拒） ---------- */
 const tplBy=n=>(S.templates||[]).concat(DEF_TPL).find(t=>t?.text&&String(t.name).startsWith(n+' '))?.text||'';
 const tplFill=(s,nm)=>String(s||'').replace(/\[(求職者名字|求職者姓名|候選人姓名|姓名)\]/g,nm);
 const slotL=t=>fmtD(t).slice(5)+'（週'+WK[wdOf(t)]+'）'+fmt(t).slice(6);
 const NO_SLOT='（請先選時段）';
-/* 確認電訪時間：日期時間直接用日曆上選的那一格 */
-const tplOk=(nm,t)=>tplFill(tplBy(2),nm).replace('[日期]',t?fmtD(t).slice(5):NO_SLOT).replace('（[星期]）',t?'（週'+WK[wdOf(t)]+'）':'').replace('[時間]',t?fmt(t).slice(6):NO_SLOT);
 /* 複製訊息並開對方的 104 對話；送出一定由人自己按 */
 function chatOpen(k,t){const u=/^https?:\/\//i.test(k.chatUrl||'')?k.chatUrl:'';navigator.clipboard.writeText(t).then(()=>toast(u?'已複製，在 104 對話貼上後自己按傳送':'已複製。系統沒有他的 104 對話連結，請到 104 找到他再貼上'),()=>toast('無法自動複製，請用「看內容」手動選取'));
   if(u&&!window.open(u+'#atsfill='+encodeURIComponent(t),'_blank'))toast('瀏覽器擋住了新分頁，請允許彈出視窗')}
@@ -26,9 +24,9 @@ function slotCal(pool,taken,sel){const t0=dayStart(Date.now()),far=sel.length?Ma
     return `<div><button type="button" class="sl${sel.includes(t)?' on':''}" data-a="impslot" data-t="${t}" ${taken.has(t)?'disabled':''} aria-pressed="${sel.includes(t)}" aria-label="${slotL(t)} ${esc(L.join('、'))}${taken.has(t)?'，已給別人':''}">${L.map(n=>`<i>${esc(n)}</i>`).join('')||'<i>可約</i>'}</button></div>`}).join('')}`}).join('')}</div>`}
 const oneTxt=()=>{const t=(window.__impSel||[])[0];return t?'登記電訪 '+slotL(t):'請先在日曆選時段'};
 const impPaint=()=>{const o=document.getElementById('onebtn'),h=document.getElementById('f-ohr'),t0=(window.__impSel||[])[0];if(o)o.textContent=oneTxt();if(h&&t0)h.innerHTML=dutyOpts(t0,h.value);document.querySelectorAll('.scal .sl').forEach(x=>{const y=(window.__impSel||[]).includes(+x.dataset.t);x.classList.toggle('on',y);x.setAttribute('aria-pressed',y)})};
-/* 選好的時段寫進訊息：給時段可多個，確認時間只取一個 */
-function impWrite(){const ta=document.getElementById('f-chat'),s=window.__impSel||[];if(!ta)return;if(window.__impMode==='slots')ta.value=window.__impMk(s);else if(window.__impMode==='ok')ta.value=tplOk(window.__impNm,s[0])}
-function impMode(m){window.__impMode=m;document.querySelectorAll('[data-a=impmode]').forEach(x=>{x.classList.toggle('on',x.dataset.v===m);x.setAttribute('aria-pressed',x.dataset.v===m)})}
+/* 選好的時段寫進訊息（最多 4 個） */
+function impWrite(){const ta=document.getElementById('f-chat'),s=window.__impSel||[];if(!ta)return;if(window.__impMode==='slots')ta.value=window.__impMk(s)}
+const impMode=m=>{window.__impMode=m};
 /* 自己打字時跳出範本：已經放到別的地方的（邀約、確認時間、感謝、未接通、電訪後婉拒）不列 */
 const tplList=()=>(S.templates||[]).filter(t=>t?.text&&!/^[12347]\s/.test(t.name)).map(t=>({t,l:/^其他/.test(t.name)&&t.when?t.when.replace(/^婉拒原因：/,''):t.name.replace(/^\d\s*/,'')}));
 let tplI=-1;
