@@ -19,8 +19,8 @@ const YES = [
 const next = () => { const d = new Date(Date.now() + 864e5); while (d.getDay() % 6 === 0) d.setDate(d.getDate() + 1); return `${d.getMonth() + 1}/${d.getDate()}（週${'日一二三四五六'[d.getDay()]}）14:00` };
 function batch(round = 1) {
   const X = (name, thread, resumeText, extra) => ({ url: '', name, job: JOB, thread, resumeUrl: resumeText ? 'https://vip.104.com.tw/fake/' + encodeURIComponent(name) : '', resumeText: resumeText || '', pr: resumeText ? 1 : 0, ...extra });
-  if (round === 2) return { v: 1, bv: 9, m: 'chats', list: YES.filter(y => y[3]).map(([n, a, r, b]) => X(n, `${INV}\n對方：${a}\n${SLOT}\n對方：${b}`, r)) };
-  return { v: 1, bv: 9, m: 'chats', list: [
+  if (round === 2) return { v: 1, bv: 10, m: 'chats', list: YES.filter(y => y[3]).map(([n, a, r, b]) => X(n, `${INV}\n對方：${a}\n${SLOT}\n對方：${b}`, r)) };
+  return { v: 1, bv: 10, m: 'chats', list: [
     ...YES.map(([n, a, r]) => X(n, `${INV}\n對方：${a}`, r)),
     X('測試九號 沒有履歷', `${INV}\n對方：可以，請與我聯絡`, ''),
     X('測試十五號 同意時間', `${INV}\n對方：可以，請問什麼時候？\n我方：請問 ${next()} 方便電話嗎？\n對方：可以，謝謝`, ''),
