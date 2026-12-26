@@ -34,7 +34,7 @@ const DAY=n=>{const d=new Date(Date.now()+n*864e5);return d.getFullYear()+'-'+St
  await go(m,'pending');const fit=async n=>+(await T(m,`.mrow:has-text("${n}")`)).match(/(\d+)\s*匹配度/)[1];ok(await fit('測試一號')>=75&&await fit('測試四號')<50,'四位送審，都不行的人分數低');
  /* ---- 主管：補問、通過、不通過與改回 ---- */
  await go(m,'card-'+id('測試五號'));await m.click('.dbtn [data-a=m-ask]');await m.fill('#f-ask','週末可以上班嗎？');await okDlg(m,900);
- {const p=hrOf('測試五號');await go(p,'ask');await p.locator('main >> text=去回覆').first().click();await W(p,300);await p.fill('#f-reply','可以，一個月休兩個週末');await p.click('[data-a=toMgr]');await W(p,250);if(await p.locator('#dlg[open]').count())await okDlg(p);await W(p,900)}
+ {await go(z,'home');await go(z,'ask');const w=z.locator('.mlc',{hasText:'測試五號'});await w.locator('[data-askr]').fill('可以，一個月休兩個週末');await w.locator('[data-a=askreply]').click();await W(z,900)}
  await go(m,'pending');ok(/補問完/.test(await T(m,'.mrow:has-text("測試五號")')),'補問回覆後回到待審核');
  for(const n of ['測試一號','測試三號','測試五號']){await go(m,'card-'+id(n));const d=m.dl;await m.click('.dbtn [data-a=m-pass]');await okDlg(m);for(let i=0;i<40&&m.dl<d+2;i++)await W(m,150);ok(m.dl===d+2,n+' 通過並下載兩份 PDF')}
  const fail=async()=>{await go(m,'card-'+id('測試四號'));await m.click('.dbtn [data-a=m-fail]');await W(m,150);await m.locator('#dlg textarea').first().fill('無法配合外勤');await okDlg(m)};
