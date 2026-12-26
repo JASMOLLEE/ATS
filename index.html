@@ -1171,10 +1171,10 @@ function home(){
 const KB_ST=STAGES.filter(([s])=>!['onboard','later','reject'].includes(s)),kbCol=c=>c.stage==='onboard'?'offer':c.stage;
 const kstOf=L=>KB_ST.some(([s])=>s===view.ks)?view.ks:(KB_ST.find(([s])=>L.some(c=>kbCol(c)===s))||KB_ST[0])[0];
 function filtered(){const q=view.q.trim();return S.cands.filter(c=>(!q||(c.name+c.phone+c.ta+c.bg+c.status+locTxt(locOf(c))).includes(q))&&(view.scope==='all'||(view.scope==='mine'?c.owner===me.id:!c.owner))&&(!view.ch||view.scope==='pool'||(view.ch==='msg')===(c.stage==='invite'))&&(!view.type||c.jobType===view.type)&&(!view.src||c.source===view.src)&&locHit(c))}
-function kcard(c){return `<article class="kc" draggable="${isHR()||isMgr()}" data-kid="${c.id}"><span class="row"><a class="mgo" href="#cand-${c.id}" draggable="false"><b>${esc(c.name)}</b></a>${light(c)}</span>
+function kcard(c){return `<article class="kc" draggable="${isHR()||isMgr()}" data-kid="${c.id}"><span class="row"><a class="mgo" href="#cand-${c.id}" draggable="false"><b>${esc(c.name)}</b></a>${light(c)}${idlePill(c)}${dupPill(c)}</span>
  <span class="kst1">${esc(c.status)}</span>
  <span class="small mute">${locOf(c).sure?esc(locTxt(locOf(c)))+'｜':''}${c.owner?esc(UN(c.owner)):'待認領'}</span>${kbPick(c)}</article>`}
-function list(){const all=filtered(),L=all.filter(c=>c.stage!=='reject'&&c.stage!=='later').sort(byWait),ST=KB_ST,nh=all.length-L.length;
+function list(){dupScan();const all=filtered(),L=all.filter(c=>c.stage!=='reject'&&c.stage!=='later').sort(byWait),ST=KB_ST,nh=all.length-L.length;
   return shell('list',`<div class="hdr"><h1>候選人｜${JOB}</h1><span class="mute">${L.length} 位</span><span class="sp"></span>${isHR()?'<button class="p" data-a="newcand">＋ 新增候選人</button>':''}<a class="btn" href="#hist">歷史人選庫 ${nh}</a><button data-a="export">匯出清單 (CSV)</button></div>
   <div class="filters"><span class="seg"><button data-a="mode" data-v="kan" class="${view.mode==='kan'?'on':''}">看板</button><button data-a="mode" data-v="tbl" class="${view.mode==='tbl'?'on':''}">表格</button></span>
   <input id="f-q" type="search" placeholder="搜尋姓名、電話、TA、狀態" value="${esc(view.q)}">
@@ -1185,7 +1185,7 @@ function list(){const all=filtered(),L=all.filter(c=>c.stage!=='reject'&&c.stage
   <select id="f-src"><option value="">全部來源</option><option>104 應徵</option><option>104 主動邀約</option><option>手動建檔</option></select>${locFilter(S.cands)}</div></details></div>
   ${!S.cands.length?'<section class="card mute">還沒有候選人。按右上角「＋ 新增候選人」，或到「電訪行事曆」登記電訪時直接新增。</section>':''}
   ${view.mode==='kan'?`<label class="kst">階段<select id="f-kst">${ST.map(([s,l])=>`<option value="${s}" ${kstOf(L)===s?'selected':''}>${l}（${L.filter(c=>kbCol(c)===s).length}）</option>`).join('')}</select></label><p class="small mute kbh">拖曳卡片可以改階段。</p><div class="kbz" aria-hidden="true"><span data-drop="reject">歷史人選庫</span></div><div class="kan">${ST.map(([s,l])=>{const cs=L.filter(c=>kbCol(c)===s);return `<section class="col ${kstOf(L)===s?'on':''}" data-drop="${s}"><h3><span>${l}</span><span class="mute">${cs.length}</span></h3>${cs.map(kcard).join('')}</section>`}).join('')}</div>`
-  :`<div class="tw"><table id="tbl" class="stack"><thead><tr><th>姓名</th><th>階段</th><th>狀態</th><th>居住地區</th><th>負責</th><th>聯繫日期</th></tr></thead><tbody>${L.map(c=>`<tr data-go="${c.id}"><td><b>${esc(c.name)}</b> ${light(c)}</td><td>${SL[c.stage]}</td><td>${esc(c.status)}</td><td>${esc(locTxt(locOf(c)))||'<span class="mute">—</span>'}</td><td>${c.owner?esc(UN(c.owner)):'<span class="pill a">待認領</span>'}</td><td>${fmtD(c.contactAt)}</td></tr>`).join('')}</tbody></table></div>`}`)}
+  :`<div class="tw"><table id="tbl" class="stack"><thead><tr><th>姓名</th><th>階段</th><th>狀態</th><th>居住地區</th><th>負責</th><th>聯繫日期</th></tr></thead><tbody>${L.map(c=>`<tr data-go="${c.id}"><td><b>${esc(c.name)}</b> ${light(c)}${idlePill(c)}${dupPill(c)}</td><td>${SL[c.stage]}</td><td>${esc(c.status)}</td><td>${esc(locTxt(locOf(c)))||'<span class="mute">—</span>'}</td><td>${c.owner?esc(UN(c.owner)):'<span class="pill a">待認領</span>'}</td><td>${fmtD(c.contactAt)}</td></tr>`).join('')}</tbody></table></div>`}`)}
 
 /* ---------- 看板拖曳：把卡片拖到別欄就改階段與狀態標籤 ---------- */
 /* 需要填資料或會動到審核、面談的移動，先開視窗確認；其他直接改，右下可以復原。手機用卡片上的「移到」選單 */
@@ -1411,7 +1411,7 @@ function detail(id){const c=byId(id);if(!c)return shell('list','<p>找不到此�
   const steps=FLOW.map(s=>`<span class="${c.stage===s?'c':c.reached.includes(s)?'d':''}">${SL[s]}</span>`).join('')+(c.stage==='reject'?'<span class="c">歷史人選</span>':'');
   const ho=hoOpen(c)&&c.handoff.to===me.id?`<div class="banner"><b>交接：</b>${esc(UN(c.handoff.from))} 交給你｜${esc(c.handoff.note)} <button class="s" data-a="ack">知道了</button></div>`:'';
   return shell('list',`<p style="margin:0 0 10px"><a href="#list">← 候選人列表</a></p>
-  <div class="det"><div>${roBar(c)}${ho}
+  <div class="det"><div>${roBar(c)}${ho}${dupBar(c)}
   <section class="card"><div class="row"><h1>${esc(c.name)}</h1>${locPick(c)}<span class="sp"></span>
    ${c.owner?`<span class="small">負責：<b>${esc(UN(c.owner))}</b></span>`:'<span class="pill a">待認領</span>'}
    ${!c.owner?`<button class="p" data-a="claim">認領</button>`:c.stage!=='reject'?`<button data-a="handoff">交班</button>`:''}${c.stage!=='reject'&&c.stage!=='later'&&c.stage!=='screen'?`<button data-a="setlater">設為後續聯絡</button>`:''}${c.stage!=='reject'&&c.stage!=='screen'?`<button data-a="reject">移到歷史人選庫</button>`:''}<button data-a="delcand" style="color:#E60012">刪除</button></div>
@@ -1875,7 +1875,7 @@ function impqSync(raw){const m=impRaw()?.m;if(m&&m!=='chats')return false;const 
   const keep=S.impq.filter(q=>L.some(x=>x.name===q.iq.name));if(keep.length!==S.impq.length){S.impq=keep;ch=1}
   if(raw)L.forEach(x=>{if(!x.ck||L.filter(y=>y.name===x.name).length>1)return;const q=S.impq.find(q=>q.iq.name===x.name);if(q){if(q.iq.ck?.[1]>=x.ck[1])return;q.iq=x}else{const t=Date.now();S.impq.push({id:uid('iq'),name:x.name,del:{at:t,by:me.name,stage:'',why:'104 帶入待處理',gone:t},iq:x})}ch=1});
   return !!ch}
-const impData=()=>{try{const s=sessionStorage.getItem('tlw-imp');if(!s&&!S.impq.length)return null;const o=s?JSON.parse(decodeURIComponent(escape(atob(s.replace(/-/g,'+').replace(/_/g,'/'))))):{v:1,bv:99,m:'resp',list:[]};if(!s)impqAdd(o,new Set());if(o&&o.m==='chats'&&o.list){o.m='resp';const nr=[],ck=ckMap(o);o.list=o.list.filter(x=>x.name&&x.thread).map(x=>({...x,thread:x.thread.replace(/^對方：(?=.*我們是特力屋招募團隊)/gm,'我方：')})).filter(x=>chatLastTheirs(x.thread)||(nr.push(x.name),false));o.noRep=[...(o.noRep||[]),...nr];o.list=o.list.map(x=>({url:x.url||'',name:x.name,job:x.job,progress:'有意願',snippet:chatLastTheirs(x.thread).slice(0,200),full:x.thread,resumeUrl:x.resumeUrl||'',resumeText:x.resumeText||'',pr:x.pr,ck:ck[x.name]}));impqAdd(o,new Set((o.seen||[]).map(r=>r[0])))}if(o&&o.m==='resp'&&o.list){o.list=o.list.filter(x=>/^(有意願|無意願|不確定|面試(同意|不同意|婉拒|拒絕))/.test(x.progress||''));const n0=o.list.length;o.list=o.list.filter(x=>!x.job||(/全台擴大招募/.test(x.job)&&/特力屋管家/.test(x.job)&&/居家修繕顧問/.test(x.job)));o.skipped=n0-o.list.length;const n1=o.list.length;o.list=o.list.filter(x=>{const e=impFind(x);if(e&&x.url)e.chatUrl=x.url;const hide=!!(e&&((e.callAppt&&e.callAppt.confirmed!==false)||['interview','offer','onboard'].includes(e.stage)));if(hide&&e.stage!=='reject'&&impNo(x))(o.bkNo=o.bkNo||[]).push(x.name);return !hide});o.booked=n1-o.list.length;o.ended=[];o.list=o.list.filter(x=>{const w=impEnded(x,impFind(x));if(w)o.ended.push([x.name,w,x]);return !w});const n2=o.list.length;o.list=o.list.filter(x=>!impWaiting(impFind(x),x));o.waiting=n2-o.list.length}return o}catch(e){return null}};
+const impData=()=>{try{const s=sessionStorage.getItem('tlw-imp');if(!s&&!S.impq.length)return null;const o=s?JSON.parse(decodeURIComponent(escape(atob(s.replace(/-/g,'+').replace(/_/g,'/'))))):{v:1,bv:99,m:'resp',list:[]};if(!s)impqAdd(o,new Set());if(o&&o.m==='chats'&&o.list){o.m='resp';const nr=[],ck=ckMap(o);o.list=o.list.filter(x=>x.name&&x.thread).map(x=>({...x,thread:x.thread.replace(/^對方：(?=.*我們是特力屋招募團隊)/gm,'我方：')})).filter(x=>chatLastTheirs(x.thread)||(nr.push(x.name),false));o.noRep=[...(o.noRep||[]),...nr];o.list=o.list.map(x=>({url:x.url||'',name:x.name,job:x.job,progress:'有意願',snippet:chatLastTheirs(x.thread).slice(0,200),full:x.thread,resumeUrl:x.resumeUrl||'',resumeText:x.resumeText||'',pr:x.pr,ck:ck[x.name]}));impqAdd(o,new Set((o.seen||[]).map(r=>r[0])))}if(o&&o.m==='resp'&&o.list){o.list=o.list.filter(x=>/^(有意願|無意願|不確定|面試(同意|不同意|婉拒|拒絕))/.test(x.progress||''));const n0=o.list.length;o.list=o.list.filter(x=>!x.job||(/全台擴大招募/.test(x.job)&&/特力屋管家/.test(x.job)&&/居家修繕顧問/.test(x.job)));o.skipped=n0-o.list.length;const n1=o.list.length;o.list=o.list.filter(x=>{const e=impFind(x);if(e&&x.url)e.chatUrl=x.url;const hide=!!(e&&!['reject','later'].includes(e.stage)&&((e.callAppt&&e.callAppt.confirmed!==false)||['interview','offer','onboard'].includes(e.stage)));if(hide&&impNo(x))(o.bkNo=o.bkNo||[]).push(x.name);return !hide});o.booked=n1-o.list.length;o.ended=[];o.list=o.list.filter(x=>{const w=impEnded(x,impFind(x));if(w)o.ended.push([x.name,w,x]);return !w});const n2=o.list.length;o.list=o.list.filter(x=>!impWaiting(impFind(x),x));o.waiting=n2-o.list.length}return o}catch(e){return null}};
 /* 我們回過、對方訊息沒有更新：不重複列出，留在「待確認」最下面；對方再傳新訊息才會往上移 */
 const impWaiting=(e,x)=>!!(e&&e.stage==='invite'&&!e.callAppt&&e.sentSlotsAt&&e.sentKey&&e.sentKey===impKey(x));
 /* 已傳時段後對方回覆同意的時段（0＝沒有） */
@@ -2651,6 +2651,32 @@ function kcSend(c){if(!isHR()||rvLocked(c)||c.review)return '';
   return `<section class="card" id="kcs" data-kid="${c.id}"><h2><i class="stp">4</i>送主管</h2>${judgeBox(c)}<label class="small mute" style="display:block;margin-top:12px">備註${kcTa(c,'memo',kcOf(c).memo,2,'選填')}</label><div style="margin-top:12px">${kcMissBox(c)}</div><div class="row" style="margin-top:12px"><span class="sp"></span><button class="p" data-a="sendmgr">確認送出給主管</button></div></section>`}
 /* 使用者動過帶入的內容，就變成自己填的回答 */
 document.addEventListener('input',e=>{const t=e.target;if(t.dataset?.ref){delete t.dataset.ref;t.classList.remove('ref');t.closest('.qa')?.querySelector('.refn')?.remove()}},true);
+/* ---------- 資料品質：久未處理、可能重複（只提醒，不會自動改資料） ---------- */
+const IDLE_D=3,IDLE_R=7;
+/* 幾天沒有人動過；正在等的事還沒到時間（已約電訪、面談、回撥、預計再聯絡、報到日）就不算，待主管審核另有等待時間 */
+function idleDays(c){const now=Date.now(),a=c.callAppt,iv=c.interview?.at;
+  if(waiting(c)||['reject','later','onboard'].includes(c.stage)||[a&&!a.done&&a.at,iv,c.callback,c.recontact,c.stage==='offer'&&(c.mg?.start||c.offer?.start)].some(t=>t>now))return 0;
+  const last=Math.max(c.contactAt||0,c.createdAt||0,a?.at||0,iv||0,c.lastReply?.at||0,...(c.timeline||[]).filter(e=>e.by!=='AI').map(e=>e.t||0));
+  return last?Math.max(0,Math.floor((now-last)/D)):0}
+const idlePill=c=>{const n=idleDays(c);return n>=IDLE_D?`<span class="pill ${n>=IDLE_R?'r':'a'}" title="最後一次有人更新到現在">${n} 天沒動作</span>`:''};
+/* 同一支電話或同一個 104 識別碼＝很可能是同一人；只有同名時另外標明，避免誤認 */
+const dupTel=p=>{const d=String(p||'').replace(/\D/g,'').replace(/^886/,'');return d.length>=8?d.slice(-9):''};
+function dupOf(x,id){const t=dupTel(x.phone),n=String(x.id104||'').trim(),nm=String(x.name||'').trim(),out=[];
+  S.cands.forEach(c=>{if(c.id===id)return;const why=t&&dupTel(c.phone)===t?'電話相同':n&&String(c.id104||'').trim()===n?'104 識別碼相同':nm&&c.name===nm?'同名':'';if(why)out.push({c,why})});
+  return out.sort((a,b)=>(a.why==='同名')-(b.why==='同名'))}
+/* 列表一次算好，不用每張卡片都掃全部的人 */
+let dupIds=new Set();
+function dupScan(){const M={};S.cands.forEach(c=>[dupTel(c.phone)&&'t'+dupTel(c.phone),String(c.id104||'').trim()&&'n'+String(c.id104).trim()].filter(Boolean).forEach(k=>(M[k]=M[k]||[]).push(c.id)));dupIds=new Set(Object.values(M).filter(L=>L.length>1).flat())}
+const dupPill=c=>dupIds.has(c.id)?'<span class="pill a" title="電話或 104 識別碼和別筆相同">可能重複</span>':'';
+const dupLine=L=>L.slice(0,5).map(({c,why})=>`<a href="#cand-${c.id}">${esc(c.name)}</a>（${why}｜${esc(SL[c.stage]||'')}｜${esc(c.status||'')}）`).join('、');
+const dupBar=c=>{const L=dupOf(c,c.id);return L.length?`<div class="banner" style="margin-bottom:12px"><b>可能重複：</b>${dupLine(L)}。請確認是不是同一個人。</div>`:''};
+/* ---------- 錄取分析：各來源走到哪一步、每一步花幾天 ---------- */
+function anSource(){const M={};S.cands.forEach(c=>(M[c.source||'未填']=M[c.source||'未填']||[]).push(anOf(c)));
+  const n=(L,f)=>{const k=L.filter(f).length;return L.length<AN_MIN?k:`${k}<small>${Math.round(k/L.length*100)}%</small>`};
+  return `<div class="dcard"><h3>依來源：走到哪一步</h3>${dtbl(['來源','建檔','約到電訪','送主管','主管通過','錄取'],Object.entries(M).sort((a,b)=>b[1].length-a[1].length).map(([k,L])=>[esc(k),L.length,n(L,x=>x.c.callAppt),n(L,x=>x.c.review?.sentAt),n(L,x=>x.pass),n(L,x=>x.offer)]),'還沒有人選')}<p class="small mute" style="margin:8px 0 0">百分比的分母是該來源的建檔人數，少於 ${AN_MIN} 人只列人數。</p></div>`}
+const anMid=L=>{const a=L.slice().sort((x,y)=>x-y),m=a.length>>1;return a.length%2?a[m]:(a[m-1]+a[m])/2};
+function anSpeed(){const rows=[['聯繫 → 登記電訪',c=>c.contactAt,c=>c.callAppt?.t],['登記電訪 → 完成電訪',c=>c.callAppt?.t,c=>c.callAppt?.doneAt],['送主管 → 主管決定',c=>c.review?.sentAt,c=>c.review?.decidedAt],['主管決定 → 面談',c=>c.review?.state==='pass'&&c.review.decidedAt,c=>c.interview?.at]];
+  return `<div class="dcard"><h3>每一步花幾天</h3>${dtbl(['步驟','一半的人在幾天內','最久','人數'],rows.map(([l,f,g])=>{const v=S.cands.map(c=>[f(c),g(c)]).filter(([a,b])=>a&&b&&b>=a&&b<=Date.now()).map(([a,b])=>(b-a)/D),t=x=>x<1?'不到 1 天':(Math.round(x*10)/10)+' 天';return [l,v.length<AN_MIN?'<span class="mute">樣本太少</span>':t(anMid(v)),v.length<AN_MIN?'—':t(Math.max(...v)),v.length]}))}</div>`}
 /* ---------- 台灣地圖：缺額／已招募／重點地區 ---------- */
 const TWM=[['桃園市',1,0,'桃園'],['新北市',2,0,'新北'],['基隆市',3,0,'基隆'],['新竹市',0,1,'新竹市'],['新竹縣',1,1,'新竹縣'],['臺北市',2,1,'台北'],['宜蘭縣',3,1,'宜蘭'],['苗栗縣',1,2,'苗栗'],['臺中市',2,2,'台中'],['彰化縣',1,3,'彰化'],['南投縣',2,3,'南投'],['花蓮縣',3,3,'花蓮'],['雲林縣',1,4,'雲林'],['嘉義縣',2,4,'嘉義縣'],['嘉義市',0,5,'嘉義市'],['臺南市',1,5,'台南'],['高雄市',2,5,'高雄'],['臺東縣',3,5,'台東'],['屏東縣',2,6,'屏東']];
 const twCounty=r=>{const s=String(r||'').replace(/台/g,'臺');for(const [n] of TWM)if(s.startsWith(n))return n;const k=TWM.find(([n])=>s.startsWith(n.slice(0,2)));return k?k[0]:''};
@@ -2982,7 +3008,7 @@ function anEndTable(){const P=S.cands.map(anOf).filter(x=>x.c.stage==='reject'),
 function anStats(){const P=S.cands.map(anOf),dec=P.filter(x=>x.decided),fz=dec.filter(x=>x.sn).length;
   return dk([['建檔人數',S.cands.length,'含已結束'],['主管已決定',dec.length,`通過 ${dec.filter(x=>x.pass).length}／不通過 ${dec.filter(x=>x.fail).length}`],['面談有結果',P.filter(x=>x.offer||x.no).length,`錄取 ${P.filter(x=>x.offer).length}／不錄取 ${P.filter(x=>x.no).length}`],['已到職',P.filter(x=>x.on).length,`90 天在職 ${P.filter(x=>x.kept).length}`]],1)
    +`<p class="small mute" style="margin:0 0 10px">凍結分數從功能上線後才開始記錄：目前 ${dec.length} 位已決定的人裡有 <b>${fz}</b> 位有凍結分數，其餘顯示「未凍結」。百分比的分母少於 ${AN_MIN} 人時不顯示，避免用很少的人下結論。</p>`
-   +anGroupTable('依分數等級（決定當下）',x=>x.grade,['A','B','C','none'],'agr')+anGroupTable('依 TA 族群',x=>x.ta,[...new Set(TAS.concat(['其他','未填']))],'ata')+anScoreTable()+anEndTable()}
+   +anGroupTable('依分數等級（決定當下）',x=>x.grade,['A','B','C','none'],'agr')+anGroupTable('依 TA 族群',x=>x.ta,[...new Set(TAS.concat(['其他','未填']))],'ata')+anSource()+anSpeed()+anScoreTable()+anEndTable()}
 /* ---------- 明細 ---------- */
 const AN_RS=[['','全部結果'],['pass','主管通過'],['fail','主管不通過'],['offer','錄取'],['no','面談後不錄取'],['end','已結束（婉拒或淘汰）'],['on','已到職'],['kept','90 天仍在職']];
 const AN_F={pass:x=>x.pass,fail:x=>x.fail,offer:x=>x.offer,no:x=>x.no,end:x=>x.c.stage==='reject',on:x=>x.on,kept:x=>x.kept};
@@ -3234,6 +3260,8 @@ ACT_PARTS.push(({e,b,a,c})=>({
     <div id="laterw" style="display:none;gap:8px"><label>預計再聯絡日<input type="date" name="rc"></label><label>備註<input name="rn" placeholder="例：過年後再聯絡"></label></div>
     <div id="declw" style="display:none;gap:8px"><label>首次回覆日<input type="date" name="fr" value="${toLocalDate(Date.now())}"></label><label>婉拒原因分類<select name="cat">${opts(DECL_CAT,'','（請選擇）')}</select></label><label>婉拒原因說明<textarea name="dn"></textarea></label></div>`,f=>{
      if(!f.name.trim()){toast('請填姓名');return false}
+     /* 可能重複先提醒一次，內容沒改再按一次就照樣新增 */
+     {const L=dupOf(f),key=[f.name,f.phone,f.id104].join('|');if(L.length&&view.dupk!==key){view.dupk=key;toast(`系統已有${L.slice(0,3).map(x=>`「${x.c.name}」（${x.why}）`).join('、')}。確定不是同一個人，再按一次「新增」`);return false}view.dupk=''}
      const k=mk({id:uid('c'),name:f.name.trim(),phone:f.phone.trim(),jobType:f.jt,source:f.src,via:f.via,ta:f.ta,bg:f.bg.trim(),id104:f.id104.trim(),contactAt:f.cd?parseDate(f.cd):Date.now(),owner:me.id,county:f.gk||'',dist:f.gs||''});
      if(f.kind==='decl'){k.firstReply=f.fr?parseDate(f.fr):Date.now();k.prevStage='invite';k.stage='reject';k.status='已結案';k.reject={reason:'訊息婉拒',note:f.dn||'',cat:f.cat||'',hrCat:''};k.timeline.unshift({t:Date.now(),by:me.name,text:'建檔：首次回覆即婉拒'+(f.cat?'（'+f.cat+'）':'')})}
      else if(f.kind==='later'){if(!f.rc){toast('請選預計再聯絡日');return false}k.recontact=parseDate(f.rc);k.recontactNote=f.rn||'';k.status='暫緩聯絡';k.timeline.unshift({t:Date.now(),by:me.name,text:'建檔：暫緩聯絡，預計 '+f.rc+' 再聯絡'+(f.rn?'：'+f.rn:'')})}

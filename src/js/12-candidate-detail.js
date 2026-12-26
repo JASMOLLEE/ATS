@@ -65,7 +65,7 @@ function detail(id){const c=byId(id);if(!c)return shell('list','<p>找不到此�
   const steps=FLOW.map(s=>`<span class="${c.stage===s?'c':c.reached.includes(s)?'d':''}">${SL[s]}</span>`).join('')+(c.stage==='reject'?'<span class="c">歷史人選</span>':'');
   const ho=hoOpen(c)&&c.handoff.to===me.id?`<div class="banner"><b>交接：</b>${esc(UN(c.handoff.from))} 交給你｜${esc(c.handoff.note)} <button class="s" data-a="ack">知道了</button></div>`:'';
   return shell('list',`<p style="margin:0 0 10px"><a href="#list">← 候選人列表</a></p>
-  <div class="det"><div>${roBar(c)}${ho}
+  <div class="det"><div>${roBar(c)}${ho}${dupBar(c)}
   <section class="card"><div class="row"><h1>${esc(c.name)}</h1>${locPick(c)}<span class="sp"></span>
    ${c.owner?`<span class="small">負責：<b>${esc(UN(c.owner))}</b></span>`:'<span class="pill a">待認領</span>'}
    ${!c.owner?`<button class="p" data-a="claim">認領</button>`:c.stage!=='reject'?`<button data-a="handoff">交班</button>`:''}${c.stage!=='reject'&&c.stage!=='later'&&c.stage!=='screen'?`<button data-a="setlater">設為後續聯絡</button>`:''}${c.stage!=='reject'&&c.stage!=='screen'?`<button data-a="reject">移到歷史人選庫</button>`:''}<button data-a="delcand" style="color:#E60012">刪除</button></div>

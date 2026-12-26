@@ -78,14 +78,14 @@ const NOISE=/\/api\/ai\/|ERR_CONNECTION_REFUSED|Failed to load resource/;
     {const an=async(who,tab)=>{const p=await login(who,false);await p.evaluate(()=>{location.hash='analysis'});await p.waitForSelector('.an .dtabs');if(tab){await p.click('[data-a=antab][data-v='+tab+']');await p.waitForSelector('#ares tbody tr')}return p};
       const card=(p,t)=>p.locator('.an .dcard',{has:p.locator('h3',{hasText:t})});
       const m=await an('測試主管');
-      // 總覽：四張數字卡、四個表、百分比與「樣本太少」都有出現；明細不在這一頁
+      // 總覽：四張數字卡、六個表、百分比與「樣本太少」都有出現；明細不在這一頁
       const kpi=await m.locator('.an .dk').count(),h3=await m.locator('.an .dcard h3').allInnerTexts(),noDetail=await m.locator('#ares').count()===0;
       const gr=await card(m,'依分數等級').locator('tbody tr').allInnerTexts(),grA=gr.find(x=>/^A 級/.test(x))||'',grC=gr.find(x=>/^C 級/.test(x))||'',grN=gr.find(x=>/^未凍結/.test(x))||'';
       const sc=await card(m,'凍結分數').locator('tbody tr').allInnerTexts();
       const endH=await card(m,'結束原因').locator('thead th').allInnerTexts();
       const ta=await card(m,'依 TA').locator('tbody tr').allInnerTexts();
       const ends=['訊息婉拒','邀約階段結束','電訪後結束','主管未通過','面談前婉拒','面談後不錄取','錄取後婉拒'];
-      done('錄取分析：總覽的每個部分',kpi===4&&h3.length===4&&noDetail&&gr.length===4&&/%/.test(grA)&&/樣本太少/.test(grC)&&/^未凍結\s+\d/.test(grN)&&sc.length===6&&sc.every(x=>/\d+\s*分/.test(x)&&!/樣本太少/.test(x))&&ends.every(e=>endH.includes(e))&&ta.length>=7&&ta.some(x=>/樣本太少/.test(x))&&ta.some(x=>/%/.test(x))&&!m.errs.length,JSON.stringify([kpi,h3,gr,sc,endH,ta.length,m.errs]));
+      done('錄取分析：總覽的每個部分',kpi===4&&h3.length===6&&noDetail&&gr.length===4&&/%/.test(grA)&&/樣本太少/.test(grC)&&/^未凍結\s+\d/.test(grN)&&sc.length===6&&sc.every(x=>/\d+\s*分/.test(x)&&!/樣本太少/.test(x))&&ends.every(e=>endH.includes(e))&&ta.length>=7&&ta.some(x=>/樣本太少/.test(x))&&ta.some(x=>/%/.test(x))&&!m.errs.length,JSON.stringify([kpi,h3,gr,sc,endH,ta.length,m.errs]));
       // 從總覽點「A 級」跳到明細，只剩 A 級的人
       await card(m,'依分數等級').locator('button.lk',{hasText:'A 級'}).click();await m.waitForSelector('#ares tbody tr');
       const dtOn=await m.locator('[data-a=antab][data-v=dt].on').count(),aRows=await m.locator('#ares tbody tr').allInnerTexts();

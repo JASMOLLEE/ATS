@@ -35,7 +35,7 @@ function anEndTable(){const P=S.cands.map(anOf).filter(x=>x.c.stage==='reject'),
 function anStats(){const P=S.cands.map(anOf),dec=P.filter(x=>x.decided),fz=dec.filter(x=>x.sn).length;
   return dk([['建檔人數',S.cands.length,'含已結束'],['主管已決定',dec.length,`通過 ${dec.filter(x=>x.pass).length}／不通過 ${dec.filter(x=>x.fail).length}`],['面談有結果',P.filter(x=>x.offer||x.no).length,`錄取 ${P.filter(x=>x.offer).length}／不錄取 ${P.filter(x=>x.no).length}`],['已到職',P.filter(x=>x.on).length,`90 天在職 ${P.filter(x=>x.kept).length}`]],1)
    +`<p class="small mute" style="margin:0 0 10px">凍結分數從功能上線後才開始記錄：目前 ${dec.length} 位已決定的人裡有 <b>${fz}</b> 位有凍結分數，其餘顯示「未凍結」。百分比的分母少於 ${AN_MIN} 人時不顯示，避免用很少的人下結論。</p>`
-   +anGroupTable('依分數等級（決定當下）',x=>x.grade,['A','B','C','none'],'agr')+anGroupTable('依 TA 族群',x=>x.ta,[...new Set(TAS.concat(['其他','未填']))],'ata')+anScoreTable()+anEndTable()}
+   +anGroupTable('依分數等級（決定當下）',x=>x.grade,['A','B','C','none'],'agr')+anGroupTable('依 TA 族群',x=>x.ta,[...new Set(TAS.concat(['其他','未填']))],'ata')+anSource()+anSpeed()+anScoreTable()+anEndTable()}
 /* ---------- 明細 ---------- */
 const AN_RS=[['','全部結果'],['pass','主管通過'],['fail','主管不通過'],['offer','錄取'],['no','面談後不錄取'],['end','已結束（婉拒或淘汰）'],['on','已到職'],['kept','90 天仍在職']];
 const AN_F={pass:x=>x.pass,fail:x=>x.fail,offer:x=>x.offer,no:x=>x.no,end:x=>x.c.stage==='reject',on:x=>x.on,kept:x=>x.kept};
