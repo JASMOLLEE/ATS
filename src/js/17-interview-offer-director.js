@@ -75,7 +75,7 @@ function twMap(A){const cnt={};let other=0;A.forEach(c=>{const k=twCity(c.county
   const rank=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).map(([k,n])=>`<li><span>${k}</span><b>${n}</b></li>`).join('')||'<li class="mute">還沒有居住地資料</li>';
   return `<div class="twm"><svg viewBox="-40 -30 340 470" role="img" aria-label="台灣各縣市人數"><polygon points="${pts}" fill="currentColor" fill-opacity=".08" stroke="currentColor" stroke-opacity=".3" stroke-width="1.5" stroke-linejoin="round"/>${names}${dots}</svg><ul class="pr">${rank}${other?`<li class="mute"><span>其他／未填</span><b>${other}</b></li>`:''}</ul></div>`}
 /* 主管寫給實習生的招募方向。實習生傳訊息給主管的功能已移除，msgs 資料表改存招募方向的儲存紀錄 */
-function msgsPage(){return shell('msgs',`<div class="hdr"><h1>訊息</h1><span class="sp"></span><a class="btn" href="#mlog">不通過</a></div>${goalCard()}${goalHist()}`)}
+function msgsPage(){return shell('msgs',`<div class="hdr"><h1>訊息</h1></div>${goalCard()}${goalHist()}`)}
 async function offerPage(){const app=document.getElementById('app'),tok=decodeURIComponent(location.hash.slice(7));
   const W=b=>{app.innerHTML=`<div style="max-width:520px;margin:0 auto;padding:24px 16px;color:#333;background:#fff;min-height:100vh"><div style="color:#EC6C00;font-weight:800;font-size:22px;margin-bottom:14px">特力屋ATS</div>${b}</div>`};
   const key=cfg.key,url=cfg.url;if(!key||!url||!window.supabase){W('<h2>此連結目前無法使用</h2><p>請聯絡特力屋招募窗口。</p>');return}

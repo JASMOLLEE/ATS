@@ -13,7 +13,7 @@ function myFunnel(){const R=['invite','phone','interview','offer','onboard'],rk=
 function hrTodo(){const now=Date.now(),msg=isMsg(),mine=S.cands.filter(c=>c.owner===me.id&&c.stage!=='reject'),T=[];
   S.cands.filter(c=>hoOpen(c)&&c.handoff.to===me.id).forEach(c=>T.push([0,'r','交接給我',c,UN(c.handoff.from)+'：'+c.handoff.note,'',c.handoff.t]));
   mine.filter(c=>c.callback&&c.callback<=now+4*H&&(msg?c.stage==='invite':c.stage==='phone')).forEach(c=>T.push([c.callback<=now?1:2,c.callback<=now?'r':'a',c.callback<=now?'回撥已到期':'即將回撥',c,fmt(c.callback),'',c.callback]));
-  tellWait().forEach(c=>T.push([1,'r','沒錄取，請傳婉拒訊息',c,'','#mlog',c.rejAt]));
+  tellWait().forEach(c=>T.push([1,'r','沒錄取，請傳婉拒訊息',c,'','#hist',c.rejAt]));
   if(!msg){
     mine.filter(c=>c.review?.state==='followup').forEach(c=>T.push([1,'r','主管補問',c,c.review.ask||'','',c.review.sentAt]));
     mine.filter(c=>c.review?.state==='pending'&&!c.call?.audio).forEach(c=>T.push([2,'a','還沒放電訪錄音',c,'主管審核時要聽','',c.review.sentAt]));

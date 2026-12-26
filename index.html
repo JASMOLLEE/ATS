@@ -411,7 +411,7 @@ button.aud{border-color:var(--red);color:var(--redd);font-weight:700;white-space
 .side .seg.full{display:grid;grid-template-columns:1fr 1fr;flex:none}.side .seg.full button{padding:8px 4px}
 .sm{position:relative;flex:none;border-top:1px solid var(--line);padding-top:10px}.sm summary{display:flex;align-items:center;gap:10px;padding:8px;border-radius:12px;cursor:pointer;list-style:none;color:var(--mute)}.sm summary::-webkit-details-marker{display:none}.sm summary:hover,.sm summary.on,.sm[open] summary{background:var(--redbg)}
 .sma{width:32px;height:32px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--chip);color:#2B2622;font-weight:700}.smn{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.35}.smn b{color:#2B2622;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.smn small{font-size:12px}
-.smp{position:absolute;left:0;right:0;bottom:calc(100% - 4px);background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 32px rgba(43,38,34,.18);padding:6px;display:grid;z-index:40}.smp a,.smp button{display:block;width:100%;text-align:left;border:0;background:none;padding:11px 12px;border-radius:10px;font:inherit;color:inherit;text-decoration:none}.smp a:hover,.smp button:hover{background:var(--redbg)}
+.smp{position:absolute;left:0;right:0;bottom:calc(100% - 4px);background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 32px rgba(43,38,34,.18);padding:6px;display:grid;z-index:40}.smp{max-height:calc(100vh - 96px);overflow:auto}.smp h3{margin:8px 12px 2px;font-size:13px;font-weight:400;color:var(--mute)}.smp hr{width:calc(100% - 24px);margin:6px 12px;border:0;border-top:1px solid var(--line)}.smp a,.smp button{display:block;width:100%;text-align:left;border:0;background:none;padding:11px 12px;border-radius:10px;font:inherit;color:inherit;text-decoration:none}.smp a:hover,.smp button:hover{background:var(--redbg)}
 /* 待審核列表：一人一列 */
 .mrow.mlite{grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center}.mlite .fz{white-space:nowrap;text-align:right}.mar{font-size:26px;line-height:1;color:var(--mute)}
 /* 左側欄：搜尋與鈴鐺在上方；可收成窄條 */
@@ -1023,15 +1023,16 @@ dlgf.addEventListener('submit',e=>{const sv=e.submitter?.value;if(sv==='ok'&&dlg
 const reasonBody=(list,extra='')=>`<label>原因<select name="reason" id="f-reason">${list.map(r=>`<option>${esc(r)}</option>`).join('')}</select></label><label>備註<textarea name="note" id="f-note" placeholder="補充說明"></textarea></label>${extra}`;
 
 const shiftSeg=()=>`<div class="seg full" role="group" aria-label="班別"><button data-a="setshift" data-v="phone" class="${isMsg()?'':'on'}">電話班</button><button data-a="setshift" data-v="msg" class="${isMsg()?'on':''}">訊息班</button></div>`;
-/* 左下角：帳號與設定。功能設定、備份、登出收在這裡 */
-const sideMenu=active=>`<details class="sm"><summary class="${['tools','rubric'].includes(active)?'on':''}"><span class="sma" aria-hidden="true">${esc(me.name.slice(0,1))}</span><span class="smn"><b>${esc(me.name)}</b><small>${ROLE_N[me.role]}${isHR()&&!isMsg()&&dutyList(Date.now()).includes(me.id)?'｜值班中':''}</small>${isM()?'':`<span id="sync" class="sync ${syncState}" title="${esc(syncErr)}">${syncLabel()}</span>`}</span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></summary><div class="smp">${isAdm()||!(isHR()||isMgr())?'':navGroups(0).find(g=>g[0]==='設定')[1].map(([h,l])=>`<a href="#${h}" class="${active===h?'on':''}" ${active===h?'aria-current="page"':''}>${l}</a>`).join('')}<button type="button" data-a="backup">備份</button><button type="button" data-a="logout">登出</button></div></details>`;
+/* 左下角：帳號與設定。平常用不到的功能（navGroups 第三格為 1 的組）、備份、登出收在這裡 */
+const setGrps=()=>isAdm()||!(isHR()||isMgr())?[]:navGroups(0).filter(g=>g[2]);
+const sideMenu=active=>`<details class="sm"><summary class="${setGrps().some(g=>g[1].some(x=>x[0]===active))?'on':''}"><span class="sma" aria-hidden="true">${esc(me.name.slice(0,1))}</span><span class="smn"><b>${esc(me.name)}</b><small>${ROLE_N[me.role]}${isHR()&&!isMsg()&&dutyList(Date.now()).includes(me.id)?'｜值班中':''}</small>${isM()?'':`<span id="sync" class="sync ${syncState}" title="${esc(syncErr)}">${syncLabel()}</span>`}</span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></summary><div class="smp">${setGrps().map(([t,L])=>`<h3>${t}</h3>${L.map(([h,l])=>`<a href="#${h}" class="${active===h?'on':''}" ${active===h?'aria-current="page"':''}>${l}</a>`).join('')}`).join('')}<hr><button type="button" data-a="backup">備份</button><button type="button" data-a="logout">登出</button></div></details>`;
 document.addEventListener('click',e=>{const d=document.querySelector('.sm[open]');if(d&&(!d.contains(e.target)||e.target.closest('.smp')))d.open=false});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){const d=document.querySelector('.sm[open]');if(d){d.open=false;d.querySelector('summary').focus()}}});
-/* 選單依使用場景分組，組內照工作先後排；「設定」組在桌機放左下角選單。手機「更多」用同一份 */
-const navGroups=pend=>{const ng=['mlog','不通過',tellWait().length],P=['人選',[['find','找人'],['list','候選人'],...(isMsg()?[ng]:[]),['hist','歷史人選庫']]],roster=['roster','排班'],calls=['calls','電訪行事曆'];
-  if(isMsg())return [['',[['home','首頁']]],['邀約與約時間',[['import','104 一鍵帶入'],calls,['sent','發送登記'],roster]],P,['招募方向',[['region','各地招募']]],['紀錄與成效',[['perf','我的招募成效'],['analysis','錄取分析'],['trash','刪除紀錄']]],['設定',[['rubric','評分標準'],['tools','功能設定']]]];
-  if(isHR())return [['',[['home','首頁']]],['電訪',[['phone','電訪頁'],calls,['ask','補問',askWait().length],ng,roster]],P,['招募方向',[['region','各地招募']]],['紀錄與成效',[['perf','我的招募成效'],['analysis','錄取分析'],['trash','刪除紀錄']]],['設定',[['rubric','評分標準']]]];
-  return [['審核與面談',[['pending','待審核',pend],['confirm','待確認',cfmList().length],['result','面談結果',resWait().length],ng]],['電訪',[['calls','電訪行事曆'],['review','已完成電訪'],['ask','補問',askWait().length],roster]],P,['招募方向',[['region','各地招募'],['msgs','訊息']]],['紀錄',[['analysis','錄取分析'],['log','操作紀錄'],['trash','刪除紀錄']]],['設定',[['rubric','評分標準']]]]};
+/* 選單依使用場景分組，組內照工作先後排；第三格為 1 的組平常用不到，桌機收進左下角設定選單。手機「更多」用同一份 */
+const navGroups=pend=>{const P=['人選',[['find','找人'],['list','候選人'],['hist','歷史人選庫',tellWait().length]]],roster=['roster','排班'],calls=['calls','電訪行事曆'];
+  if(isMsg())return [['',[['home','首頁']]],['邀約與約時間',[['import','104 一鍵帶入'],calls,['sent','發送登記'],roster]],P,['招募方向',[['region','各地招募']],1],['紀錄與成效',[['perf','我的招募成效'],['analysis','錄取分析'],['trash','刪除紀錄']],1],['設定',[['rubric','評分標準'],['tools','功能設定']],1]];
+  if(isHR())return [['',[['home','首頁']]],['電訪',[['phone','電訪頁'],calls,['ask','補問',askWait().length],roster]],P,['招募方向',[['region','各地招募']],1],['紀錄與成效',[['perf','我的招募成效'],['analysis','錄取分析'],['trash','刪除紀錄']],1],['設定',[['rubric','評分標準']],1]];
+  return [['審核與面談',[['pending','待審核',pend],['confirm','待確認',cfmList().length],['result','面談結果',resWait().length]]],['電訪',[['calls','電訪行事曆'],['review','已完成電訪'],['ask','補問',askWait().length],roster]],P,['招募方向',[['region','各地招募'],['msgs','訊息']],1],['紀錄',[['analysis','錄取分析'],['log','操作紀錄'],['trash','刪除紀錄']],1],['設定',[['rubric','評分標準']],1]]};
 /* 每組可收合，收合狀態記在這台電腦（view.ngc）；目前頁面所在的組一律展開 */
 const navGrp=(t,L,active)=>{const A=L.map(([h,l,n])=>`<a href="#${h}" class="${active===h?'on':''}" ${active===h?'aria-current="page"':''}>${l}${n?`<b>${n}</b>`:''}</a>`).join('');if(!t)return `<div class="ng">${A}</div>`;
   const n=L.reduce((a,x)=>a+(+x[2]||0),0),op=!(view.ngc||[]).includes(t)||L.some(x=>x[0]===active);return `<details class="ng" data-ng="${t}" ${op?'open':''}><summary>${t}${n?`<b>${n}</b>`:''}</summary>${A}</details>`};
@@ -1044,7 +1045,7 @@ function shell(active,body){
   const G=navGroups(pend),items=G.flatMap(g=>g[1]);
   navItems=items;navActive=active;navG=G;
   return `<div class="app"><aside class="side ${view.sc?'sc':''}"><div class="sdh"><div class="logo">${logoHtml()}</div>${isM()?'':sideBtn()}</div>${isM()?'':`<div class="sdq">${topFind()}${findBtn()}</div>`}${isHR()?shiftSeg():''}
-  <nav aria-label="功能選單">${G.filter(g=>g[0]!=='設定').map(([t,L])=>navGrp(t,L,active)).join('')}</nav>${isM()?sideMenu(active):`<div class="sdf">${sideMenu(active)}${bellBtn()}</div>`}</aside><div class="mainwrap">${isM()?`<header class="top"><a class="mlogo" href="#${land()}">${logoHtml()}</a>${topFind()}<div class="me"><span id="sync" class="sync ${syncState}" title="${esc(syncErr)}">${syncLabel()}</span><span class="who1">${esc(me.name)}｜${isHR()?`<i class="shn">${isMsg()?'訊息班':'電話班'}</i>`:''}<i class="rln">${ROLE_N[me.role]}</i>${isHR()&&!isMsg()&&dutyList(Date.now()).includes(me.id)?'｜<b>值班中</b>':''}</span>${findBtn()}${bellBtn()}</div></header>`:''}<main>${body}</main></div>${mobNav(items,active)}</div>`}
+  <nav aria-label="功能選單">${G.filter(g=>!g[2]).map(([t,L])=>navGrp(t,L,active)).join('')}</nav>${isM()?sideMenu(active):`<div class="sdf">${sideMenu(active)}${bellBtn()}</div>`}</aside><div class="mainwrap">${isM()?`<header class="top"><a class="mlogo" href="#${land()}">${logoHtml()}</a>${topFind()}<div class="me"><span id="sync" class="sync ${syncState}" title="${esc(syncErr)}">${syncLabel()}</span><span class="who1">${esc(me.name)}｜${isHR()?`<i class="shn">${isMsg()?'訊息班':'電話班'}</i>`:''}<i class="rln">${ROLE_N[me.role]}</i>${isHR()&&!isMsg()&&dutyList(Date.now()).includes(me.id)?'｜<b>值班中</b>':''}</span>${findBtn()}${bellBtn()}</div></header>`:''}<main>${body}</main></div>${mobNav(items,active)}</div>`}
 
 /* ---------- 手機版：底部選單、更多選單、頁籤改下拉、表格改卡片 ---------- */
 const mqM=matchMedia('(max-width:900px)'),isM=()=>mqM.matches;
@@ -1478,8 +1479,8 @@ function mgrMsgList(){const L=[];S.cands.forEach(c=>mlogOf(c).forEach(m=>L.push(
 const histList=(L,t)=>L?.length?`<details class="edh"><summary>${t} ${L.length} 次</summary><ol>${[...L].reverse().map(e=>`<li><span class="small mute">${e.at?fmt(e.at):''} ${esc(e.by||'')}</span><p>${esc(e.text)||'（沒有填）'}</p></li>`).join('')}</ol></details>`:'';
 const mlogRows=(L,none)=>{const ed=isMgr()||isAdm();return L.map(m=>`<article class="card mlc"><div class="row" style="gap:8px"><a href="#cand-${m.c.id}"><b>${esc(m.c.name)}</b></a><span class="pill ${m.k==='fail'?'r':'a'}">${m.kind}</span>${m.open?'<span class="pill o">等實習生回覆</span>':''}${m.back?'<span class="pill">後來改回</span>':''}<span class="small mute">${m.at?fmt(m.at):''} ${esc(m.by||'')}</span><span class="sp"></span>${m.open&&isHR()&&!isMsg()?`<a class="btn s ${ro(m.c)?'':'p'}" href="#phone-${m.c.id}">${ro(m.c)?'查看':'去回覆'}</a>`:''}${ed?`<span class="mlb"><button class="s" data-a="mlogedit" data-id="${m.c.id}" data-m="${esc(m.id)}">編輯</button><button class="s" data-a="mlogdel" data-id="${m.c.id}" data-m="${esc(m.id)}" style="color:#E60012">刪除</button></span>`:''}</div>
   <p style="margin:8px 0 0;white-space:pre-wrap">${m.text?esc(m.text):'<span class="mute">沒有填原因</span>'}</p>${histList(m.edits,'修改過')}${m.reply?`<p class="small" style="margin:6px 0 0;white-space:pre-wrap"><span class="mute">實習生回覆${m.rAt?`（${fmt(m.rAt)}${m.rBy?' '+esc(m.rBy):''}）`:''}：</span>${esc(m.reply)}</p>`:''}</article>`).join('')||`<p class="mute">${none}</p>`};
-/* 不通過是審核結果：主管放「審核與面談」、電話班放「電訪」、訊息班放「人選」；補問放「電訪」 */
-const mlogPage=()=>shell('mlog',`<div class="hdr"><h1>不通過</h1></div>${tellCard()}${rejCard()}${mlogRows(mgrMsgList().filter(m=>m.k==='fail'),'目前沒有紀錄。')}`);
+/* 不通過的人都在歷史人選庫：主管寫的原因、修改紀錄與退件分析收在那一頁最下面 */
+const failBox=()=>{const L=mgrMsgList().filter(m=>m.k==='fail');return L.length||rejItems().length?`<details class="zd" style="margin-top:22px"><summary><b>不通過原因與分析</b></summary><div style="margin-top:12px">${rejCard()}${mlogRows(L,'目前沒有紀錄。')}</div></details>`:''};
 const askVis=c=>!isHR()||callAll||(callHr(c)||c.owner)===me.id;
 const askWait=()=>S.cands.filter(c=>c.stage==='phone'&&c.review?.state==='followup'&&(!isHR()||(callHr(c)||c.owner)===me.id));
 function askPage(){const L=mgrMsgList().filter(m=>m.k==='ask'&&askVis(m.c)),W=L.filter(m=>m.open),R=L.filter(m=>!m.open);
@@ -1604,7 +1605,7 @@ function twMap(A){const cnt={};let other=0;A.forEach(c=>{const k=twCity(c.county
   const rank=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).map(([k,n])=>`<li><span>${k}</span><b>${n}</b></li>`).join('')||'<li class="mute">還沒有居住地資料</li>';
   return `<div class="twm"><svg viewBox="-40 -30 340 470" role="img" aria-label="台灣各縣市人數"><polygon points="${pts}" fill="currentColor" fill-opacity=".08" stroke="currentColor" stroke-opacity=".3" stroke-width="1.5" stroke-linejoin="round"/>${names}${dots}</svg><ul class="pr">${rank}${other?`<li class="mute"><span>其他／未填</span><b>${other}</b></li>`:''}</ul></div>`}
 /* 主管寫給實習生的招募方向。實習生傳訊息給主管的功能已移除，msgs 資料表改存招募方向的儲存紀錄 */
-function msgsPage(){return shell('msgs',`<div class="hdr"><h1>訊息</h1><span class="sp"></span><a class="btn" href="#mlog">不通過</a></div>${goalCard()}${goalHist()}`)}
+function msgsPage(){return shell('msgs',`<div class="hdr"><h1>訊息</h1></div>${goalCard()}${goalHist()}`)}
 async function offerPage(){const app=document.getElementById('app'),tok=decodeURIComponent(location.hash.slice(7));
   const W=b=>{app.innerHTML=`<div style="max-width:520px;margin:0 auto;padding:24px 16px;color:#333;background:#fff;min-height:100vh"><div style="color:#EC6C00;font-weight:800;font-size:22px;margin-bottom:14px">特力屋ATS</div>${b}</div>`};
   const key=cfg.key,url=cfg.url;if(!key||!url||!window.supabase){W('<h2>此連結目前無法使用</h2><p>請聯絡特力屋招募窗口。</p>');return}
@@ -2141,7 +2142,7 @@ function myFunnel(){const R=['invite','phone','interview','offer','onboard'],rk=
 function hrTodo(){const now=Date.now(),msg=isMsg(),mine=S.cands.filter(c=>c.owner===me.id&&c.stage!=='reject'),T=[];
   S.cands.filter(c=>hoOpen(c)&&c.handoff.to===me.id).forEach(c=>T.push([0,'r','交接給我',c,UN(c.handoff.from)+'：'+c.handoff.note,'',c.handoff.t]));
   mine.filter(c=>c.callback&&c.callback<=now+4*H&&(msg?c.stage==='invite':c.stage==='phone')).forEach(c=>T.push([c.callback<=now?1:2,c.callback<=now?'r':'a',c.callback<=now?'回撥已到期':'即將回撥',c,fmt(c.callback),'',c.callback]));
-  tellWait().forEach(c=>T.push([1,'r','沒錄取，請傳婉拒訊息',c,'','#mlog',c.rejAt]));
+  tellWait().forEach(c=>T.push([1,'r','沒錄取，請傳婉拒訊息',c,'','#hist',c.rejAt]));
   if(!msg){
     mine.filter(c=>c.review?.state==='followup').forEach(c=>T.push([1,'r','主管補問',c,c.review.ask||'','',c.review.sentAt]));
     mine.filter(c=>c.review?.state==='pending'&&!c.call?.audio).forEach(c=>T.push([2,'a','還沒放電訪錄音',c,'主管審核時要聽','',c.review.sentAt]));
@@ -2432,9 +2433,9 @@ function histPage(){const A=histAll(),W=new Map(A.map(c=>[c.id,histCls(c)])),tab
    <p class="small" style="margin:8px 0 0">${c.stage==='later'?'後續聯絡'+(c.later?.tag?'｜'+esc(c.later.tag):'')+(c.later?.note?'｜'+esc(c.later.note):''):esc([r.reason,r.cat||r.hrCat,r.note].filter(Boolean).join('｜')||'沒有填原因')}</p>
    <div class="hcr"><label><span class="small mute">能不能再聯絡</span><select data-hcls="${c.id}">${Object.entries(HC_L).map(([k,[l]])=>`<option value="${k}" ${k===h.cls?'selected':''}>${l}</option>`).join('')}</select></label><span class="small mute">${h.auto?'系統判斷：':''}${esc(h.why)}${h.cls==='wait'&&h.until?`，${fmtD(h.until)} 後可再聯絡`:''}</span><span class="sp"></span>${resumeUrl(c)?resumeLink(c):''}${undoOk(c)?`<button data-a="undoend" data-id="${c.id}">${undoLbl(c)}</button>`:''}<button class="${h.cls==='ok'?'p':''}" data-a="histback" data-id="${c.id}">重新聯絡</button></div></article>`};
   return shell('hist',`<div class="hdr"><h1>歷史人選庫</h1><span class="sp"></span><span class="small mute">${A.length} 位</span></div>
-  <div class="hct" role="group" aria-label="能不能再聯絡">${Object.entries(HC_L).map(([k,[l,,d]])=>`<button data-a="hctab" data-v="${k}" class="${tab===k?'on':''}" aria-pressed="${tab===k}"><span>${l}</span><b>${A.filter(c=>W.get(c.id).cls===k).length}</b><small>${d}</small></button>`).join('')}</div>
+  ${tellCard()}<div class="hct" role="group" aria-label="能不能再聯絡">${Object.entries(HC_L).map(([k,[l,,d]])=>`<button data-a="hctab" data-v="${k}" class="${tab===k?'on':''}" aria-pressed="${tab===k}"><span>${l}</span><b>${A.filter(c=>W.get(c.id).cls===k).length}</b><small>${d}</small></button>`).join('')}</div>
   <div class="fdf" style="margin:12px 0">${locFilter(T)}<select id="f-ftag" aria-label="經歷"><option value="">全部經歷</option>${FD_TAG.map(([l])=>`<option ${l===tag?'selected':''}>${l}</option>`).join('')}</select><input id="f-hq" type="search" placeholder="搜尋履歷、原因，按 Enter" aria-label="在歷史人選庫搜尋" value="${esc(view.hq||'')}">${view.lc||tag||view.hq?'<button class="s" data-a="histclr">清除</button>':''}</div>
-  <div class="stack">${L.slice(0,mx).map(row).join('')||'<p class="mute">這個分類沒有符合的人。</p>'}</div>${L.length>mx?'<div class="acts"><button data-a="histmore">再看 40 位</button></div>':''}`)}
+  <div class="stack">${L.slice(0,mx).map(row).join('')||'<p class="mute">這個分類沒有符合的人。</p>'}</div>${L.length>mx?'<div class="acts"><button data-a="histmore">再看 40 位</button></div>':''}${failBox()}`)}
 document.addEventListener('change',e=>{const t=e.target;if(t.id==='f-hq'){view.hq=t.value.trim();save();render();return}
   const id=t.dataset.hcls;if(!id)return;const c=byId(id);if(!c)return;
   if(t.value!=='wait'){c.hist={cls:t.value,by:me.name,at:Date.now()};log(c,'歷史人選分類：'+HC_L[t.value][0]);save();render();return}
@@ -2909,9 +2910,9 @@ let detHash='';
 const detMap=()=>{const n={};return [...document.querySelectorAll('main details:not([id])')].map(d=>{const t=(d.querySelector('summary')?.textContent||'').replace(/[\d（(].*$/s,'').trim();n[t]=(n[t]||0)+1;return [t+'#'+n[t],d]})};
 function render(){if(/^#offer=/.test(location.hash))return;const app=document.getElementById('app');
   if(!me){app.innerHTML=login();return}
-  let h=location.hash.slice(1)||'home';{const m=/^(?:result-(todo|soon|done)|calendar)$/.exec(h);if(m){if(m[1])view.rst=m[1];h='result';history.replaceState(null,'','#result')}}/* 舊的面試行事曆網址也導到面談結果 */const route=h.split('-')[0];
+  let h=location.hash.slice(1)||'home';{const m=/^(?:result-(todo|soon|done)|calendar)$/.exec(h);if(m){if(m[1])view.rst=m[1];h='result';history.replaceState(null,'','#result')}}/* 舊的面試行事曆網址也導到面談結果 */if(h==='mlog'){h='hist';history.replaceState(null,'','#hist')}/* 「不通過」已併入歷史人選庫 */const route=h.split('-')[0];
   const allow=isAdm()?['admin']:isDir()?['dash']:isMgr()?['pending','confirm','result','review','calls','list','cand','card','msgs','roster','log',...(isAdm()?['admin']:[])]:isMsg()?['home','helper','calls','sent','roster','list','cand']:isMgr()?['review','list','cand']:['home','list','calls','roster','phone','cand'];
-  allow.push('region','mlog','ask','find','analysis');if(isHR()||isMgr())allow.push('hist','trash','confirm','rubric');if(isHR())allow.push('perf');if(isHR())allow.push('import','tools');
+  allow.push('region','ask','find','analysis');if(isHR()||isMgr())allow.push('hist','trash','confirm','rubric');if(isHR())allow.push('perf');if(isHR())allow.push('import','tools');
   if(!allow.includes(route)){h=land();history.replaceState(null,'','#'+h)}
   let html;
   if(h.startsWith('cand-'))html=detail(h.slice(5));
@@ -2921,7 +2922,6 @@ function render(){if(/^#offer=/.test(location.hash))return;const app=document.ge
   else if(h==='calls'&&(isHR()||isMgr()))html=calls();
   else if(h.startsWith('phone')&&isHR()&&!isMsg())html=phonePage(h.slice(6));
   else if((h==='perf'||h.startsWith('perf-'))&&isHR())html=perfPage(h);
-  else if(h==='mlog')html=mlogPage();
   else if(h==='ask')html=askPage();
   else if(h==='find')html=findPage();
   else if(h==='analysis')html=analysisPage();
