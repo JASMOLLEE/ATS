@@ -47,6 +47,14 @@ const NOISE=/\/api\/ai\/|ERR_CONNECTION_REFUSED|Failed to load resource/;
     await mp.evaluate(()=>{location.hash='list'});const kc=mp.locator('.col[data-drop=invite] .kc').first(),kn=await kc.locator('.mgo').innerText();await kc.dragTo(mp.locator('.col[data-drop=phone] h3'),{sourcePosition:{x:25,y:15}});
     const inP=mp.locator('.col[data-drop=phone] .kc',{hasText:kn}),moved=await inP.waitFor({timeout:4000}).then(()=>true,()=>false);await mp.click('#kbs button',{timeout:4000}).catch(()=>{});await mp.waitForTimeout(300);
     done('看板拖曳與復原',moved&&await inP.count()===0&&!mp.errs.length,kn);
+    // 面談結果：對方在排面談前就婉拒（潘柏安），不能算「面試後不錄取」；真的面談過又不錄取（石雅文）仍要算
+    const mr=await login('測試主管',false);await mr.evaluate(()=>{location.hash='confirm'});await mr.waitForSelector('.cfr');
+    await mr.locator('.cfr:has-text("潘柏安") [data-a=ivno]').click();await mr.selectOption('select[name=why]',{index:1});await mr.click('#dlgok');await mr.waitForTimeout(400);
+    await mr.evaluate(()=>{location.hash='result'});await mr.waitForSelector('.cfr:has-text("石雅文") [data-a=ivno]');
+    await mr.locator('.cfr:has-text("石雅文") [data-a=ivno]').click();await mr.selectOption('select[name=why]',{index:1});await mr.click('#dlgok');await mr.waitForTimeout(400);
+    await mr.click('[data-a=rstab][data-v=done]');await mr.waitForTimeout(300);
+    const declined=await mr.locator('.cfr:has-text("潘柏安")').count(),notHired=await mr.locator('.cfr:has-text("石雅文")').innerText();
+    done('面談前婉拒不算不錄取、面談後不錄取照算',declined===0&&/不錄取/.test(notHired)&&!mr.errs.length,`潘柏安 ${declined} 筆、石雅文「${notHired.includes('不錄取')?'不錄取':'?'}」`+(mr.errs.length?' '+JSON.stringify(mr.errs.slice(0,2)):''));
     await b.close();
   }finally{stop()}
   process.exit(bad?1:0);

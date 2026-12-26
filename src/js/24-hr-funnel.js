@@ -3,7 +3,7 @@ function myFunnel(){const R=['invite','phone','interview','offer','onboard'],rk=
   const mine=S.cands.filter(c=>c.owner===me.id||c.handoff?.from===me.id||c.callAppt?.hr===me.id||c.callAppt?.by===me.id),n=f=>mine.filter(f).length,pc=(a,b)=>b?Math.round(a/b*100)+'%':'—';
   const sentN=(S.outreach||[]).filter(x=>x.u===me.id).reduce((a,x)=>a+(+x.n||0),0),tot=Math.max(sentN,mine.length),noRe=n(c=>c.stage==='invite'&&!c.intent&&!c.callAppt&&!c.sentSlotsAt),decl=n(c=>c.stage==='reject'&&c.reject?.reason==='訊息婉拒'),appt=n(c=>(c.callAppt&&c.callAppt.confirmed!==false)||rk(c)>=1||(c.stage==='reject'&&!!c.callAppt)),wantN=n(c=>c.intent==='yes'&&!c.callAppt&&rk(c)<1&&c.stage==='invite');
   const called=n(c=>c.callAppt?.done||rk(c)>=2),toIv=n(c=>rk(c)>=2),rejPh=n(c=>c.stage==='reject'&&rk(c)===1&&c.reject?.reason!=='訊息婉拒'),wait=n(c=>c.stage==='phone');
-  const iv=n(c=>c.stage==='interview'),offer=n(c=>rk(c)>=3),onb=n(c=>rk(c)>=4),rejIv=n(c=>c.stage==='reject'&&rk(c)>=2);
+  const iv=n(c=>c.stage==='interview'),offer=n(c=>rk(c)>=3),onb=n(c=>rk(c)>=4),rejIv=n(ivEnded);
   const col=(t,big,bl,rows)=>`<div style="flex:1;min-width:230px"><div class="mute small">${t}</div><div style="display:flex;align-items:baseline;gap:8px;margin:4px 0 8px"><b style="font-size:34px;line-height:1">${big}</b><span class="small mute">${bl}</span></div>${rows.map(([a,b])=>`<div class="row small" style="justify-content:space-between;padding:3px 0;border-top:1px solid var(--line)"><span>${a}</span><b>${b}</b></div>`).join('')}</div>`;
   return `<section class="card"><div class="row"><h2>訊息班成效</h2><span class="small mute">分母＝你在發送登記記的傳送數（沒登記就用系統內的人數）</span></div><div style="display:flex;gap:28px;flex-wrap:wrap;margin-top:8px">
   ${col('① 電訪邀約',tot,'則已傳訊息',[['成功約到電訪（對方同意並已安排）',appt+'（'+pc(appt,tot)+'）'],['有意願、待安排時間',wantN],['不接受電訪',decl+'（'+pc(decl,tot)+'）'],['尚未回覆',Math.max(0,tot-appt-wantN-decl)]])}
@@ -39,7 +39,7 @@ function phoneFunnel(){const R=['invite','phone','interview','offer','onboard'],
   const mine=S.cands.filter(c=>c.callAppt?.hr===me.id||c.callAppt?.by===me.id&&!c.callAppt?.hr),n=f=>mine.filter(f).length,pc=(a,b)=>b?Math.round(a/b*100)+'%':'—';
   const tot=mine.length,done=n(c=>c.callAppt?.done||rk(c)>=2||c.review),wait=tot-done-n(c=>c.stage==='reject'&&!c.callAppt?.done&&!c.review);
   const sent=n(c=>c.review),pend=n(c=>c.review?.state==='pending'),ask=n(c=>c.review?.state==='followup'),pass=n(c=>c.review?.state==='pass'||rk(c)>=2),fail=n(c=>c.review?.state==='fail'||(c.reject?.reason==='主管未通過'));
-  const iv=n(c=>c.stage==='interview'),offer=n(c=>rk(c)>=3),onb=n(c=>rk(c)>=4),rejIv=n(c=>c.stage==='reject'&&rk(c)>=2);
+  const iv=n(c=>c.stage==='interview'),offer=n(c=>rk(c)>=3),onb=n(c=>rk(c)>=4),rejIv=n(ivEnded);
   const col=(t,big,bl,rows)=>`<div style="flex:1;min-width:230px"><div class="mute small">${t}</div><div style="display:flex;align-items:baseline;gap:8px;margin:4px 0 8px"><b style="font-size:34px;line-height:1">${big}</b><span class="small mute">${bl}</span></div>${rows.map(([a,b])=>`<div class="row small" style="justify-content:space-between;padding:3px 0;border-top:1px solid var(--line)"><span>${a}</span><b>${b}</b></div>`).join('')}</div>`;
   return `<section class="card"><div class="row"><h2>電話班成效</h2></div><div style="display:flex;gap:28px;flex-wrap:wrap;margin-top:8px">
   ${col('① 撥打',tot,'通排給你的電訪',[['已完成電訪',done+'（'+pc(done,tot)+'）'],['待撥打／未接通',Math.max(0,wait)]])}

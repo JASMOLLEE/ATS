@@ -21,7 +21,12 @@ function nextAct(c){const r=c.review,st=c.stage;
   if(st==='reject')return c.reject?.reason==='電訪後不推薦'||c.reject?.reason==='主管未通過'||c.reject?.reason==='店長未通過'?'結案':'婉拒';
   if(r?.state==='pass'||['interview','offer','onboard'].includes(st))return '推薦安排門市面談';
   if(r?.state==='pending'||r?.state==='followup')return '請特力屋評估是否邀約面談';return ''}
-function ivResult(c){if(c.stage==='offer'||c.stage==='onboard')return '錄取';const p=c.prevStage;if(c.stage==='reject'){if(p==='interview')return '不錄取';if(p==='offer'||p==='onboard')return '錄取後婉拒'}return ''}
+/* 有沒有「真的排過面談」：有面談時間，或主管填過面談結果。
+   對方在排面談前就婉拒，原階段雖然是 interview，但沒有面談過，不能算「面試後不錄取」 */
+const ivHeld=c=>!!(c.interview?.at||c.mg?.result);
+/* 面談之後才結束的人：面談後不錄取，或錄取後婉拒。面談前就婉拒的不算 */
+const ivEnded=c=>c.stage==='reject'&&(c.prevStage==='interview'?ivHeld(c):['offer','onboard'].includes(c.prevStage));
+function ivResult(c){if(c.stage==='offer'||c.stage==='onboard')return '錄取';const p=c.prevStage;if(c.stage==='reject'){if(p==='interview')return ivHeld(c)?'不錄取':'';if(p==='offer'||p==='onboard')return '錄取後婉拒'}return ''}
 function rowOf(c,n){const a=c.callAppt,s=c.summary,r=c.review,A=ansOf(c);
   return [n,xd(c.contactAt||c.createdAt),a?UN(a.hr):'',c.name,c.resume||a?.info?.file||c.chatUrl||'',[c.pre,a?.note].filter(Boolean).join('\n'),c.card||(callStatus(c)==='已完成電訪'?location.origin+location.pathname+'#card-'+c.id:''),c.ta||'',c.bg||'',callStatus(c),xd(a?.at),
    ...ANS_KEYS.map(k=>A[k]||''),
