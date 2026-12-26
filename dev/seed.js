@@ -18,7 +18,16 @@ const profiles = [
   { id: P.adm, name: '測試管理員', role: 'adm', base: 'phone', email: 'admin@dev.local' },
 ].map(p => ({ ...p, active: true, created_at: new Date().toISOString() }));
 
-function make(now = Date.now()) {
+// 備份紀錄（管理中心「備份」分頁與頂端提醒用）。情境：ok＝3 天前才做過完整備份、stale＝12 天前（超過 7 天會警示）、none＝從沒做過完整備份。
+// 網址 /dev/reset?backup=stale 可以切換。誰做的、做哪一種，各角色都放一些，才看得到紀錄表的每種類型與角色。
+function backupKv(now, n, scenario = 'ok') {
+  const D = 24 * 3600e3, e = (ago, by, role, kind) => ({ at: now - ago * D, by, role, kind, n });
+  const full = scenario === 'none' ? [] : scenario === 'stale' ? [e(12, '測試管理員', 'adm', 'full'), e(20, '測試主管', 'mgr', 'full')] : [e(3, '測試管理員', 'adm', 'full'), e(10, '測試主管', 'mgr', 'full')];
+  const list = [e(1, '林小雅', 'hr', 'excel'), e(5, '王小明', 'hr', 'excel'), e(6, '測試主管', 'mgr', 'excel'), e(8, '測試管理員', 'adm', 'excel'), ...full].sort((a, b) => b.at - a.at);
+  return [{ id: 'bklog', data: { at: list[0].at, list } }];
+}
+
+function make(now = Date.now(), opt = {}) {
   const H = 3600e3, D = 24 * H;
   const t0 = new Date(now); t0.setHours(0, 0, 0, 0); const day0 = +t0;
   const ymd = t => { const d = new Date(t); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') };
@@ -96,6 +105,6 @@ function make(now = Date.now()) {
     outreach.push({ id: 'odev' + i + 'a', d: k, u: P.m1, n: 18 + (i * 5) % 11, kind: 'invite', note: '' });
     outreach.push({ id: 'odev' + i + 'b', d: k, u: P.m2, n: 12 + (i * 7) % 9, kind: i % 2 ? 'reply' : 'invite', note: '' });
   }
-  return { profiles, candidates: cands.map(c => ({ id: c.id, data: c })), duty: duty.map(x => ({ id: `${x.u}|${x.d}|${x.s}${x.g ? '|' + x.g : ''}`, data: x })), outreach: outreach.map(x => ({ id: x.id, data: x })), offers: [], msgs: [], app_kv: [] };
+  return { profiles, candidates: cands.map(c => ({ id: c.id, data: c })), duty: duty.map(x => ({ id: `${x.u}|${x.d}|${x.s}${x.g ? '|' + x.g : ''}`, data: x })), outreach: outreach.map(x => ({ id: x.id, data: x })), offers: [], msgs: [], app_kv: backupKv(now, cands.length, opt.backup) };
 }
 module.exports = { make, profiles, PW };

@@ -47,6 +47,15 @@ const NOISE=/\/api\/ai\/|ERR_CONNECTION_REFUSED|Failed to load resource/;
     await mp.evaluate(()=>{location.hash='list'});const kc=mp.locator('.col[data-drop=invite] .kc').first(),kn=await kc.locator('.mgo').innerText();await kc.dragTo(mp.locator('.col[data-drop=phone] h3'),{sourcePosition:{x:25,y:15}});
     const inP=mp.locator('.col[data-drop=phone] .kc',{hasText:kn}),moved=await inP.waitFor({timeout:4000}).then(()=>true,()=>false);await mp.click('#kbs button',{timeout:4000}).catch(()=>{});await mp.waitForTimeout(300);
     done('看板拖曳與復原',moved&&await inP.count()===0&&!mp.errs.length,kn);
+    // 管理中心的備份提醒：三種情境（剛備份、超過 7 天、從沒備份）；紀錄表要有兩種類型與各角色
+    {const adm=async sc=>{await fetch(URL+'dev/reset?backup='+sc);const p=await login('測試管理員',false);await p.evaluate(()=>{location.hash='admin'});await p.waitForSelector('.dtabs');
+        const top=await p.locator('.dsub').locator('xpath=following-sibling::*[1]').innerText(),warn=await p.locator('.dtabs ~ .banner, .dsub ~ .banner').count();
+        await p.click('[data-a=atab][data-v=bk]');await p.waitForSelector('[data-a=bkrole]');const rows=await p.locator('main table tbody tr').allInnerTexts();return {p,top,warn,rows}};
+      const ok=await adm('ok'),st=await adm('stale'),no=await adm('none');
+      done('備份提醒：剛備份過',/上次完整備份.*3 天前.*測試管理員/.test(ok.top)&&ok.warn===0&&ok.rows.some(r=>/完整備份/.test(r)&&/測試管理員/.test(r))&&ok.rows.some(r=>/分析匯出/.test(r)&&/林小雅（實習生）/.test(r))&&ok.rows.some(r=>/王小明/.test(r))&&!ok.p.errs.length,JSON.stringify([ok.top,ok.warn,ok.rows.length]));
+      done('備份提醒：超過 7 天會警示',/12 天前/.test(st.top)&&/已超過 7 天/.test(st.top)&&st.warn===1&&!st.p.errs.length,JSON.stringify([st.top,st.warn]));
+      done('備份提醒：從沒備份會警示',/還沒有完整備份/.test(no.top)&&no.warn===1&&!no.rows.some(r=>/完整備份/.test(r))&&no.rows.some(r=>/分析匯出/.test(r))&&!no.p.errs.length,JSON.stringify([no.top,no.warn,no.rows.length]));
+      await fetch(URL+'dev/reset?backup=ok')}
     // 分析匯出（Excel）：所有角色都能下載；完整備份（JSON）：依管理員勾選的角色
     {const EX=require('exceljs'),fs=require('fs');
       const openBk=async p=>{await p.locator('[data-a=backup]').first().evaluate(e=>e.click());await p.waitForSelector('[data-a=bkdl]')};
