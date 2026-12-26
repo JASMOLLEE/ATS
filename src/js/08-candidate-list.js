@@ -7,7 +7,7 @@ function filtered(){const q=view.q.trim();return S.cands.filter(c=>(!q||(c.name+
 function kcard(c){return `<article class="kc" draggable="${isHR()||isMgr()}" data-kid="${c.id}"><span class="row"><a class="mgo" href="#cand-${c.id}" draggable="false"><b>${esc(c.name)}</b></a>${light(c)}</span>
  <span class="kst1">${esc(c.status)}</span>
  <span class="small mute">${locOf(c).sure?esc(locTxt(locOf(c)))+'｜':''}${c.owner?esc(UN(c.owner)):'待認領'}</span>${kbPick(c)}</article>`}
-function list(){const all=filtered(),L=all.filter(c=>c.stage!=='reject'&&c.stage!=='later'),ST=KB_ST,nh=all.length-L.length;
+function list(){const all=filtered(),L=all.filter(c=>c.stage!=='reject'&&c.stage!=='later').sort(byWait),ST=KB_ST,nh=all.length-L.length;
   return shell('list',`<div class="hdr"><h1>候選人｜${JOB}</h1><span class="mute">${L.length} 位</span><span class="sp"></span>${isHR()?'<button class="p" data-a="newcand">＋ 新增候選人</button>':''}<a class="btn" href="#hist">歷史人選庫 ${nh}</a><button data-a="export">匯出清單 (CSV)</button></div>
   <div class="filters"><span class="seg"><button data-a="mode" data-v="kan" class="${view.mode==='kan'?'on':''}">看板</button><button data-a="mode" data-v="tbl" class="${view.mode==='tbl'?'on':''}">表格</button></span>
   <input id="f-q" type="search" placeholder="搜尋姓名、電話、TA、狀態" value="${esc(view.q)}">

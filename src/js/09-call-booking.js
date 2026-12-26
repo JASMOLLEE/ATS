@@ -1,6 +1,11 @@
 /* ---------- call booking ---------- */
 const callers=()=>USERS.filter(u=>u.role==='hr').map(u=>u.id);
-function dutyOpts(t,sel){const L=dutyList(t);if(!L.length)return `<option value="">請選撥打人</option>${callers().map(u=>`<option value="${u}" ${u===sel?'selected':''}>${esc(UN(u))}</option>`).join('')}`;const cur=L.includes(sel)?sel:pickDuty(t);return L.map(u=>`<option value="${u}" ${u===cur?'selected':''}>${esc(UN(u))}</option>`).join('')}
+/* 撥打人：有人排班只列當時上班的人，先選那時段有空、當天通數最少的；15 分鐘內已有別通電訪的人會標出來 */
+const callBusy=(u,t,ex)=>S.cands.some(o=>o.id!==ex&&o.callAppt&&!o.callAppt.done&&o.callAppt.hr===u&&Math.abs(o.callAppt.at-t)<15*60e3);
+function dutyOpts(t,sel,ex){const L=dutyList(t),o=(u,on)=>`<option value="${u}" ${on?'selected':''}>${esc(UN(u))}${callBusy(u,t,ex)?'（這時段已有電訪）':''}</option>`;if(!L.length)return `<option value="">請選撥打人</option>${callers().map(u=>o(u,u===sel)).join('')}`;
+  const p=pickDuty(t),cur=L.includes(sel)?sel:callBusy(p,t,ex)?L.find(u=>!callBusy(u,t,ex))||p:p;return L.map(u=>o(u,u===cur)).join('')}
+/* 有人排班時撥打人欄位已看得到是誰，只有沒人排班才要提醒 */
+const dutyTip=t=>dutyList(t).length?'':dutyTxt(t);
 const dutyTxt=t=>{if(!t||isNaN(t))return '';const si=slotIdx(t);if(si<0)return '<span class="pill r">電訪時段為 9:00–22:00</span>';const L=dutyList(t);return L.length?`${slotTxt(si)} 上班：<b>${L.map(u=>esc(UN(u))).join('、')}</b>`:`<span class="pill a">${slotTxt(si)} 還沒有人排班</span> 請選由誰撥打`};
 const upBlock=()=>'';
 const readInfo=()=>null;
@@ -54,16 +59,17 @@ function doBook(c,t,sel,note,conf,info){const err=bookErr(c,t,sel);if(err)return
   c.callAppt={at:t,t:Date.now(),hr,by:me.id,auto:!sel||sel===pickDuty(t),done:false,note,confirmed:!!conf,info:info||null};if(info?.resume)c.resume=info.resume;if(info?.summary)c.pre=info.summary;
   if(c.owner!==hr){c.handoff={from:c.owner||me.id,to:hr,note:note||'已約好電訪時間 '+fmt(t),t:Date.now(),ack:false};c.owner=hr}
   setStage(c,'phone');c.status=conf?'已約電訪':'電訪暫定';c.callback=null;log(c,`登記電訪預約 ${fmt(t)}${conf?'（對方已在 104 確認）':'（暫定，待對方在 104 確認）'}，${sel?'手動指派':'依排班自動指派'} ${UN(hr)}${note?'：'+note:''}`);toast(conf?`已登記，交給 ${UN(hr)} 於 ${fmt(t)} 撥打`:`已登記為暫定，對方在 104 確認後請按「對方已確認」`);if(c.resumeText)setTimeout(()=>resAuto(c.id),0);else if(!c.resumeFile?.path)toast(`已登記 ${UN(hr)} 於 ${fmt(t)}。還沒有履歷，請在 104 打開他的履歷頁按書籤，會自動存檔`);return ''}
-function openBook(t,cid,note){const cs=S.cands.filter(c=>c.stage==='invite'&&!c.callAppt).sort((a,b)=>(b.owner===me.id)-(a.owner===me.id));if(cid&&!cs.find(x=>x.id===cid)){const x=byId(cid);if(x)cs.unshift(x)}
-  modal('登記電訪',`<label>電訪人<select name="cid" id="f-cid">${cs.map(c=>`<option value="${c.id}" ${c.id===cid?'selected':''}>${esc(c.name)}</option>`).join('')}<option value="new">＋ 新增電訪人（手動建檔）</option></select></label>
+/* fix：從行事曆格子點進來，時間就是那一格，寫在標題、不再問 */
+function openBook(t,cid,note,fix){const cs=S.cands.filter(c=>c.stage==='invite'&&!c.callAppt).sort((a,b)=>(b.owner===me.id)-(a.owner===me.id));if(cid&&!cs.find(x=>x.id===cid)){const x=byId(cid);if(x)cs.unshift(x)}
+  modal(fix?`登記電訪 ${fmtD(t).slice(5)}（週${WK[wdOf(t)]}）${fmt(t).slice(6)}`:'登記電訪',`<label>候選人<select name="cid" id="f-cid">${cs.map(c=>`<option value="${c.id}" ${c.id===cid?'selected':''}>${esc(c.name)}</option>`).join('')}<option value="new">＋ 新增候選人（手動建檔）</option></select></label>
   <div id="newc" style="display:${cs.length?'none':'grid'};gap:8px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)"><label>姓名<input name="nn" id="f-nn" placeholder="例：王大明"></label><label>電話<input name="np" id="f-np" inputmode="tel" placeholder="0912-555-000"></label><label>職缺類型<select name="nt" id="f-nt"><option>全職</option><option>兼職</option></select></label><label>TA 族群<select name="nta" id="f-nta">${opts(TAS,'','（未分類）')}</select></label><div class="fl" style="grid-column:1/-1">居住地區（知道再填）${liveSel({},{id:'f-ng',cname:'gk',name:'gs'})}</div></div>
-  <label>電訪時間${slotPicker(t)}</label>
-  <label id="bthrw" style="display:${dutyList(t).length?'none':'grid'}">撥打人<select name="hr" id="f-bthr">${dutyOpts(t)}</select></label>
-  <p class="small" id="bkduty2" style="margin:0">${dutyTxt(t)}</p>
+  ${fix?`<input type="hidden" name="t" id="f-bt" value="${toLocalInput(t)}">`:`<label>電訪時間${slotPicker(t)}</label>`}
+  <label>撥打人<select name="hr" id="f-bthr">${dutyOpts(t,'',cid)}</select></label>
+  <p class="small" id="bkduty2" style="margin:0">${dutyTip(t)}</p>
   <input type="checkbox" name="conf" id="f-btc" checked hidden>
   <label>給電話班的備註<textarea name="note" id="f-btn" placeholder="例如：候選人下班後才方便接">${esc(note||'')}</textarea></label>${upBlock()}`,f=>{
    const t2=+new Date(f.t);let c;
-   if(f.cid==='new'||!f.cid){if(!f.nn.trim()){toast('請填電訪人姓名');return false}
+   if(f.cid==='new'||!f.cid){if(!f.nn.trim()){toast('請填候選人姓名');return false}
      const err=bookErr(null,t2,f.hr);if(err){toast(err);return false}
      c=mk({id:uid('c'),name:f.nn.trim(),phone:f.np.trim(),jobType:f.nt,ta:f.nta,source:'手動建檔',via:'104 訊息邀約',owner:me.id,county:f.gk||'',dist:f.gs||''});
      c.timeline.unshift({t:Date.now(),by:me.name,text:'於電訪行事曆手動建檔'});S.cands.unshift(c)}

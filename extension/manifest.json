@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "特力屋管家 ATS — 104 後台側邊欄助手",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "description": "104 招募後台側邊欄助手：即時查重、一鍵帶入候選人、HR 排面談與結果回寫，支援串接 GAS 或自建後端 API。",
   "permissions": [
     "storage"

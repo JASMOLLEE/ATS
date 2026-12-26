@@ -55,12 +55,12 @@ function lineSvg(s1,s2,labels){const W=640,Hh=190,P=24,mx=Math.max(1,...s1,...s2
 const askDone=c=>c.review?.state==='pending'&&!!c.review.ask&&!!c.review.reply;
 const askTag=c=>askDone(c)?`<span class="pill gr" title="${esc('補問：'+c.review.ask+'\n回覆：'+c.review.reply)}">補問完</span>`:'';
 function mgRow(c){const g=grade(c);
-  return `<article class="mrow mlite"><span class="gb g${g}" title="評級 ${g}">${g}</span><div><div class="row"><a class="mgo" href="#card-${c.id}"><b>${esc(c.name)}</b></a>${askTag(c)}${locPick(c)}</div><div class="small mute" style="margin-top:4px">${light(c)} ${waitTxt(c)}｜負責 ${esc(UN(c.owner))}</div></div><div class="fz"><b>${fitOf(c)}</b> <span class="small mute">匹配度</span></div><span class="mar" aria-hidden="true">›</span></article>`}
+  return `<article class="mrow mlite"><span class="gb g${g}" title="評級 ${g}">${g}</span><div><div class="row"><a class="mgo" href="#card-${c.id}"><b>${esc(c.name)}</b></a>${askTag(c)}${locPick(c)}</div><div class="small mute" style="margin-top:4px">${light(c)} 負責 ${esc(UN(c.owner))}</div></div><div class="fz"><b>${fitOf(c)}</b> <span class="small mute">匹配度</span></div><span class="mar" aria-hidden="true">›</span></article>`}
 function mrView(L){const all=S.cands.filter(c=>c.summary&&c.review),cn=k=>all.filter(c=>c.review.state===k).length,gr=g=>all.filter(c=>grade(c)===g).length,avg=all.length?Math.round(all.reduce((a,c)=>a+fitOf(c),0)/all.length):0;
   const kp=dk([['待審核',cn('pending'),'人'],['已通過',cn('pass'),'人'],['不通過',cn('fail'),'人'],['平均匹配度',avg,'分']]);
   const act=c=>`<a class="btn s" href="#card-${c.id}">${c.review.state==='pending'?'去審核':'查看'}</a>`;
   const stt={pending:'待審核',pass:'已通過',fail:'不通過',followup:'補問中'};
-  const rows=L.map(c=>{const s=c.summary,r=c.review;return [`<a href="#card-${c.id}"><b>${esc(c.name)}</b></a><div class="small mute">${c.jobType}</div>${locPick(c)}`,`<span class="gb g${grade(c)}" style="width:28px;height:28px;font-size:14px">${grade(c)}</span>`,fitOf(c)+fitNote(c),esc(s.rec||'待確認'),(stt[r.state]||'')+askTag(c),r.state==='pending'?`<span class="nw">${light(c)} ${waitTxt(c)}</span>`:'—',esc(UN(c.owner)),act(c)]});
+  const rows=L.map(c=>{const s=c.summary,r=c.review;return [`<a href="#card-${c.id}"><b>${esc(c.name)}</b></a><div class="small mute">${c.jobType}</div>${locPick(c)}`,`<span class="gb g${grade(c)}" style="width:28px;height:28px;font-size:14px">${grade(c)}</span>`,fitOf(c)+fitNote(c),esc(s.rec||'待確認'),(stt[r.state]||'')+askTag(c),r.state==='pending'?`<span class="nw">${light(c)}</span>`:'—',esc(UN(c.owner)),act(c)]});
   return `<div class="dcard" style="margin-top:14px"><h3>評級分布　<span class="small mute">A ${gr('A')}｜B ${gr('B')}｜C ${gr('C')}</span></h3>`+dtbl(['候選人','評級','匹配度','初判','狀態','等待','負責 HR','操作'],rows,'這個分類目前沒有人。',false).replace(/<td class="r"/g,'<td')+`</div>`}
 function pendingPage(){const L0=S.cands.filter(c=>c.summary&&c.review?.state==='pending'),L=L0.filter(locHit).sort((a,b)=>a.review.sentAt-b.review.sentAt);
   return shell('pending',`<div class="hdr"><h1>待審核</h1></div>${locBar(L0,L.length)}${L.length?`<div class="mq">${L.map(mgRow).join('')}</div>`:`<p class="mute">${L0.length?'這個地區沒有待審核的人選，可清除篩選。':'目前沒有待審核的人選。'}</p>`}`)}
@@ -75,7 +75,7 @@ function twMap(A){const cnt={};let other=0;A.forEach(c=>{const k=twCity(c.county
   const rank=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).map(([k,n])=>`<li><span>${k}</span><b>${n}</b></li>`).join('')||'<li class="mute">還沒有居住地資料</li>';
   return `<div class="twm"><svg viewBox="-40 -30 340 470" role="img" aria-label="台灣各縣市人數"><polygon points="${pts}" fill="currentColor" fill-opacity=".08" stroke="currentColor" stroke-opacity=".3" stroke-width="1.5" stroke-linejoin="round"/>${names}${dots}</svg><ul class="pr">${rank}${other?`<li class="mute"><span>其他／未填</span><b>${other}</b></li>`:''}</ul></div>`}
 /* 主管寫給實習生的招募方向。實習生傳訊息給主管的功能已移除，msgs 資料表改存招募方向的儲存紀錄 */
-function msgsPage(){return shell('msgs',`<div class="hdr"><h1>訊息</h1><span class="sp"></span><a class="btn" href="#mlog">不通過</a></div>${goalCard()}${goalHist()}`)}
+function msgsPage(){return shell('msgs',`<div class="hdr"><h1>訊息</h1></div>${goalCard()}${goalHist()}`)}
 async function offerPage(){const app=document.getElementById('app'),tok=decodeURIComponent(location.hash.slice(7));
   const W=b=>{app.innerHTML=`<div style="max-width:520px;margin:0 auto;padding:24px 16px;color:#333;background:#fff;min-height:100vh"><div style="color:#EC6C00;font-weight:800;font-size:22px;margin-bottom:14px">特力屋ATS</div>${b}</div>`};
   const key=cfg.key,url=cfg.url;if(!key||!url||!window.supabase){W('<h2>此連結目前無法使用</h2><p>請聯絡特力屋招募窗口。</p>');return}

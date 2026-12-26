@@ -1,12 +1,12 @@
-// Vercel 函式：/api/ai/status、/api/ai/fill、/api/ai/summary、/api/ai/reply、/api/ai/classify，以及 ai-core.js 的 EXTRA（card、rcard、screen、interview、rejects、weekly）
-// 只需要在 Vercel 設定環境變數 ANTHROPIC_API_KEY（Claude Console 的金鑰）；金鑰不會進網頁。
+// 雲端 AI 端點（由 cloudflare/worker.js 呼叫）：/api/ai/status、/api/ai/fill、/api/ai/summary、/api/ai/reply、/api/ai/classify，以及 ai-core.js 的 EXTRA（card、rcard、screen、interview、rejects、weekly）
+// 只需要在 Cloudflare 設定 Secret ANTHROPIC_API_KEY（Claude Console 的金鑰）；金鑰不會進網頁。
 const core=require('../../server/ai-core');
 module.exports=(req,res)=>core.als.run({in:0,out:0},()=>handle(req,res));
 async function handle(req,res){
   const a=req.query.action;
   const send=(c,o)=>{res.statusCode=c;res.setHeader('content-type','application/json; charset=utf-8');res.setHeader('cache-control','no-store');res.end(JSON.stringify(o))};
   try{
-    if(a==='status')return send(200,{ok:true,provider:core.PROVIDER,model:core.CFG.model,configured:!!core.CFG.key,stt:core.sttOn()});
+    if(a==='status')return send(200,{ok:true,host:core.HOST,provider:core.PROVIDER,model:core.CFG.model,configured:!!core.CFG.key,stt:core.sttOn()});
     if(!await core.authed(req))return send(401,{error:'請先登入'});
     if(req.method!=='POST')return send(405,{error:'POST only'});
     if(a==='transcribe'){let buf=req.body;if(!Buffer.isBuffer(buf)){const ch=[];for await(const x of req)ch.push(x);buf=Buffer.concat(ch)}if(!buf.length)return send(400,{error:'沒有收到音檔'});return send(200,{text:await core.transcribe(buf)})}

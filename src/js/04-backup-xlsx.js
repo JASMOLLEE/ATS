@@ -21,13 +21,18 @@ function nextAct(c){const r=c.review,st=c.stage;
   if(st==='reject')return c.reject?.reason==='電訪後不推薦'||c.reject?.reason==='主管未通過'||c.reject?.reason==='店長未通過'?'結案':'婉拒';
   if(r?.state==='pass'||['interview','offer','onboard'].includes(st))return '推薦安排門市面談';
   if(r?.state==='pending'||r?.state==='followup')return '請特力屋評估是否邀約面談';return ''}
-function ivResult(c){if(c.stage==='offer'||c.stage==='onboard')return '錄取';const p=c.prevStage;if(c.stage==='reject'){if(p==='interview')return '不錄取';if(p==='offer'||p==='onboard')return '錄取後婉拒'}return ''}
+/* 有沒有「真的排過面談」：有面談時間，或主管填過面談結果。
+   對方在排面談前就婉拒，原階段雖然是 interview，但沒有面談過，不能算「面試後不錄取」 */
+const ivHeld=c=>!!(c.interview?.at||c.mg?.result);
+/* 面談之後才結束的人：面談後不錄取，或錄取後婉拒。面談前就婉拒的不算 */
+const ivEnded=c=>c.stage==='reject'&&(c.prevStage==='interview'?ivHeld(c):['offer','onboard'].includes(c.prevStage));
+function ivResult(c){if(c.stage==='offer'||c.stage==='onboard')return '錄取';const p=c.prevStage;if(c.stage==='reject'){if(p==='interview')return ivHeld(c)?'不錄取':'';if(p==='offer'||p==='onboard')return '錄取後婉拒'}return ''}
 function rowOf(c,n){const a=c.callAppt,s=c.summary,r=c.review,A=ansOf(c);
   return [n,xd(c.contactAt||c.createdAt),a?UN(a.hr):'',c.name,c.resume||a?.info?.file||c.chatUrl||'',[c.pre,a?.note].filter(Boolean).join('\n'),c.card||(callStatus(c)==='已完成電訪'?location.origin+location.pathname+'#card-'+c.id:''),c.ta||'',c.bg||'',callStatus(c),xd(a?.at),
    ...ANS_KEYS.map(k=>A[k]||''),
    s?.rec||'',s?.comment||'',s?.todo||'',[c.note,r?.note?'給店長：'+r.note:''].filter(Boolean).join('\n'),
    c.mg?.nextAct||nextAct(c),c.interview?.store||'',xd(c.interview?.at),c.mg?.result||ivResult(c),c.reject?.hrCat||'',xdd(c.mg?.start||c.onboard?.start||c.offer?.start),c.stay90||'',c.via||'',xdd(c.firstReply),
-   xdd(a?.t),xdd(a?.doneAt||s?.at),xdd(r?.sentAt),c.owner?UN(c.owner):'',xdd(c.callback),(r?.state==='followup'?'店長補問：'+r.ask:'')||(c.handoff&&!c.handoff.ack?'交接：'+c.handoff.note:''),c.id104||'','','']}
+   xdd(a?.t),xdd(a?.doneAt||s?.at),xdd(r?.sentAt),c.owner?UN(c.owner):'',xdd(c.callback),(r?.state==='followup'?'店長補問：'+r.ask:'')||(hoOpen(c)?'交接：'+c.handoff.note:''),c.id104||'','','']}
 const DT_COLS=[2,11,39,42,45,46,47,48,50],DTM_COLS=[11,39];
 function candSheet(wb,name,list,title){const ws=wb.addWorksheet(name,{views:[{state:'frozen',xSplit:4,ySplit:4}]});
   BK_W.forEach((w,i)=>ws.getColumn(i+1).width=w);
@@ -81,7 +86,7 @@ function shiftRows(){const out=[];const byUD={};(S.duty||[]).forEach(x=>{(byUD[x
   const byO={};(S.outreach||[]).forEach(x=>{const k=x.u+'|'+x.d;(byO[k]=byO[k]||[]).push(x)});
   Object.entries(byO).forEach(([k,L])=>{const [u,d]=k.split('|');const n=L.reduce((a,x)=>a+x.n,0);const inv=L.filter(x=>x.kind==='invite').reduce((a,x)=>a+x.n,0);out.push([d,UN(u),'訊息班','','','',n,'','',`主動邀約 ${inv}／回覆應徵 ${n-inv}`+L.filter(x=>x.note).map(x=>'｜'+x.note).join('')])});
   return out.sort((a,b)=>a[0].localeCompare(b[0])||a[2].localeCompare(b[2])||a[1].localeCompare(b[1]))}
-async function buildBackup(){if(!window.ExcelJS)throw new Error('Excel 元件沒有載入，請確認網路後重新整理');
+async function buildBackup(){if(!window.ExcelJS)throw new Error('Excel 元件沒有載入，請重新整理頁面再試（元件已內建，不需要網路）');
   const wb=new ExcelJS.Workbook();wb.creator='特力屋ATS';wb.created=new Date();
   const all=S.cands.slice().sort((a,b)=>(a.createdAt||0)-(b.createdAt||0));
   const msgDecl=all.filter(c=>c.reject?.reason==='訊息婉拒'),main=all.filter(c=>c.reject?.reason!=='訊息婉拒');
@@ -99,16 +104,26 @@ async function buildBackup(){if(!window.ExcelJS)throw new Error('Excel 元件沒
   const now=new Date(),stamp=`${now.getFullYear()}${p2(now.getMonth()+1)}${p2(now.getDate())}-${p2(now.getHours())}${p2(now.getMinutes())}`;
   return {name:`特力屋管家招募工作台_備份_${stamp}.xlsx`,buf:await wb.xlsx.writeBuffer(),n:all.length}}
 async function downloadBackup(){try{setSync(syncState);const {name,buf,n}=await buildBackup();const blob=new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
-  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast(`已下載備份（${n} 位候選人）`)}catch(e){console.error(e);toast('備份失敗：'+(e.message||e))}}
-function openRestore(){
-  modal('備份',`<p class="small mute" style="margin:0">備份檔與「特力屋管家招募工作台」同格式（候選人紀錄、訊息婉拒清單、排班與當班回報），可直接用 Excel 或 Google 試算表開啟。</p>
-  <div><button type="button" class="p" data-a="bkdl" style="min-height:44px">下載備份檔（.xlsx）</button></div>`,()=>{},'關閉')}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);bkNote('excel',n);toast(`已下載分析匯出（${n} 位候選人）`)}catch(e){console.error(e);toast('備份失敗：'+(e.message||e))}}
+function openRestore(){const can=bkCan();
+  modal('備份與匯出',`<div class="banner">匯出的檔案含求職者的姓名、104 識別碼、履歷連結、期望薪資與婉拒原因，屬於個資。只存在公司允許的電腦，不要轉寄、不要上傳到公開或個人雲端，用完請刪除。</div>
+  <h3 style="margin:8px 0 2px">分析匯出（Excel）</h3><p class="small mute" style="margin:0">給人看與分析：候選人紀錄、電訪工作清單、招募儀表板等工作表，可用 Excel 或 Google 試算表開啟。所有角色都能下載。</p>
+  <div><button type="button" class="p" data-a="bkdl" style="min-height:44px">下載分析匯出（.xlsx）</button></div>
+  <h3 style="margin:14px 0 2px">完整備份（JSON）</h3>${can?`<p class="small mute" style="margin:0">把全部資料原樣存成一個檔案，給出事時救資料用，不是用來閱讀的。不含錄音、履歷原檔與帳號。</p>${bkBanner()}<div><button type="button" class="p" data-a="bkfull" style="min-height:44px">下載完整備份（.json）</button></div>`:'<p class="small mute" style="margin:0">你的角色目前沒有完整備份的權限。需要的話請管理員到「管理中心 → 備份」開放。</p>'}`,()=>{},'關閉')}
 function restoreFile(){}
 
 const land=()=>isDir()?'dash':isAdm()?'admin':isMgr()?'pending':'home';
 const grade=(c,R)=>{const s=c.summary;if(!s)return 'C';const r=rbR(R),f=fitOf(c,r);return s.rec!=='不推薦'&&f>=r.a?'A':s.rec!=='不推薦'&&f>=r.b?'B':'C'};
-const light=c=>{if(!c.review||c.review.state!=='pending')return '';const h=(Date.now()-c.review.sentAt)/H;const k=h>48?'r':h>24?'y':'g';return `<span class="light ${k}" title="已等待 ${Math.floor(h)} 小時"></span>`};
-const waitTxt=c=>{const h=Math.floor((Date.now()-c.review.sentAt)/H);return h<1?'剛送出':`已等待 ${h} 小時`};
+/* 凍結分數：主管按「通過／不通過」的當下，把分數拍成照片存起來。
+   fitOf／grade 每次都用「現在的評分標準」重算，主管之後改標準，舊的人分數就會跟著變，
+   所以要比較「當時的分數 vs 後來的錄取結果」，必須在決定當下存一份不會再變的。 */
+const snapScore=c=>{const R=rbR(),s=scrOf(c,R);return {at:Date.now(),fit:fitOf(c,R),grade:grade(c,R),ph:phFit(c,R),rs:s?s.score:null,rec:c.summary?.rec||'',rw:R.rw,a:R.a,b:R.b,rub:S.rubric?.at||0}};
+/* 等主管審核多久：直接寫時間，超過 24 小時黃底、超過 48 小時紅底 */
+const waiting=c=>c.review?.state==='pending';
+const waitTxt=c=>{const h=Math.max(0,Math.floor((Date.now()-c.review.sentAt)/H)),d=Math.floor(h/24);return h<1?'剛送出':d?`等 ${d} 天${h%24?` ${h%24} 小時`:''}`:`等 ${h} 小時`};
+const light=c=>{if(!waiting(c))return '';const h=(Date.now()-c.review.sentAt)/H;return `<span class="pill wt ${h>48?'r':h>24?'a':''}" title="等主管審核的時間">${waitTxt(c)}</span>`};
+/* 等主管審核的排最前面，等越久越上面；其他人維持原本順序 */
+const byWait=(a,b)=>waiting(a)&&waiting(b)?a.review.sentAt-b.review.sentAt:waiting(b)-waiting(a);
 const setStage=(c,st)=>{if(st!=='reject'&&!c.reached.includes(st))c.reached.push(st);c.stage=st};
 const fill=(tpl,c)=>tpl.replaceAll('{姓名}',c.name).replaceAll('{門市}',STORE).replaceAll('{職缺}',JOB).replaceAll('{面試時間}',c.interview?.at?fmtIv(c.interview.at):'（待定）');
 const chName=c=>c.stage==='invite'?'訊息班':'電話班';

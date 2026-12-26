@@ -13,7 +13,7 @@ function snapBody(){if(snapList===null)loadSnaps();
 async function snapSave(label){const o=rowsOf('now');const {error}=await sb.from('snapshots').insert({by_name:me.name,label,data:o,meta:snapMeta(o)});if(error)throw error}
 async function snapRestore(id){try{toast('還原中…');const {data,error}=await sb.from('snapshots').select('data,at').eq('id',id).single();if(error)throw error;
   await snapSave('還原前自動備份');
-  for(const t in COLL){const C=COLL[t];const rows=data.data[t]||[];const V=rows.map(r=>C.unwrap?C.unwrap(r.id,r.data):r.data);C.set(t==='msgs'?S.msgs.concat(V.filter(x=>!S.msgs.some(y=>y.id===x.id))):V)}/* 訊息的儲存紀錄只增不減 */
+  for(const t in COLL){const C=COLL[t];const rows=data.data[t]||[];const V=rows.map(r=>C.unwrap?C.unwrap(r.id,r.data):r.data);C.set(t==='msgs'?S.msgs.concat(V.filter(x=>!S.msgs.some(y=>y.id===x.id))):t==='app_kv'?V.filter(x=>!['bkcfg','bklog'].includes(x.id)):V)}/* 備份紀錄與權限不跟著還原，免得紀錄被洗掉； 訊息的儲存紀錄只增不減 */
   push(true);toast('已還原到 '+fmt(+new Date(data.at))+' 的版本');snapList=null;render()}catch(e){toast('還原失敗：'+(e.message||e))}}
 function logBody(){const q=(view.lq||'').trim().toLowerCase(),who=view.lw||'';
   let E=[];S.cands.concat(S.trash.filter(c=>c.timeline)).forEach(c=>(c.timeline||[]).forEach(e=>E.push({t:e.t,by:e.by||'系統',text:e.text,c})));

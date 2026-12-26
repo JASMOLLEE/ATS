@@ -1,0 +1,43 @@
+/* ---------- 訊息範本放在用得到的地方：104 回覆視窗、電訪頁（感謝、未接通）、歷史人選庫（婉拒） ---------- */
+const tplBy=n=>(S.templates||[]).concat(DEF_TPL).find(t=>t?.text&&String(t.name).startsWith(n+' '))?.text||'';
+const tplFill=(s,nm)=>String(s||'').replace(/\[(求職者名字|求職者姓名|候選人姓名|姓名)\]/g,nm);
+const slotL=t=>fmtD(t).slice(5)+'（週'+WK[wdOf(t)]+'）'+fmt(t).slice(6);
+const NO_SLOT='（請先選時段）';
+/* 複製訊息並開對方的 104 對話；送出一定由人自己按 */
+function chatOpen(k,t){const u=/^https?:\/\//i.test(k.chatUrl||'')?k.chatUrl:'';navigator.clipboard.writeText(t).then(()=>toast(u?'已複製，在 104 對話貼上後自己按傳送':'已複製。系統沒有他的 104 對話連結，請到 104 找到他再貼上'),()=>toast('無法自動複製，請用「看內容」手動選取'));
+  if(u&&!window.open(u+'#atsfill='+encodeURIComponent(t),'_blank'))toast('瀏覽器擋住了新分頁，請允許彈出視窗')}
+const tplSee=t=>`<details class="tpls"><summary class="small">看內容</summary><p>${esc(t)}</p></details>`;
+/* 電訪頁：打完傳感謝，沒接通就問方便的時間 */
+const TPL_K={thanks:[3,'電訪後感謝'],miss:[4,'未接通']};
+function tplCall(c){const a=c.callAppt,k=c.status==='未接待回撥'&&!a?.done?'miss':a?.conn||a?.done||c.review?'thanks':'';if(!k||c.stage!=='phone')return '';const at=c.sentMsg?.[k],t=tplFill(tplBy(TPL_K[k][0]),c.name);
+  return `<div class="row tplc"><b class="small">${TPL_K[k][1]}訊息</b><button class="s ${at?'':'p'}" data-a="tplsend" data-t="${k}" data-id="${c.id}">複製並開 104 對話</button>${at?`<span class="pill gr">${fmt(at)} 已複製</span>`:''}${tplSee(t)}</div>`}
+/* 主管確認沒錄取（審核不通過、面談後不錄取）→ 負責的實習生要傳婉拒訊息。對方自己婉拒的不用傳 */
+const rejTell=c=>{if(c.reject)c.reject.tell=1};
+const tellWait=()=>isHR()?S.cands.filter(c=>c.stage==='reject'&&c.reject?.tell&&!c.reject.told&&cfmMine(c)).sort((a,b)=>(a.rejAt||0)-(b.rejAt||0)):[];
+const tellTxt=c=>{const t=tplFill(tplBy(7),c.name).replace(/ {2,}/,' ');return c.reject?.reason==='面試未通過'?t.replace('進行電話訪談','面談'):t};
+function tellCard(){const L=tellWait();return L.length?`<section class="card" style="margin-bottom:16px"><div class="row"><h2>待傳婉拒訊息</h2><span class="pill r">${L.length}</span></div>${L.map(c=>`<div class="tlr"><div class="row"><a href="#cand-${c.id}"><b>${esc(c.name)}</b></a><span class="pill">${c.reject.reason==='面試未通過'?'面談後不錄取':'電訪後不通過'}</span><span class="small mute">${c.rejAt?fmt(c.rejAt):''}</span><span class="sp"></span><button class="s p" data-a="tellsend" data-id="${c.id}">複製並開 104 對話</button><button class="s" data-a="told" data-id="${c.id}">已傳送</button></div>${tplSee(tellTxt(c))}</div>`).join('')}</section>`:''}
+/* 104 回覆視窗的可約時段：直的是時間、橫的是日期，和電訪行事曆同一種看法 */
+function slotCal(pool,taken,sel){const t0=dayStart(Date.now()),far=sel.length?Math.round((dayStart(sel[sel.length-1])-t0)/D):0,d0=t0+Math.max(0,far-6)*D,ds=[...Array(7)].map((_,i)=>d0+i*D),P=new Set(pool),on=ds.flatMap(d=>[...Array(26)].map((_,q)=>d+9*H+q*H/2)).filter(t=>P.has(t));
+  if(!on.length)return '<p class="small mute" style="margin:6px 0 0">近 7 天排班沒有空檔，請先到「排班」登記上班時段</p>';
+  const qs=on.map(slotIdx),a=Math.min(...qs),z=Math.max(...qs);
+  return `<div class="scal"><div class="h"></div>${ds.map(d=>`<div class="h${d===t0?' t':''}">週${WK[wdOf(d)]}<b>${new Date(d).getMonth()+1}/${new Date(d).getDate()}</b></div>`).join('')}${[...Array(z-a+1)].map((_,i)=>{const q=a+i;return `<div class="tm">${slotTxt(q)}</div>${ds.map(d=>{const t=d+9*H+q*H/2,L=dutyList(t).map(UN);if(!P.has(t))return `<div>${L.length&&t>Date.now()+H?'<span class="fl0">已約滿</span>':''}</div>`;
+    return `<div><button type="button" class="sl${sel.includes(t)?' on':''}" data-a="impslot" data-t="${t}" ${taken.has(t)?'disabled':''} aria-pressed="${sel.includes(t)}" aria-label="${slotL(t)} ${esc(L.join('、'))}${taken.has(t)?'，已給別人':''}">${L.map(n=>`<i>${esc(n)}</i>`).join('')||'<i>可約</i>'}</button></div>`}).join('')}`}).join('')}</div>`}
+const oneTxt=()=>{const t=(window.__impSel||[])[0];return t?'登記電訪 '+slotL(t):'請先在日曆選時段'};
+const impPaint=()=>{const o=document.getElementById('onebtn'),h=document.getElementById('f-ohr'),t0=(window.__impSel||[])[0];if(o)o.textContent=oneTxt();if(h&&t0)h.innerHTML=dutyOpts(t0,h.value);document.querySelectorAll('.scal .sl').forEach(x=>{const y=(window.__impSel||[]).includes(+x.dataset.t);x.classList.toggle('on',y);x.setAttribute('aria-pressed',y)})};
+/* 選好的時段寫進訊息（最多 4 個） */
+function impWrite(){const ta=document.getElementById('f-chat'),s=window.__impSel||[];if(!ta)return;if(window.__impMode==='slots')ta.value=window.__impMk(s)}
+const impMode=m=>{window.__impMode=m};
+/* 自己打字時跳出範本：已經放到別的地方的（邀約、確認時間、感謝、未接通、電訪後婉拒）不列 */
+const tplList=()=>(S.templates||[]).filter(t=>t?.text&&!/^[12347]\s/.test(t.name)).map(t=>({t,l:/^其他/.test(t.name)&&t.when?t.when.replace(/^婉拒原因：/,''):t.name.replace(/^\d\s*/,'')}));
+let tplI=-1;
+function tplHit(ta){const v=ta.value,at=ta.selectionStart??v.length,s=v.lastIndexOf('\n',at-1)+1,q=v.slice(s,at).trim(),all=!v.trim();if(!all&&(!q||q.length>12))return [];
+  return tplList().filter(({t,l})=>all||(l+(t.when||'')+t.name).includes(q)||v.trim()===q&&t.text.includes(q))}
+function tplDraw(ta,hide){const p=document.getElementById('tplp');if(!p)return;const L=hide?[]:tplHit(ta);tplI=-1;p.hidden=!L.length;p.innerHTML=L.map(({t,l})=>`<button type="button" data-tpl="${esc(t.id)}"><b>${esc(l)}</b><small>${esc(t.text.replace(/\s+/g,' ').slice(0,46))}…</small></button>`).join('');if(L.length)p.scrollIntoView({block:'nearest'})}
+function tplPick(id){const ta=document.getElementById('f-chat'),t=(S.templates||[]).find(x=>x.id===id);if(!ta||!t)return;const v=ta.value,at=ta.selectionStart??v.length,s=v.lastIndexOf('\n',at-1)+1;ta.value=v.slice(0,s)+tplFill(t.text,window.__impNm)+v.slice(at);impMode('tpl');tplDraw(ta,true);ta.focus()}
+for(const ev of ['input','focusin'])document.addEventListener(ev,e=>{if(e.target.id==='f-chat')tplDraw(e.target)});
+document.addEventListener('mousedown',e=>{const b=e.target.closest('[data-tpl]');if(b){e.preventDefault();tplPick(b.dataset.tpl)}});
+document.addEventListener('focusout',e=>{if(e.target.id==='f-chat')tplDraw(e.target,true)});
+document.addEventListener('keydown',e=>{const p=document.getElementById('tplp');if(e.target.id!=='f-chat'||!p||p.hidden||e.isComposing)return;const L=[...p.children];
+  if(e.key==='Escape'){e.preventDefault();tplDraw(e.target,true)}
+  else if(/^Arrow(Up|Down)$/.test(e.key)){e.preventDefault();tplI=(tplI+(e.key==='ArrowDown'?1:-1)+L.length)%L.length;L.forEach((x,i)=>x.classList.toggle('on',i===tplI));L[tplI].scrollIntoView({block:'nearest'})}
+  else if(e.key==='Enter'&&L[tplI]){e.preventDefault();tplPick(L[tplI].dataset.tpl)}},true);

@@ -1,9 +1,11 @@
 /* ---------- 電訪只有負責的人能改：其他實習生只能看（主管不受影響） ---------- */
 /* 負責人＝電訪撥打人；之後有交班或接手，以接手的人為準；還沒預約的電訪看負責人 */
+/* 交接提醒：電訪打完、送審或結束後就不用再提醒 */
+const hoOpen=c=>!!c.handoff&&!c.handoff.ack&&['invite','phone'].includes(c.stage)&&!c.review&&!c.callAppt?.done&&!c.callAppt?.conn;
 const callHr=c=>{const a=c.callAppt,h=c.handoff;return a?(h&&h.to===c.owner&&h.t>(a.t||0)?c.owner:a.hr):c.stage==='phone'?c.owner:''};
 const ro=c=>{if(!c||!isHR())return false;const h=callHr(c);return !!h&&h!==me.id};
 const roMsg=c=>`這是 ${UN(callHr(c))} 的電訪，你只能看`;
-const RO_A=new Set(['callres','setcb','clrcb','called','noans','savesum','toMgr','sendmgr','aifill','aisum','gensum','kcai','kcfill','recai','aiscreen','handoff','setlater','reject','delcand','offer','to-phone','to-onboard','done','setstart','laterback','rcset','rcdone','liveuse','rcai','refok','answas']);
+const RO_A=new Set(['callres','setcb','clrcb','called','noans','savesum','toMgr','sendmgr','aifill','aisum','gensum','kcai','kcfill','recai','aiscreen','handoff','setlater','reject','delcand','offer','to-phone','to-onboard','done','setstart','laterback','rcset','rcdone','liveuse','rcai','refok','answas','tplsend']);
 /* 改約、改派、取消是訊息班的工作，訊息班仍可做 */
 const RO_B=new Set(['editappt','rebook','apconfirm','apcancel','book']);
 const roAct=(c,a)=>ro(c)&&(RO_A.has(a)||RO_B.has(a)&&!isMsg()||a==='resumeadd'&&!!c.resumeText);

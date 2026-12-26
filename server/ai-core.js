@@ -1,21 +1,25 @@
-// AI 共用核心：本機後端（server.js）與 Vercel 函式（api/ai/[action].js）共用。金鑰只從環境變數讀。
+// AI 共用核心：本機後端（server.js）與 Cloudflare（api/ai/[action].js）共用。金鑰只從環境變數讀。
 const https=require('https'),http=require('http');
 const {AsyncLocalStorage}=require('async_hooks');const als=new AsyncLocalStorage();
 const E=process.env;
-const ON_VERCEL=!!E.VERCEL;
-const PROVIDER=(E.AI_PROVIDER||(ON_VERCEL?'anthropic':'lab')).toLowerCase();
+const ON_CF=!!E.CLOUDFLARE; /* 在 Cloudflare 上執行 */
+const PROVIDER=(E.AI_PROVIDER||(ON_CF?'anthropic':'lab')).toLowerCase();
 const CFG=PROVIDER==='anthropic'
   ?{base:E.ANTHROPIC_API_BASE||'https://api.anthropic.com',key:E.ANTHROPIC_API_KEY,model:E.ANTHROPIC_MODEL||'claude-haiku-5-5',insecure:false}
   :{base:E.ANTHROPIC_BASE_URL||'https://140.136.149.56',key:E.LLM_API_KEY,model:E.LLM_MODEL||'qwen3.8-27b',insecure:E.LLM_INSECURE_TLS==='1'};
-const SB_URL=(E.SUPABASE_URL||(ON_VERCEL?'https://cvgsdmljfytzywkogxxi.supabase.co':'')).replace(/\/+$/,''),SB_KEY=E.SUPABASE_ANON_KEY||(ON_VERCEL?'sb_publishable_GSB6d1t23ZY_ijBbN09Qbw_-ASj5uKc':'');
+const SB_URL=(E.SUPABASE_URL||(ON_CF?'https://cvgsdmljfytzywkogxxi.supabase.co':'')).replace(/\/+$/,''),SB_KEY=E.SUPABASE_ANON_KEY||(ON_CF?'sb_publishable_GSB6d1t23ZY_ijBbN09Qbw_-ASj5uKc':'');
 
-function req(url,{method='GET',headers={},body,insecure=false,timeout=ON_VERCEL?25000:120000}={}){return new Promise((res,rej)=>{
+/* Cloudflare 用內建的 fetch 連線 */
+async function cfReq(url,{method,headers,body,timeout}){const h={...headers};delete h['content-length'];
+  try{const r=await fetch(url,{method,headers:h,body,signal:AbortSignal.timeout(timeout)});return {status:r.status,text:await r.text()}}
+  catch(e){throw e.name==='TimeoutError'||e.name==='AbortError'?new Error('逾時'):e}}
+function req(url,{method='GET',headers={},body,insecure=false,timeout=ON_CF?25000:120000}={}){if(ON_CF)return cfReq(url,{method,headers,body,timeout});return new Promise((res,rej)=>{
   const u=new URL(url),lib=u.protocol==='https:'?https:http;
   const r=lib.request(u,{method,headers,rejectUnauthorized:!insecure,timeout},x=>{let s='';x.setEncoding('utf8');x.on('data',d=>s+=d);x.on('end',()=>res({status:x.statusCode,text:s}))});
   r.on('timeout',()=>r.destroy(new Error('逾時')));r.on('error',rej);if(body)r.write(body);r.end()})}
 
-/* 一次 AI 呼叫的總時間：Vercel 函式 60 秒就會被砍，留 5 秒收尾 */
-const BUDGET=ON_VERCEL?55000:600000;
+/* 一次 AI 呼叫的總時間：雲端限 55 秒，避免使用者等太久 */
+const BUDGET=ON_CF?55000:600000;
 async function llm(system,user,maxTokens=2048,{schema,end=Date.now()+BUDGET}={}){
   let last;for(let i=0;i<3;i++){try{return await llm1(system,user,maxTokens,schema,end)}catch(e){last=e;const retry=e.retry||/逾時|ECONNRESET|socket hang up|ETIMEDOUT|EAI_AGAIN/.test(e.message);if(!retry||i===2||end-Date.now()<12000)throw e;await new Promise(r=>setTimeout(r,800*(i+1)))}}throw last}
 /* Claude 會先思考再作答，思考的字數也算在 max_tokens 裡：額度只照答案長度抓，答案就會被截斷。
@@ -25,7 +29,7 @@ async function llm1(system,user,maxTokens,schema,end){
   if(!CFG.key)throw Object.assign(new Error(PROVIDER==='anthropic'?'後端沒有設定 ANTHROPIC_API_KEY':'後端沒有設定 LLM_API_KEY'),{code:503});
   const an=PROVIDER==='anthropic',oc=an&&!ocOff;
   const body=JSON.stringify({model:CFG.model,max_tokens:an?Math.min(32000,maxTokens*2+4000):maxTokens,system,...(oc?{output_config:{effort:'low',...(schema?{format:{type:'json_schema',schema}}:{})}}:{}),messages:[{role:'user',content:user}]});
-  const r=await req(CFG.base.replace(/\/+$/,'')+'/v1/messages',{method:'POST',insecure:CFG.insecure,body,timeout:ON_VERCEL?Math.max(3000,end-Date.now()):120000,headers:{'content-type':'application/json','anthropic-version':'2023-06-01','x-api-key':CFG.key,'authorization':'Bearer '+CFG.key,'content-length':Buffer.byteLength(body)}});
+  const r=await req(CFG.base.replace(/\/+$/,'')+'/v1/messages',{method:'POST',insecure:CFG.insecure,body,timeout:ON_CF?Math.max(3000,end-Date.now()):120000,headers:{'content-type':'application/json','anthropic-version':'2023-06-01','x-api-key':CFG.key,'authorization':'Bearer '+CFG.key,'content-length':Buffer.byteLength(body)}});
   if(r.status===404&&PROVIDER==='lab')throw Object.assign(new Error('lab 回 404：金鑰錯誤或已失效（此伺服器不會區分），請向管理員確認'),{code:502});
   if(r.status>=300){let m=r.text.slice(0,200);try{m=JSON.parse(r.text).error?.message||m}catch(e){}
     if(oc&&r.status===400&&/output_config|effort|schema|format/i.test(m)){ocOff=true;console.error('模型不支援 output_config，改用一般呼叫：'+m);return llm1(system,user,maxTokens,schema,end)}
@@ -70,7 +74,7 @@ const CLS_SCHEMA=(()=>{const s={type:'string'},p={i:{type:'integer'},cat:{type:'
   return {type:'object',additionalProperties:false,required:['items'],properties:{items:{type:'array',items:{type:'object',additionalProperties:false,required:Object.keys(p),properties:p}}}}})();
 async function aiClassify({items}){
   const sys='你是特力屋「管家」招募的訊息班助理。每筆資料是 104 上一位應徵者與我們的整段聯絡訊息（最新在前或在後皆可）。請判斷目前狀況 cat，只能是：'
-   +'2＝待給時段：對方願意／可以電訪（可能附上方便的時段偏好），或是只有我方提出電訪邀請／時間、對方尚未回覆確認，都還沒敲定；3＝對方回覆不能電訪、無意願或暫時不方便；4＝雙方已敲定具體日期與時間（對方選了我們提供的時段或明確確認）。cat 只能是 2、3、4，不要用 1。判斷以「對方最後一則」為準：若對方沒有同意電訪，而是客套收尾（如「謝謝您的邀約，祝您找人順利」「目前暫不考慮」）、說明薪資期待或條件不符、已有工作、不轉職，一律是 3，不要因為對話裡出現我方的時段就判 2。'
+   +'2＝待給時段：對方願意／可以電訪（可能附上方便的時段偏好），或是只有我方提出電訪邀請／時間、對方尚未回覆確認，或對方說我們給的時段不方便、想改時間，都還沒敲定；3＝對方不接受電訪或無意願（只是時段不合、想改時間不算）；4＝雙方已敲定具體日期與時間（對方選了我們提供的時段或明確確認）。cat 只能是 2、3、4，不要用 1。判斷以「對方最後一則」為準：若對方沒有同意電訪，而是客套收尾（如「謝謝您的邀約，祝您找人順利」「目前暫不考慮」）、說明薪資期待或條件不符、已有工作、不轉職，一律是 3，不要因為對話裡出現我方的時段就判 2。'
    +'prefer：cat 2 時用一句話摘要對方的時間偏好（例：平日晚上、週三下午），沒有就留空。agreed：cat 4 時填對方確認的時間原文，否則留空。'
    +'reply：只有 cat 3 才寫，一則可直接貼回 104 的禮貌回覆（80 字內、親切、感謝、保留之後有機會再聯絡，不要承諾薪資福利），其他留空。reason：一句話說明判斷依據。human：對方若提出需要人工個別回答的問題（薪資、福利、地點、職務細節、其他特殊狀況），設 true，humanNote 用一句話寫出對方問了什麼；一般的約時間、婉拒不用設。'+RULES
    +'ta：依對話判斷應徵者最像哪個族群，只能填 1 門市服務／2 業務／3 居家產業／4 重返職場／5 修繕愛好者／6 應屆生／其他，看不出來填空字串。bg：一句話（30 字內）背景，例：前家電賣場銷售 3 年、目前待業；對話沒提就留空，不要編造。'
@@ -148,7 +152,7 @@ async function aiCard({answers,transcript,resume,card,facts,std}){
   const v={},m={},rf={};if(!pc){for(const k in CARD_K)v[k]=String(out.v?.[k]||'').trim().slice(0,240);for(const k of CRIT_K)m[k]=!v[k]?'ask':['yes','ask','no'].includes(out.m?.[k])?out.m[k]:'ask';
     if(F.length)for(const k of CRIT_K){rf[k]=[...new Set((Array.isArray(out.r?.[k])?out.r[k]:[]).map(Number))].filter(n=>Number.isInteger(n)&&n>=0&&n<F.length).slice(0,3);if(!rf[k].length)m[k]='ask'}}   // 指不出依據的判斷一律改成待確認
   return {v,m,r:rf,pros:strs(out.pros,5,90),cons:strs(out.cons,5,90)}}
-/* 新端點都登記在這裡，Vercel 函式與本機後端共用 */
+/* 新端點都登記在這裡，雲端與本機後端共用 */
 const EXTRA={
   rcard:{fn:aiResumeCard,bad:b=>String(b.resume||'').trim().length<30?'履歷內容太少':''},
   record:{fn:aiRecord,bad:b=>String(b.transcript||'').trim().length<20?'逐字稿內容太少':''},
@@ -172,4 +176,4 @@ async function transcribe(buf){const key=STT_KEY();if(!key)throw Object.assign(n
   if(!r.ok)throw Object.assign(new Error((j.error&&j.error.message)||('語音轉文字回 '+r.status)),{code:502});return j.text||''}
 async function logUsage(r,action,ok){try{const u=als.getStore()||{in:0,out:0},t=(r.headers.authorization||'').replace(/^Bearer\s+/i,'');if(!t||!SB_URL||typeof fetch!=='function')return;
   await fetch(SB_URL+'/rest/v1/ai_usage',{method:'POST',headers:{apikey:SB_KEY,authorization:'Bearer '+t,'content-type':'application/json',prefer:'return=minimal'},body:JSON.stringify({action,model:CFG.model,in_tokens:u.in,out_tokens:u.out,ok})})}catch(e){}}
-module.exports={als,logUsage,PROVIDER,CFG,aiFill,aiSummary,aiReply,aiClassify,EXTRA,authed,llm,transcribe,sttOn:()=>!!STT_KEY()};
+module.exports={HOST:ON_CF?'Cloudflare':'本機',als,logUsage,PROVIDER,CFG,aiFill,aiSummary,aiReply,aiClassify,EXTRA,authed,llm,transcribe,sttOn:()=>!!STT_KEY()};

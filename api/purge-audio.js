@@ -1,4 +1,4 @@
-// 每日排程（vercel.json crons）：刪除上傳滿 7 天的電訪錄音。
+// 每日排程（wrangler.jsonc 的 crons）：刪除上傳滿 7 天的電訪錄音。
 // 只用公開金鑰；能刪哪些檔由資料庫規則決定（audio.sql），所以就算被外人呼叫，也只會刪掉本來就過期的檔案。
 const URL_ = (process.env.SUPABASE_URL || 'https://cvgsdmljfytzywkogxxi.supabase.co').replace(/\/+$/, '');
 const KEY = process.env.SUPABASE_ANON_KEY || 'sb_publishable_GSB6d1t23ZY_ijBbN09Qbw_-ASj5uKc';
@@ -9,7 +9,7 @@ const call = async (method, path, body) => {
 };
 module.exports = async (req, res) => {
   res.setHeader('cache-control', 'no-store');
-  // 若在 Vercel 設了 CRON_SECRET，只接受排程帶的 Authorization: Bearer <CRON_SECRET>（Vercel Cron 會自動帶）；沒設則維持原行為
+  // 若在 Cloudflare 設了 CRON_SECRET，只接受排程帶的 Authorization: Bearer <CRON_SECRET>（cloudflare/worker.js 會自動帶）；沒設則維持原行為
   if (process.env.CRON_SECRET && req.headers.authorization !== 'Bearer ' + process.env.CRON_SECRET) return res.status(401).json({ ok: false, error: '未授權' });
   try {
     let deleted = 0, left = 0;

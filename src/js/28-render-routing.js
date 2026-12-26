@@ -3,9 +3,9 @@ let detHash='';
 const detMap=()=>{const n={};return [...document.querySelectorAll('main details:not([id])')].map(d=>{const t=(d.querySelector('summary')?.textContent||'').replace(/[\d（(].*$/s,'').trim();n[t]=(n[t]||0)+1;return [t+'#'+n[t],d]})};
 function render(){if(/^#offer=/.test(location.hash))return;const app=document.getElementById('app');
   if(!me){app.innerHTML=login();return}
-  let h=location.hash.slice(1)||'home';{const m=/^(?:result-(todo|soon|done)|calendar)$/.exec(h);if(m){if(m[1])view.rst=m[1];h='result';history.replaceState(null,'','#result')}}/* 舊的面試行事曆網址也導到面談結果 */const route=h.split('-')[0];
+  let h=location.hash.slice(1)||'home';{const m=/^(?:result-(todo|soon|done)|calendar)$/.exec(h);if(m){if(m[1])view.rst=m[1];h='result';history.replaceState(null,'','#result')}}/* 舊的面試行事曆網址也導到面談結果 */if(h==='mlog'){h='hist';history.replaceState(null,'','#hist')}/* 「不通過」已併入歷史人選庫 */const route=h.split('-')[0];
   const allow=isAdm()?['admin']:isDir()?['dash']:isMgr()?['pending','confirm','result','review','calls','list','cand','card','msgs','roster','log',...(isAdm()?['admin']:[])]:isMsg()?['home','helper','calls','sent','roster','list','cand']:isMgr()?['review','list','cand']:['home','list','calls','roster','phone','cand'];
-  allow.push('region','mlog','ask','find');if(isHR()||isMgr())allow.push('hist','trash','confirm','rubric');if(isHR())allow.push('perf');if(isHR())allow.push('import','tools');
+  if(isMsg())allow.push('ask');allow.push('region','find','analysis');if(isHR()||isMgr())allow.push('hist','trash','confirm','rubric');if(isHR())allow.push('perf');if(isHR())allow.push('import','tools');
   if(!allow.includes(route)){h=land();history.replaceState(null,'','#'+h)}
   let html;
   if(h.startsWith('cand-'))html=detail(h.slice(5));
@@ -15,9 +15,9 @@ function render(){if(/^#offer=/.test(location.hash))return;const app=document.ge
   else if(h==='calls'&&(isHR()||isMgr()))html=calls();
   else if(h.startsWith('phone')&&isHR()&&!isMsg())html=phonePage(h.slice(6));
   else if((h==='perf'||h.startsWith('perf-'))&&isHR())html=perfPage(h);
-  else if(h==='mlog')html=mlogPage();
   else if(h==='ask')html=askPage();
   else if(h==='find')html=findPage();
+  else if(h==='analysis')html=analysisPage();
   else if(h==='hist')html=histPage();
   else if(h==='trash')html=trashPage();
   else if(h==='confirm')html=confirmPage();

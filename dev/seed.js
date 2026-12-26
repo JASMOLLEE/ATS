@@ -18,7 +18,16 @@ const profiles = [
   { id: P.adm, name: '測試管理員', role: 'adm', base: 'phone', email: 'admin@dev.local' },
 ].map(p => ({ ...p, active: true, created_at: new Date().toISOString() }));
 
-function make(now = Date.now()) {
+// 備份紀錄（管理中心「備份」分頁與頂端提醒用）。情境：ok＝3 天前才做過完整備份、stale＝12 天前（超過 7 天會警示）、none＝從沒做過完整備份。
+// 網址 /dev/reset?backup=stale 可以切換。誰做的、做哪一種，各角色都放一些，才看得到紀錄表的每種類型與角色。
+function backupKv(now, n, scenario = 'ok') {
+  const D = 24 * 3600e3, e = (ago, by, role, kind) => ({ at: now - ago * D, by, role, kind, n });
+  const full = scenario === 'none' ? [] : scenario === 'stale' ? [e(12, '測試管理員', 'adm', 'full'), e(20, '測試主管', 'mgr', 'full')] : [e(3, '測試管理員', 'adm', 'full'), e(10, '測試主管', 'mgr', 'full')];
+  const list = [e(1, '林小雅', 'hr', 'excel'), e(5, '王小明', 'hr', 'excel'), e(6, '測試主管', 'mgr', 'excel'), e(8, '測試管理員', 'adm', 'excel'), ...full].sort((a, b) => b.at - a.at);
+  return [{ id: 'bklog', data: { at: list[0].at, list } }];
+}
+
+function make(now = Date.now(), opt = {}) {
   const H = 3600e3, D = 24 * H;
   const t0 = new Date(now); t0.setHours(0, 0, 0, 0); const day0 = +t0;
   const ymd = t => { const d = new Date(t); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') };
@@ -59,6 +68,16 @@ function make(now = Date.now()) {
     C('劉俊傑', { owner: P.p1, stage: 'phone', status: '電訪完成，待主管審核', reached: ['invite', 'phone'], callAppt: appt(-1, 14, 0, P.p1, P.m1, { done: true }),
       summary: { points: ['有居家修繕與業務經驗', '可配合外勤與輪班', '期望月薪 4 萬'], fit: 82, rec: '推薦', comment: '經驗相符，溝通清楚', todo: '確認到職日', at: now - 20 * H },
       review: { state: 'pending', sentAt: now - 19 * H, note: '' } }),
+    // 等主管審核的時間差很多：看「等多久」的文字與「等越久越上面」的排序（4 天、50、10、2 小時；上面三筆是 60、30、19 小時）
+    ...[['鍾佩珊', 96, P.p2, '台中市', '西屯區', '寢具門市 銷售 3 年：床墊與寢具介紹、到府量測', '推薦', 80],
+      ['涂家豪', 50, P.p3, '台南市', '東區', '系統家具 業務 2 年：到府丈量、報價與簽約', '推薦', 76],
+      ['簡郁婷', 10, P.p1, '桃園市', '桃園區', '電信門市 銷售 4 年：櫃台接待、方案說明', '待確認', 68],
+      ['古承翰', 2, P.p2, '新北市', '板橋區', '水電材料行 門市 5 年：材料介紹、客訴處理', '推薦', 84]].map(([n, h, o, county, dist, exp, rec, fit]) =>
+      C(n, { owner: o, stage: 'phone', status: '待主管審核', county, dist, region: county + dist, resumeText: '工作經歷\n' + exp, reached: ['invite', 'phone'],
+        callAppt: appt(-Math.ceil(h / 24) - 1, 14, 0, o, P.m1, { done: true }),
+        call: { rec: '', answers: { q2: { text: exp, pick: '' }, q6: { text: '可以外出到客戶家', pick: '可' }, q9: { text: '平日晚上和假日都可以', pick: '可' }, q11: { text: '住' + county + dist, pick: '' } } },
+        summary: { points: [exp], pros: [exp], cons: ['到職時間待確認'], fit, rec, comment: '', todo: '確認到職日', at: now - h * H },
+        review: { state: 'pending', sentAt: now - h * H, note: '' } })),
     // 待確認（通過後還沒排面談，滿 2 天會提醒）、面談結果
     C('方思穎', { owner: P.p1, ta: '3 居家產業', region: '桃園市中壢區', resumeText: '工作經歷\n五金行 門市人員 2 年：油漆、工具、水電材料銷售\n系統櫃公司 業務助理 1 年', stage: 'interview', status: '待排面試', reached: ['invite', 'phone', 'interview'], interview: { at: 0, store: '' }, callAppt: appt(-4, 11, 0, P.p1, P.m1, { done: true }),
       summary: { points: ['五金行門市 2 年', '可配合輪班'], fit: 81, rec: '推薦', comment: '', todo: '', at: now - 4 * D }, review: { state: 'pass', sentAt: now - 4 * D, decidedAt: now - 3 * D, note: '' } }),
@@ -66,11 +85,28 @@ function make(now = Date.now()) {
       summary: { points: ['直銷業務 3 年'], fit: 74, rec: '推薦', comment: '', todo: '', at: now - D }, review: { state: 'pass', sentAt: now - D, decidedAt: now - 5 * H, note: '' } }),
     C('石雅文', { owner: P.p3, stage: 'interview', status: '已排面試', reached: ['invite', 'phone', 'interview'], interview: { at: at(-1, 14, 0), store: '台南店' },
       summary: { points: ['房仲業務 2 年'], fit: 77, rec: '推薦', comment: '', todo: '', at: now - 6 * D }, review: { state: 'pass', sentAt: now - 6 * D, decidedAt: now - 5 * D, note: '' } }),
+    // 面談前就婉拒 vs 面談後不錄取：「面談結果」的「已有結果」與 HR 漏斗的「面試後未錄用」只能算後者
+    C('曾子豪', { owner: P.p1, stage: 'reject', prevStage: 'interview', status: '已結案', reached: ['invite', 'phone', 'interview'], rejAt: now - 5 * D, callAppt: appt(-9, 10, 0, P.p1, P.m1, { done: true }), interview: { at: 0, store: '內湖店' },
+      summary: { points: ['門市經驗 2 年'], fit: 76, rec: '推薦', comment: '', todo: '', at: now - 9 * D }, review: { state: 'pass', sentAt: now - 8 * D, decidedAt: now - 7 * D, note: '' }, reject: { reason: '候選人婉拒', note: '還沒排面談就婉拒', cat: '職涯規劃', hrCat: '' } }),
+    C('范家銘', { owner: P.p1, stage: 'reject', prevStage: 'interview', status: '已結案', reached: ['invite', 'phone', 'interview'], rejAt: now - 3 * D, callAppt: appt(-12, 14, 0, P.p1, P.m1, { done: true }), interview: { at: at(-4, 14, 0), store: '北屯店' }, mg: { result: '不錄取' },
+      summary: { points: ['業務經驗 3 年'], fit: 72, rec: '推薦', comment: '', todo: '', at: now - 12 * D }, review: { state: 'pass', sentAt: now - 11 * D, decidedAt: now - 10 * D, note: '' }, reject: { reason: '面試未錄取', note: '', cat: '', hrCat: '與職缺條件不符' } }),
     // 面試／錄取／報到
     C('謝佳穎', { owner: P.p2, stage: 'interview', status: '面試中', reached: ['invite', 'phone', 'interview'], interview: { at: at(2, 14, 0), store: '內湖店' },
       summary: { points: ['門市經驗 3 年'], fit: 78, rec: '推薦', comment: '', todo: '', at: now - 2 * D }, review: { state: 'pass', sentAt: now - 2 * D, note: '' } }),
     C('邱柏翰', { owner: P.p1, stage: 'offer', status: '已錄取', reached: ['invite', 'phone', 'interview', 'offer'], interview: { at: at(-3, 14, 0), store: '中和店' }, offer: { reason: '經驗符合', note: '', start: at(7, 9, 0) } }),
     C('曾怡君', { owner: P.p3, stage: 'onboard', status: '已報到', reached: ['invite', 'phone', 'interview', 'offer', 'onboard'], interview: { at: at(-9, 14, 0), store: '北屯店' }, offer: { reason: '經驗符合', note: '', start: at(-2, 9, 0) }, onboard: { start: at(-2, 9, 0), docs: {} } }),
+    // 凍結分數：通過（A 級）、不通過（C 級）、凍結功能上線前就決定的（沒有凍結）。時間軸上會看到「凍結分數 N、X 級」那一行
+    C('郭立偉', { owner: P.p1, ta: '1 門市服務', stage: 'interview', status: '待排面試', reached: ['invite', 'phone', 'interview'], interview: { at: 0, store: '中和店' }, callAppt: appt(-6, 10, 0, P.p1, P.m1, { done: true }),
+      summary: { points: ['門市經驗 4 年'], fit: 90, rec: '推薦', comment: '', todo: '', at: now - 5 * D },
+      review: { state: 'pass', sentAt: now - 5 * D, decidedAt: now - 2 * D, note: '', snap: { at: now - 2 * D, fit: 86, grade: 'A', ph: 86, rec: '推薦', rw: 30, a: 80, b: 65, rub: 0 } },
+      timeline: tl([now - 2 * D, '測試主管', '審核通過（凍結分數 86、A 級）']) }),
+    C('馬雅芳', { owner: P.p2, stage: 'reject', prevStage: 'phone', status: '已結案', reached: ['invite', 'phone'], rejAt: now - D, callAppt: appt(-5, 15, 0, P.p2, P.m1, { done: true }),
+      summary: { points: ['無銷售經驗'], fit: 52, rec: '待確認', comment: '', todo: '', at: now - 4 * D },
+      review: { state: 'fail', sentAt: now - 3 * D, decidedAt: now - D, note: '', snap: { at: now - D, fit: 52, grade: 'C', ph: 52, rec: '待確認', rw: 30, a: 80, b: 65, rub: 0 } },
+      reject: { reason: '主管未通過', note: '沒有業務經驗，也不想跑外勤', cat: '', hrCat: '' }, timeline: tl([now - D, '測試主管', '審核不通過（凍結分數 52、C 級）：沒有業務經驗，也不想跑外勤']) }),
+    C('梁文傑', { owner: P.p3, stage: 'interview', status: '待排面試', reached: ['invite', 'phone', 'interview'], interview: { at: 0, store: '台南店' }, callAppt: appt(-14, 10, 0, P.p3, P.m1, { done: true }),
+      summary: { points: ['業務經驗 2 年'], fit: 75, rec: '推薦', comment: '', todo: '', at: now - 14 * D },
+      review: { state: 'pass', sentAt: now - 13 * D, decidedAt: now - 12 * D, note: '' }, timeline: tl([now - 12 * D, '測試主管', '審核通過']) }),
     // 歷史人選庫
     C('高子晴', { owner: P.p2, stage: 'reject', prevStage: 'phone', status: '已結案', region: '桃園市桃園區', resumeText: '工作經歷\n直銷公司 業務 5 年：陌生開發、客戶經營\n專長 銷售談判', contactAt: now - 120 * D, firstReply: now - 119 * D, reached: ['invite', 'phone'], reject: { reason: '候選人婉拒', note: '已接受其他工作機會', cat: '職涯規劃', hrCat: '接受其他工作機會' }, timeline: tl([now - 110 * D, '李小華', '移到歷史人選庫（電訪）：候選人婉拒']) }),
     C('賴建良', { owner: P.m1, stage: 'reject', prevStage: 'invite', status: '已結案', firstReply: now - 2 * D, reject: { reason: '訊息婉拒', note: '目前暫不考慮此機會，造成不便，敬請見諒', cat: '暫不考慮', hrCat: '' } }),
@@ -78,6 +114,65 @@ function make(now = Date.now()) {
     C('孫立群', { owner: P.p1, stage: 'reject', prevStage: 'phone', status: '已結案', reached: ['invite', 'phone'], callAppt: appt(-3, 15, 0, P.p1, P.m1, { done: true, doneAt: now - 3 * D }), summary: { points: ['有餐飲經驗'], fit: 52, rec: '待確認', comment: '', todo: '', at: now - 3 * D }, review: { state: 'fail', sentAt: now - 3 * D, decidedAt: now - D, note: '' }, reject: { reason: '主管未通過', note: '沒有問清楚能不能接受外勤到府，薪資期待也沒寫', cat: '', hrCat: '' } }),
     C('葉冠廷', { owner: P.p2, stage: 'reject', prevStage: 'phone', status: '已結案', reached: ['invite', 'phone'], callAppt: appt(-2, 11, 0, P.p2, P.m1, { done: true }), reject: { reason: '電訪後不推薦', note: '無法配合外勤', cat: '', hrCat: '工作內容不符期待' } }),
   ];
+
+  // ---- 錄取分析情境：讓「錄取分析」頁的每個部分都有資料可看（凍結分數各等級、各種結果、90 天在職、各種結束原因、樣本太少） ----
+  // [姓名, TA 族群, 凍結分數, 結果, 備註]。結果：
+  //   onk=到職且 90 天在職、onl=到職但 90 天內離職、off=已錄取、no=面談後不錄取、dcl=錄取後婉拒、pre=還沒排面談就婉拒、wait=已排面談、fail=主管不通過
+  // 凍結分數在 snap 裡（主管按通過／不通過當下存的）；cur 是「現在重算」的分數，故意和凍結的不同，用來看出標準改過之後的差別。
+  // legacy＝凍結功能上線前就決定的人，沒有 snap（會顯示「未凍結」）。
+  const stores = ['中和店', '北屯店', '台南店', '內湖店', '新莊幸福店'];
+  const reasonNo = ['與職缺條件不符', '溝通表達不足', '期望薪資差距大', '外勤意願不足'];
+  const reasonDcl = ['接受其他工作機會', '家人反對', '通勤太遠'];
+  const failNote = ['沒有問清楚能不能接受外勤到府', '業績企圖心不明確', '輪班意願不足', '經驗與職缺差距大', '回答過於簡短，無法判斷'];
+  const cohort = [
+    ['趙心怡', '1 門市服務', 92, 'onk'], ['錢俊宏', '2 業務', 88, 'onk'], ['孫子翔', '1 門市服務', 85, 'onk'], ['李佩珊', '3 居家產業', 90, 'onk'], ['周家瑋', '2 業務', 83, 'onk'], ['吳宗憲', '1 門市服務', 81, 'onk'],
+    ['鄭怡婷', '3 居家產業', 86, 'onl'], ['王柏翰', '2 業務', 84, 'off'], ['馮雅婷', '1 門市服務', 87, 'no'], ['陳冠宇', '3 居家產業', 82, 'wait'], ['褚品妍', '', 89, 'fail'],
+    ['衛志明', '2 業務', 78, 'onk'], ['蔣淑惠', '1 門市服務', 74, 'onk'], ['沈政憲', '1 門市服務', 72, 'onl'], ['韓孟潔', '3 居家產業', 70, 'onl'], ['楊雅筑', '2 業務', 68, 'onl'],
+    ['朱建宏', '4 重返職場', 76, 'off'], ['秦思妤', '1 門市服務', 71, 'no'], ['尤俊賢', '5 修繕愛好者', 69, 'no'], ['許雅涵', '2 業務', 66, 'no'], ['何佳蓉', '6 應屆生', 77, 'dcl'],
+    ['呂冠霖', '1 門市服務', 73, 'pre'], ['施怡君', '3 居家產業', 79, 'wait'], ['張志偉', '2 業務', 67, 'fail'], ['孔品潔', '', 65, 'fail'],
+    ['曹瑞庭', '1 門市服務', 58, 'fail'], ['嚴詩涵', '2 業務', 61, 'fail'], ['華家銘', '3 居家產業', 55, 'fail'], ['金柏諺', '其他', 49, 'fail'], ['魏欣怡', '1 門市服務', 63, 'fail'],
+    ['陶育誠', '2 業務', 60, 'no'], ['姜佩君', '6 應屆生', 57, 'onl'], ['戚凱文', '1 門市服務', 62, 'pre'],
+    ['譚淑芬', '1 門市服務', 76, 'onk', 'legacy'], ['邵俊傑', '2 業務', 70, 'no', 'legacy'], ['湯雅惠', '3 居家產業', 54, 'fail', 'legacy'],
+  ];
+  cohort.forEach(([name, ta, fit, kind, flag], i) => {
+    const grade = fit >= 80 ? 'A' : fit >= 65 ? 'B' : 'C', dAt = now - (130 - i * 3) * D, store = stores[i % stores.length];
+    const snap = flag === 'legacy' ? undefined : { at: dAt, fit, grade, ph: fit, rec: '推薦', rw: 30, a: 80, b: 65, rub: 0 };
+    const cur = fit + (i % 4 === 0 ? 7 : i % 5 === 0 ? -6 : 0); // 每隔幾位，「現在重算」和凍結的不一樣
+    const review = { state: kind === 'fail' ? 'fail' : 'pass', sentAt: dAt - D, decidedAt: dAt, note: '', ...(snap ? { snap } : {}) };
+    const reached = ['invite', 'phone'].concat(kind === 'fail' ? [] : ['interview'], ['onk', 'onl', 'off', 'dcl'].includes(kind) ? ['offer'] : [], ['onk', 'onl'].includes(kind) ? ['onboard'] : []);
+    const ivAt = dAt + 4 * D, offerStart = ivAt + 10 * D;
+    const o = { owner: [P.p1, P.p2, P.p3][i % 3], ta, summary: { points: ['假資料：分析情境'], fit: cur, rec: '推薦', comment: '', todo: '', at: dAt - D }, review, reached, prevStage: null,
+      callAppt: appt(-130 + i * 3, 11, 0, [P.p1, P.p2, P.p3][i % 3], P.m1, { done: true, doneAt: dAt - 2 * D }), contactAt: dAt - 7 * D, createdAt: dAt - 7 * D };
+    if (kind === 'fail') Object.assign(o, { stage: 'reject', prevStage: 'phone', status: '已結案', rejAt: dAt, reject: { reason: '主管未通過', note: failNote[i % failNote.length], cat: '', hrCat: '' } });
+    if (kind === 'pre') Object.assign(o, { stage: 'reject', prevStage: 'interview', status: '已結案', rejAt: dAt + 2 * D, interview: { at: 0, store }, reject: { reason: '候選人婉拒', note: '還沒排面談就婉拒', cat: '職涯規劃', hrCat: '' } });
+    if (kind === 'no') Object.assign(o, { stage: 'reject', prevStage: 'interview', status: '已結案', rejAt: ivAt, interview: { at: ivAt, store }, mg: { result: '不錄取' }, reject: { reason: '面試未錄取', note: '', cat: '', hrCat: reasonNo[i % reasonNo.length] } });
+    if (kind === 'dcl') Object.assign(o, { stage: 'reject', prevStage: 'offer', status: '已結案', rejAt: ivAt + 3 * D, interview: { at: ivAt, store }, offer: { reason: '經驗符合', note: '', start: offerStart }, reject: { reason: '候選人婉拒', note: '', cat: '', hrCat: reasonDcl[i % reasonDcl.length] } });
+    if (kind === 'off') Object.assign(o, { stage: 'offer', status: '已錄取', interview: { at: ivAt, store }, offer: { reason: '經驗符合', note: '', start: now + 5 * D } });
+    if (kind === 'wait') Object.assign(o, { stage: 'interview', status: '已排面試', interview: { at: at(3 + (i % 3), 14, 0), store }, review: { ...review, decidedAt: now - (i % 3 + 1) * D, sentAt: now - (i % 3 + 2) * D, ...(snap ? { snap: { ...snap, at: now - (i % 3 + 1) * D } } : {}) } });
+    if (kind === 'onk' || kind === 'onl') {
+      const st = now - (95 + (i % 5) * 4) * D; // 到職超過 90 天，已回報是否在職
+      Object.assign(o, { stage: 'onboard', status: '已報到', interview: { at: st - 14 * D, store }, offer: { reason: '經驗符合', note: '', start: st }, onboard: { start: st, doneAt: st, docs: {} }, mg: { actual: st }, stay90: kind === 'onk' ? '是' : '否' });
+    }
+    cands.push(C(name, o));
+  });
+  // 其他結束的人：用來看「結束原因 × 結束在哪一步」
+  cands.push(
+    C('柳明哲', { owner: P.p1, stage: 'reject', prevStage: 'invite', status: '已結案', reached: ['invite'], reject: { reason: '候選人婉拒', note: '住太遠', cat: '工作地點', hrCat: '' } }),
+    C('酆美玲', { owner: P.m1, stage: 'reject', prevStage: 'invite', status: '已結案', firstReply: now - 3 * D, reject: { reason: '訊息婉拒', note: '薪水不符期待', cat: '薪資', hrCat: '' } }),
+    C('鮑建國', { owner: P.m2, stage: 'reject', prevStage: 'invite', status: '已結案', firstReply: now - 4 * D, reject: { reason: '訊息婉拒', note: '目前不考慮', cat: '暫不考慮', hrCat: '' } }),
+    C('洪淑貞', { owner: P.p2, stage: 'reject', prevStage: 'phone', status: '已結案', reached: ['invite', 'phone'], callAppt: appt(-6, 15, 0, P.p2, P.m1, { done: true }), reject: { reason: '電訪後不推薦', note: '住在外縣市', cat: '', hrCat: '工作地點不便' } }),
+    C('顏志遠', { owner: P.p3, stage: 'reject', prevStage: 'phone', status: '已結案', reached: ['invite', 'phone'], callAppt: appt(-7, 10, 0, P.p3, P.m1, { done: true }), reject: { reason: '候選人婉拒', note: '時間無法配合', cat: '時間無法配合', hrCat: '' } }),
+  );
+  // 原本的幾位人選補上「主管審核」與凍結分數（真實流程裡，走到面談以後的人一定經過主管審核）。
+  // 只有上面標 legacy 的 3 位保留「未凍結」，用來示範功能上線前就決定的人。
+  const freeze = (name, fit, decidedAgo) => {
+    const c = cands.find(x => x.name === name), dAt = now - decidedAgo * D, grade = fit >= 80 ? 'A' : fit >= 65 ? 'B' : 'C';
+    const snap = { at: dAt, fit, grade, ph: fit, rec: '推薦', rw: 30, a: 80, b: 65, rub: 0 };
+    c.summary = c.summary || { points: ['假資料'], fit, rec: '推薦', comment: '', todo: '', at: dAt - D };
+    c.review = { ...(c.review || {}), state: c.review?.state || 'pass', sentAt: c.review?.sentAt || dAt - D, decidedAt: c.review?.decidedAt || dAt, note: '', snap };
+  };
+  [['邱柏翰', 84, 12], ['曾怡君', 79, 20], ['方思穎', 81, 3], ['潘柏安', 74, 0.2], ['石雅文', 77, 5], ['謝佳穎', 78, 2]].forEach(([n, f, d]) => freeze(n, f, d));
+  { const c = cands.find(x => x.name === '孫立群'); const dAt = c.review?.decidedAt || now - 3 * D; c.review = { ...c.review, snap: { at: dAt, fit: 52, grade: 'C', ph: 52, rec: '待確認', rw: 30, a: 80, b: 65, rub: 0 } }; }
   cands.forEach(c => { if (!c.timeline.length) c.timeline = tl([c.createdAt, '系統', '假資料建立']) });
 
   // 排班：這週與下週，電話班三人輪流（半小時一格，9:00–22:00 共 26 格，s=0 是 9:00）
@@ -96,6 +191,6 @@ function make(now = Date.now()) {
     outreach.push({ id: 'odev' + i + 'a', d: k, u: P.m1, n: 18 + (i * 5) % 11, kind: 'invite', note: '' });
     outreach.push({ id: 'odev' + i + 'b', d: k, u: P.m2, n: 12 + (i * 7) % 9, kind: i % 2 ? 'reply' : 'invite', note: '' });
   }
-  return { profiles, candidates: cands.map(c => ({ id: c.id, data: c })), duty: duty.map(x => ({ id: `${x.u}|${x.d}|${x.s}${x.g ? '|' + x.g : ''}`, data: x })), outreach: outreach.map(x => ({ id: x.id, data: x })), offers: [], msgs: [], app_kv: [] };
+  return { profiles, candidates: cands.map(c => ({ id: c.id, data: c })), duty: duty.map(x => ({ id: `${x.u}|${x.d}|${x.s}${x.g ? '|' + x.g : ''}`, data: x })), outreach: outreach.map(x => ({ id: x.id, data: x })), offers: [], msgs: [], app_kv: backupKv(now, cands.length, opt.backup) };
 }
 module.exports = { make, profiles, PW };

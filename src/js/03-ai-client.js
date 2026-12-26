@@ -2,12 +2,14 @@
 let AI_URL='';try{AI_URL=localStorage.getItem('tlw-ats-ai')||''}catch(e){}
 const AI_CANDS=AI_URL?[AI_URL]:[location.origin,'http://localhost:8787'];
 let aiInfo={ok:false};
+/* 金鑰要到哪裡設定 */
+const aiEnvAt=()=>'Cloudflare → Workers → 這個網站 → Settings → Variables and Secrets';
 async function aiCheck(){for(const u of AI_CANDS){try{const r=await fetch(u+'/api/ai/status');if(r.ok){const j=await r.json();if(j&&j.ok){AI_URL=u;aiInfo=j;return}}}catch(e){}}aiInfo={ok:false}}
 async function aiCall(path,body){const {data}=await sb.auth.getSession();const tok=data.session?.access_token;if(!tok)throw new Error('登入已過期，請重新登入');
   let r;try{r=await fetch(AI_URL+path,{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+tok},body:JSON.stringify(body)})}catch(e){throw new Error('連不到本機 AI 後端（'+AI_URL+'）')}
   const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||('AI 後端回 '+r.status));return j}
 
-let view={mode:'kan',q:'',scope:'all',ch:'',type:'',stage:'',src:''};try{Object.assign(view,JSON.parse(localStorage.getItem(VKEY))||{})}catch(e){}
+let view={mode:'kan',q:'',scope:'all',ch:'',type:'',stage:'',src:''};try{Object.assign(view,JSON.parse(localStorage.getItem(VKEY))||{})}catch(e){}view.kcEd=view.ptEd='';/* 重新開網頁時一律先是檢視，不停在編輯 */
 let weekOff=0;
 const save=()=>{try{localStorage.setItem(VKEY,JSON.stringify(view))}catch(e){}if(loaded)push()};
 async function loadRoster(){try{const r=await Promise.race([sb.rpc('login_roster'),new Promise((_,j)=>setTimeout(()=>j(new Error('t')),8000))]);if(!r.error&&Array.isArray(r.data)&&r.data.length){loginList=r.data;try{localStorage.setItem('ats_roster',JSON.stringify(r.data))}catch(e){}return true}}catch(e){}

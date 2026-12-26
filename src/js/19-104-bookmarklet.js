@@ -114,31 +114,37 @@ const bmHref=()=>'javascript:('+encodeURIComponent(BM_SRC.replace('__APP__',loca
 const NO_PG=/^(無意願|面試(不同意|婉拒|拒絕))/;
 const impNo=x=>NO_PG.test(x.progress||'')||(/^對方：/.test(String(x.full||'').trim().split('\n').pop())&&impDecl(x.snippet));
 /* 已經結束的不帶入：
-   系統裡已結束（歷史人選庫）→ 沒有新訊息就略過，有新訊息另列「結束後又傳訊息」由人決定；已刪除 → 略過；
-   系統沒有這個人，但對方已婉拒且最後一則是我方回覆 → 自動記成訊息婉拒（impAutoDecl）。略過的都列出名字，按名字可帶回來（避免同名誤判） */
+   系統裡已結束（歷史人選庫）→ 沒有新訊息就略過，有新訊息就和其他人一樣分到待確認或不接受電訪；已刪除 → 略過；
+   對方已婉拒且最後一則是我方回覆（declDone）→ 不用再回，略過；系統裡有這個人就順便記成訊息婉拒、已回覆（impAutoDecl）。略過的都列出名字，按名字可帶回來（避免同名誤判） */
 const impKeep=new Set();
 const thLines=t=>String(t||'').split('\n').filter(l=>/^對方：/.test(l)).map(l=>l.replace(/^對方：/,'').trim());
-const impKey=x=>{const L=thLines(x.full);return L.length?L.slice(-2).join('｜'):String(x.snippet||'').trim()};
+const impKey=x=>{const L=thLines(x.full||x.thread);return L.length?L.slice(-2).join('｜'):String(x.snippet||'').trim()};
 const impSeen=(e,x)=>{const k=impKey(x);if(!k||e.endSeen===k)return true;return (e.msgHist||[]).some(h=>{const L=thLines(h.text);return L.length?L.join('｜').endsWith(k):String(h.text).includes(k)})};
-const impEnded=(x,e)=>{if(impKeep.has(x.name))return '';if(e)return e.stage==='reject'||e.stage==='later'&&!(e.recontact&&e.recontact<=Date.now())?(impSeen(e,x)?'系統已結束':''):'';
+/* 對方婉拒、我們也回過了：看最後一則是不是我方，再看對方最後一則是不是婉拒 */
+const declDone=x=>/^我方：/.test(String(x.full||'').trim().split('\n').pop())&&(NO_PG.test(x.progress||'')||impDecl(chatLastTheirs(x.full)));
+const impEnded=(x,e)=>{if(impKeep.has(x.name))return '';const dd=declDone(x);if(e&&dd&&(e.stage==='reject'||e.stage==='invite'&&!e.callAppt&&!e.notDecl))return '婉拒且已回覆';if(e)return e.stage==='reject'||e.stage==='later'&&!(e.recontact&&e.recontact<=Date.now())?(impSeen(e,x)?'系統已結束':''):'';
   const d=S.trash.find(c=>x.id104&&c.id104===x.id104||c.name===x.name);if(d)return '已刪除';
-  const L=String(x.full||'').trim().split('\n');return /^我方：/.test(L[L.length-1])&&(NO_PG.test(x.progress||'')||impDecl(chatLastTheirs(x.full)))?'婉拒且已回覆':''};
+  return dd?'婉拒且已回覆':''};
 /* 婉拒原因用對方的話粗分，分不出來就留空給人選 */
 const declGuess=s=>[['薪資',/薪|待遇/],['地點通勤',/通勤|太遠|距離|地點|交通/],['業績壓力',/業績|業務性質|推銷/],['輪班工時',/輪班|排班|假日|工時|晚班/],['已有工作／不轉職',/已有工作|已找到|找到工作|錄取|到職|不轉職|沒有轉職/],['職涯規劃',/職涯|規劃/],['工作內容',/工作內容|職務|不太適合|不適合/],['暫不考慮',/暫不|暫時/]].find(([,r])=>r.test(s||''))?.[0]||'';
-function impAutoDecl(){const d=impData();if(d?.m!=='resp')return;(d.ended||[]).filter(([,w])=>w==='婉拒且已回覆').forEach(([n,,x])=>{const k=impMake(x,{m:'resp'},true);if(!k?.reject)return;k.reject.replied=true;k.reject.cat=k.reject.cat||declGuess(k.reject.note);log(k,'104 帶入：對方婉拒且我方已回覆，自動記成訊息婉拒');impBF.decl.push(n)})}
-const impNote=d=>[d.bv>=6?'':'<b>你用的是舊版書籤</b>，請到「功能設定」刪掉舊的、重新拖一次，新版才會讀履歷的列印版。',d.bkNo?.length?`<b>已約好或面試中，但對方最新訊息像是婉拒：</b>${esc(d.bkNo.join('、'))}，請到 104 確認。`:'',(d.ended=(d.ended||[]).filter(([n])=>!impBF.decl.includes(n))).length?`已經結束、未帶入 ${d.ended.length} 位：${d.ended.map(([n,w])=>`<button type="button" class="s" data-a="impkeep" data-n="${esc(n)}" title="按一下帶回清單">${esc(n)}（${w}）</button>`).join(' ')}`:'',d.noRep?.length?`對方沒回覆、未帶入 ${d.noRep.length} 位：${esc(d.noRep.join('、'))}。`:'',d.fail?.length?`<b>讀不到對話內容：</b>${esc(d.fail.join('、'))}，請再按一次書籤。`:'',d.left>0?`還有 ${d.left} 位沒讀到（一次最多帶入 60 位），處理完請再按一次書籤。`:''].filter(Boolean).map(t=>`<div>${t}</div>`).join('');
-const impData=()=>{try{const s=sessionStorage.getItem('tlw-imp');if(!s)return null;const o=JSON.parse(decodeURIComponent(escape(atob(s.replace(/-/g,'+').replace(/_/g,'/')))));if(o&&o.m==='chats'&&o.list){o.m='resp';const nr=[];o.list=o.list.filter(x=>x.name&&x.thread).map(x=>({...x,thread:x.thread.replace(/^對方：(?=.*我們是特力屋招募團隊)/gm,'我方：')})).filter(x=>chatLastTheirs(x.thread)||(nr.push(x.name),false));o.noRep=[...(o.noRep||[]),...nr];o.list=o.list.map(x=>({url:x.url||'',name:x.name,job:x.job,progress:'有意願',snippet:chatLastTheirs(x.thread).slice(0,200),full:x.thread,resumeUrl:x.resumeUrl||'',resumeText:x.resumeText||'',pr:x.pr}))}if(o&&o.m==='resp'&&o.list){o.list=o.list.filter(x=>/^(有意願|無意願|不確定|面試(同意|不同意|婉拒|拒絕))/.test(x.progress||''));const n0=o.list.length;o.list=o.list.filter(x=>!x.job||(/全台擴大招募/.test(x.job)&&/特力屋管家/.test(x.job)&&/居家修繕顧問/.test(x.job)));o.skipped=n0-o.list.length;const n1=o.list.length;o.list=o.list.filter(x=>{const e=impFind(x);if(e&&x.url)e.chatUrl=x.url;const hide=!!(e&&((e.callAppt&&e.callAppt.confirmed!==false)||['interview','offer','onboard'].includes(e.stage)));if(hide&&e.stage!=='reject'&&impNo(x))(o.bkNo=o.bkNo||[]).push(x.name);return !hide});o.booked=n1-o.list.length;o.ended=[];o.list=o.list.filter(x=>{const w=impEnded(x,impFind(x));if(w)o.ended.push([x.name,w,x]);return !w})}return o}catch(e){return null}};
+function impAutoDecl(){const d=impData();if(d?.m!=='resp')return;(d.ended||[]).forEach(([n,w,x])=>{const e=impFind(x);if(w!=='婉拒且已回覆'||!e||e.stage==='reject'&&(e.reject?.reason!=='訊息婉拒'||e.reject.replied))return;const k=impMake(x,{m:'resp'},true);if(!k?.reject)return;k.reject.replied=true;k.reject.cat=k.reject.cat||declGuess(k.reject.note);log(k,'104 帶入：對方婉拒且我方已回覆，記成訊息婉拒、已回覆');impBF.decl.push(n)})}
+const impNote=d=>[d.bv>=6?'':'<b>你用的是舊版書籤</b>，請到「功能設定」刪掉舊的、重新拖一次，新版才會讀履歷的列印版。',d.bkNo?.length?`<b>已約好或面試中，但對方最新訊息像是婉拒：</b>${esc(d.bkNo.join('、'))}，請到 104 確認。`:'',(d.ended=(d.ended||[]).filter(([n])=>!impBF.decl.includes(n))).length?`<details><summary>已結束或已回覆婉拒，不顯示 ${d.ended.length} 位</summary>${d.ended.map(([n,w])=>`<button type="button" class="s" data-a="impkeep" data-n="${esc(n)}" title="按一下帶回清單">${esc(n)}（${w}）</button>`).join(' ')}</details>`:'',d.noRep?.length?`<details><summary>對方還沒回覆，不顯示 ${d.noRep.length} 位</summary>${esc(d.noRep.join('、'))}</details>`:'',d.fail?.length?`<b>讀不到對話內容：</b>${esc(d.fail.join('、'))}，請再按一次書籤。`:'',d.left>0?`還有 ${d.left} 位沒讀到（一次最多帶入 60 位），處理完請再按一次書籤。`:''].filter(Boolean).map(t=>`<div>${t}</div>`).join('');
+const impData=()=>{try{const s=sessionStorage.getItem('tlw-imp');if(!s)return null;const o=JSON.parse(decodeURIComponent(escape(atob(s.replace(/-/g,'+').replace(/_/g,'/')))));if(o&&o.m==='chats'&&o.list){o.m='resp';const nr=[];o.list=o.list.filter(x=>x.name&&x.thread).map(x=>({...x,thread:x.thread.replace(/^對方：(?=.*我們是特力屋招募團隊)/gm,'我方：')})).filter(x=>chatLastTheirs(x.thread)||(nr.push(x.name),false));o.noRep=[...(o.noRep||[]),...nr];o.list=o.list.map(x=>({url:x.url||'',name:x.name,job:x.job,progress:'有意願',snippet:chatLastTheirs(x.thread).slice(0,200),full:x.thread,resumeUrl:x.resumeUrl||'',resumeText:x.resumeText||'',pr:x.pr}))}if(o&&o.m==='resp'&&o.list){o.list=o.list.filter(x=>/^(有意願|無意願|不確定|面試(同意|不同意|婉拒|拒絕))/.test(x.progress||''));const n0=o.list.length;o.list=o.list.filter(x=>!x.job||(/全台擴大招募/.test(x.job)&&/特力屋管家/.test(x.job)&&/居家修繕顧問/.test(x.job)));o.skipped=n0-o.list.length;const n1=o.list.length;o.list=o.list.filter(x=>{const e=impFind(x);if(e&&x.url)e.chatUrl=x.url;const hide=!!(e&&((e.callAppt&&e.callAppt.confirmed!==false)||['interview','offer','onboard'].includes(e.stage)));if(hide&&e.stage!=='reject'&&impNo(x))(o.bkNo=o.bkNo||[]).push(x.name);return !hide});o.booked=n1-o.list.length;o.ended=[];o.list=o.list.filter(x=>{const w=impEnded(x,impFind(x));if(w)o.ended.push([x.name,w,x]);return !w});const n2=o.list.length;o.list=o.list.filter(x=>!impWaiting(impFind(x),x));o.waiting=n2-o.list.length}return o}catch(e){return null}};
+/* 我們回過、對方訊息沒有更新：不重複列出，留在「待確認」最下面；對方再傳新訊息才會往上移 */
+const impWaiting=(e,x)=>!!(e&&e.stage==='invite'&&!e.callAppt&&e.sentSlotsAt&&e.sentKey&&e.sentKey===impKey(x));
+/* 已傳時段後對方回覆同意的時段（0＝沒有） */
+const impPicked=(e,x)=>e&&e.stage==='invite'&&!e.callAppt&&e.sentSlotsAt&&e.sentKey&&e.sentKey!==impKey(x)&&!impNo(x)?inferSlot(chatLastTheirs(x.full)||x.snippet,e.offeredSlots||[])?.t||0:0;
 const impRaw=()=>{try{const s=sessionStorage.getItem('tlw-imp');return s?JSON.parse(decodeURIComponent(escape(atob(s.replace(/-/g,'+').replace(/_/g,'/'))))):null}catch(e){return null}};
 /* 帶入時先替「系統裡已有的人」補履歷：不論到哪個階段（含已約電訪、待主管審核）。同名超過一人就不自動補 */
 let impBF={sig:'',ok:[],none:[],dup:[],decl:[]};
 function impBackfill(){const raw=sessionStorage.getItem('tlw-imp')||'';if(!raw||impBF.sig===raw)return;impBF={sig:raw,ok:[],none:[],dup:[],decl:[]};const o=impRaw();if(!o||o.m!=='chats')return;
   (o.list||[]).forEach(x=>{const L=S.cands.filter(c=>c.name===x.name);if(!L.length)return;if(L.length>1){impBF.dup.push(x.name);return}
-    const e=L[0],had=!!e.resumeText;impProfile(e,x);if(x.url)e.chatUrl=x.url;if(!['reject','later'].includes(e.stage))impHist(e,x);/* 已結束的先不記，才分得出有沒有新訊息 */resAuto(e.id);
+    const e=L[0],had=!!e.resumeText;impProfile(e,x);if(x.url)e.chatUrl=x.url;if(e.stage==='invite'&&!e.callAppt&&e.sentSlotsAt&&e.sentKey&&e.sentKey!==impKey(x)){const t=chatLastTheirs(x.thread);if(t&&t!==e.lastReply?.text){e.lastReply={text:t,at:Date.now()};e.amSkip=0;log(e,'104 書籤：對方回覆「'+t.slice(0,60)+'」')}}if(!['reject','later'].includes(e.stage))impHist(e,x);/* 已結束的先不記，才分得出有沒有新訊息 */resAuto(e.id);
     if(!had&&e.resumeText){impBF.ok.push(e.name);log(e,'104 書籤：補上履歷')}else if(!had&&!['reject','later'].includes(e.stage))impBF.none.push(e.id)});
   impAutoDecl();save()}
 /* 履歷有抓到但不是列印版：說清楚，並附上按鈕線索方便回報 */
 const impPrNote=o=>{if(!o||!(o.bv>=6)||o.m!=='chats')return '';const L=(o.list||[]).filter(x=>x.resumeText&&!x.pr);return L.length?`<div class="banner" style="margin-bottom:12px"><b>${L.length} 位沒讀到列印版，先用履歷頁內容：</b>${esc(L.map(x=>x.name).join('、'))}。<details><summary>回報用資訊</summary>${esc(o.pi||'沒有線索')}</details></div>`:''};
-const impBFBar=()=>{const {ok,none,dup,decl}=impBF;return impPrNote(impRaw())+(ok.length+none.length+dup.length+decl.length?`<div class="banner" style="margin-bottom:12px">${ok.length?`<b>已替 ${ok.length} 位補上履歷：</b>${esc(ok.join('、'))}。`:''}${decl.length?` <b>已自動記成訊息婉拒 ${decl.length} 位：</b>${esc(decl.join('、'))}。看錯時，在下方「不能電訪名單」按「移回待聯繫」。`:''}${none.length?` <b>${none.length} 位抓不到履歷：</b>${none.map(id=>{const c=byId(id);return !c?'':c.resume&&/^https?:/i.test(c.resume)?`<a href="${esc(c.resume)}" target="_blank" rel="noopener noreferrer">${esc(c.name)}</a>`:esc(c.name)}).filter(Boolean).join('、')}。請點名字（或在 104）打開他的履歷頁，再按一次書籤。`:''}${dup.length?` 同名多人，請到履歷頁個別帶入：${esc(dup.join('、'))}。`:''}</div>`:'')};
+const impBFBar=()=>{const {ok,none,dup,decl}=impBF;return impPrNote(impRaw())+(ok.length+none.length+dup.length+decl.length?`<div class="banner" style="margin-bottom:12px">${ok.length?`<b>已替 ${ok.length} 位補上履歷：</b>${esc(ok.join('、'))}。`:''}${decl.length?` <b>已自動記成訊息婉拒 ${decl.length} 位：</b>${esc(decl.join('、'))}。看錯時，到「歷史人選庫」按「重新聯絡」。`:''}${none.length?` <b>${none.length} 位抓不到履歷：</b>${none.map(id=>{const c=byId(id);return !c?'':c.resume&&/^https?:/i.test(c.resume)?`<a href="${esc(c.resume)}" target="_blank" rel="noopener noreferrer">${esc(c.name)}</a>`:esc(c.name)}).filter(Boolean).join('、')}。請點名字（或在 104）打開他的履歷頁，再按一次書籤。`:''}${dup.length?` 同名多人，請到履歷頁個別帶入：${esc(dup.join('、'))}。`:''}</div>`:'')};
 function resumePick(o){const hit=S.cands.filter(c=>(o.id104&&c.id104===o.id104)||(c.name&&(o.head||'').split(/\s+/).some(w=>w.startsWith(c.name)))),one=hit.length===1?hit[0].id:'';
   const L=S.cands.slice().sort((a,b)=>hit.includes(b)-hit.includes(a));
   return shell('import',`<div class="hdr"><h1>存入履歷</h1><span class="sp"></span><button data-a="impclear">取消</button></div><section class="card"><label>這份履歷是誰的<select id="f-rzwho"><option value="">請選擇</option>${L.map(c=>`<option value="${c.id}" ${c.id===one?'selected':''}>${esc(c.name)}｜${esc(SL[c.stage]||'')}｜${esc(c.status||'')}${c.resumeText?'（已有履歷，會覆蓋）':''}</option>`).join('')}<option value="new">＋ 建立新候選人</option></select></label>
@@ -155,68 +161,83 @@ function importPage(tools){if(!tools){const o=impRaw();if(o&&o.m==='resume')retu
   const nt=d&&d.m==='resp'?impNote(d):'',nb=nt?`<div class="banner" style="margin-bottom:12px">${nt}</div>`:'';
   if(!d||!d.list?.length)return shell('import',`<div class="hdr"><h1>104 一鍵帶入</h1></div>${nb}${impBFBar()}${amLists()}`);
   const sig=d.m==='resp'?d.list.map(x=>x.name+'|'+impText(x,impFind(x)).length).join(';'):'';
-  if(d.m==='resp'&&impCls.sig!==sig){impCls={sig,busy:true,res:{},err:''};setTimeout(()=>impRunCls(d,sig),0)}
-  const KT={2:'待給時段',3:'不能電訪',4:'已約好時間',5:'結束後又傳訊息'};
-  const catOf=(x,i)=>{const e=impFind(x),cl=impCls.res?.[i]||{};let c=cl.cat||0;
-    if(!c)c=impRuleCat(x,e);if(c===1)c=2;if(NO_PG.test(x.progress||''))c=3;
-    if(e&&['reject','later'].includes(e.stage))c=5;
-    const sysBooked=!!(e&&e.callAppt&&e.callAppt.confirmed!==false&&e.stage!=='reject');
-    const def=c===5?0:(sysBooked?0:1);
-    return {c,e,cl,sysBooked,def}};
-  const cats=d.list.map(catOf);impK=cats.map(k=>k.c);
-  const order=d.list.map((x,i)=>i).sort((a,b)=>(d.m==='resp'?cats[a].c-cats[b].c:0)||a-b),cnt=[0,1,2,3,4,5].map(r=>cats.filter(c=>c.c===r).length);let lastR=-1;
-  const rsvSet=new Set();const sg=i=>{const k=cats[i];if(k.c!==2)return '';const x=d.list[i],ts=assignSlots({id:'imp'+i,prefer:k.cl.prefer,lastReply:{text:x.snippet||''}},1,true,rsvSet);return ts.length?`<div class="small" style="margin-top:6px">${ts.map(t=>`<span class="pill">${fmtD(t).slice(5)}（週${WK[wdOf(t)]}）${fmt(t).slice(6)}</span>`).join(' ')}</div>`:'<div class="small mute" style="margin-top:6px">近期沒有可給的空檔，請先到「排班」登記上班時段</div>'};
-  const rows=order.map(i=>{const x=d.list[i],K=cats[i],e=K.e,st=d.m==='resp'?[K.sysBooked?'系統已約好':e?'系統已有':'新名單',K.sysBooked?'gr':e?'a':'gr']:!e?['新名單','gr']:e.stage==='reject'?['曾婉拒／在歷史人選庫','r']:['系統已有：'+(e.status||SL[e.stage]),'a'],isR=d.m==='resp'||d.m==='accept',chk=d.m==='accept'?!!e&&x.state==='接受':isR?!!K.def:!e;
-    const hd=d.m==='resp'&&K.c!==lastR?(lastR=K.c,`<tr><td colspan="5" style="background:#FFF3E6"><b>${KT[K.c]}（${cnt[K.c]}）</b></td></tr>`):'';
-    const extra=d.m==='resp'?`<div style="margin-top:6px"><button type="button" data-a="impfull" data-i="${i}">看完整訊息</button>${K.c===5?` <button type="button" class="p" data-a="histback" data-id="${e.id}">重新聯絡</button> <button type="button" data-a="impend" data-i="${i}">維持結束</button><div class="small mute" style="margin-top:4px">上次結束：${esc([e.reject?.reason,e.reject?.cat||e.reject?.hrCat].filter(Boolean).join('｜')||'後續聯絡')}</div>`:''}</div>`+(/^我方：/.test(String(x.full||'').trim().split('\n').pop())?'<div class="small" style="margin-top:4px"><span class="pill">最後一則是我方訊息，等對方回</span></div>':'')+(K.c===2&&K.cl.prefer?`<div class="small mute" style="margin-top:4px">對方偏好：${esc(K.cl.prefer)}</div>`:K.c===4&&K.cl.agreed?`<div class="small mute" style="margin-top:4px">約定：${esc(K.cl.agreed)}</div>`:'')+sg(i):'';
-    return hd+`<tr><td>${d.m==='resp'?'':`<input type="checkbox" data-imp="${i}" ${chk?'checked':''}  aria-label="選取">`}</td><td><b>${esc(x.name)}</b><br><span class="small mute">${esc(x.id104)}</span></td><td>${esc(d.m==='accept'?'對方'+x.state+'邀約（'+x.at+'）':isR?((K.c===3&&!NO_PG.test(x.progress||'')?'暫不考慮':x.progress)+'｜'+(x.snippet||'')):(x.recentExperience||'—'))}${extra}</td><td>${esc(x.preferredArea||'—')}</td><td><span class="pill ${st[1]}">${st[0]}</span></td></tr>`}).join('');
-  const sum=d.m==='resp'?`<p class="small" style="margin:0 0 12px">${impCls.busy?'<b>AI 正在判讀訊息…</b>':impCls.err?'<span style="color:#E60012">'+(impCls.bad&&impCls.bad.length<d.list.length?impCls.bad.length+' 位 AI 沒判讀成功（'+esc(impCls.bad.join('、'))+'），先用簡易規則。':'AI 分類失敗（'+esc(impCls.err)+'），已改用簡易規則。')+'</span> <button type="button" data-a="impreclass">重新用 AI 分類</button>':''}${[2,3,4].map(k=>`${KT[k]} <b>${cnt[k]}</b>`).join('　｜　')}${cnt[5]?'　｜　結束後又傳訊息 <b>'+cnt[5]+'</b>':''}${d.skipped?`　｜　略過其他職缺 ${d.skipped}`:''}${d.booked?`　｜　已約好的 ${d.booked} 人不再追蹤`:''}</p>`:'';
-  return shell('import',`<div class="hdr"><h1>${d.m==='accept'?'104 對方是否接受邀約':d.m==='resp'?'104 聯絡訊息':'確認要帶入的人選'}（${d.list.length}）</h1><span class="sp"></span><button data-a="impclear">取消</button></div>${nb}${impBFBar()}
-   <section class="card">${sum}<div class="tw"><table class="stack"><thead><tr><th></th><th>姓名／識別碼</th><th>${d.m==='resp'?'104 進度｜對方回覆':'最近經歷'}</th><th>希望工作地</th><th>系統狀態</th></tr></thead><tbody>${rows}</tbody></table></div>
-   <div class="acts" style="margin-top:12px">${d.m==='resp'?'':`<button class="p" data-a="impgo">${d.m==='accept'?'套用：已接受者確認電訪':d.m==='resp'?'套用勾選的人':'帶入選取的人（建立候選人）'}</button><button data-a="impdecl">標記為訊息婉拒</button>`}</div>
-   </section>${amLists(true)}`)}
+  if(d.m==='resp'&&impCls.sig!==sig){const res={};d.list.forEach((x,i)=>{const o=impCC.get(ccKey(x));if(o)res[i]={...o,i}});const all=Object.keys(res).length===d.list.length;impCls={sig,busy:!all,res,err:''};if(!all)setTimeout(()=>impRunCls(d,sig),0)}
+  if(d.m==='resp')return impResp(d,nb);
+  const rows=d.list.map((x,i)=>{const e=impFind(x),st=!e?['新名單','gr']:e.stage==='reject'?['曾婉拒／在歷史人選庫','r']:['系統已有：'+(e.status||SL[e.stage]),'a'],chk=d.m==='accept'?!!e&&x.state==='接受':!e;
+    return `<tr><td><input type="checkbox" data-imp="${i}" ${chk?'checked':''} aria-label="選取"></td><td><b>${esc(x.name)}</b><br><span class="small mute">${esc(x.id104)}</span></td><td>${esc(d.m==='accept'?'對方'+x.state+'邀約（'+x.at+'）':(x.recentExperience||'—'))}</td><td>${esc(x.preferredArea||'—')}</td><td><span class="pill ${st[1]}">${st[0]}</span></td></tr>`}).join('');
+  return shell('import',`<div class="hdr"><h1>${d.m==='accept'?'104 對方是否接受邀約':'確認要帶入的人選'}（${d.list.length}）</h1><span class="sp"></span><button data-a="impclear">取消</button></div>${impBFBar()}
+   <section class="card"><div class="tw"><table class="stack"><thead><tr><th></th><th>姓名／識別碼</th><th>最近經歷</th><th>希望工作地</th><th>系統狀態</th></tr></thead><tbody>${rows}</tbody></table></div>
+   <div class="acts" style="margin-top:12px"><button class="p" data-a="impgo">${d.m==='accept'?'套用：已接受者確認電訪':'帶入選取的人（建立候選人）'}</button><button data-a="impdecl">標記為訊息婉拒</button></div>
+   </section>${amLists()}`)}
+/* 聯絡訊息：這次抓到的和系統裡還沒回的放同一份清單，只分三類（4 同意時間、2 待確認、3 不接受電訪） */
+function impResp(d,nb){
+  const cats=d.list.map((x,i)=>{const e=impFind(x),cl=impCls.res?.[i]||{};let c=cl.cat||0;
+    if(!c)c=impRuleCat(x,e)===3?3:chatPicked(x)||chatYes(x)?4:2;if(c===1)c=2;if(NO_PG.test(x.progress||''))c=3;
+    if(c!==3&&impPicked(e,x))c=4;return {c,e,cl,at:c===4?agTime(e,x,cl):0,back:!!(e&&['reject','later'].includes(e.stage))}});
+  impK=cats.map(k=>k.c);const rsv=new Set(),G={4:[],2:[],3:[]};
+  d.list.forEach((x,i)=>{const K=cats[i],e=K.e,L=[];
+    if(K.c===2){L.push(`<span class="pill a">${amTag(false,impAsked(K.back?null:e,x))}</span>`);const t=assignSlots({id:'imp'+i,prefer:K.cl.prefer,lastReply:{text:x.snippet||''}},1,true,rsv)[0];L.push(`<span class="small mute">${t?'可給 '+slotL(t):'近期沒有空檔，請先登記排班'}</span>`)}
+    if(K.c===4)L.push(agPill(K.at));
+    if(/^我方：/.test(String(x.full||'').trim().split('\n').pop()))L.push('<span class="pill">最後一則是我方訊息</span>');
+    G[K.c].push(amRow(x.name,x.snippet||x.progress,L,K.c,`data-i="${i}"`))});
+  const er=impCls.busy?'<p class="small" style="margin:0 0 12px"><b>AI 正在判讀訊息…</b></p>':impCls.err?`<p class="small" style="margin:0 0 12px"><span style="color:#E60012">${impCls.bad&&impCls.bad.length<d.list.length?impCls.bad.length+' 位 AI 沒判讀成功（'+esc(impCls.bad.join('、'))+'），先用簡易規則。':'AI 分類失敗（'+esc(impCls.err)+'），已改用簡易規則。'}</span> <button type="button" data-a="impreclass">重新用 AI 分類</button></p>`:'';
+  return shell('import',`<div class="hdr"><h1>104 一鍵帶入</h1><span class="sp"></span><button data-a="impclear">清除這次帶入</button></div>${nb}${impBFBar()}${amLists(G,new Set(cats.map(k=>k.e?.id).filter(Boolean)),er)}`)}
+/* 從文字讀出「月/日 時:分」，只收未來的 */
+function txtTimes(s){const out=[],now=Date.now();for(const m of String(s||'').matchAll(/(\d{1,2})\s*[\/月]\s*(\d{1,2})\s*[日號]?([^\d:：\n]{0,14})(\d{1,2})(?:[:：](\d{2})|\s*點(半)?)/g)){let h=+m[4];if(/下午|晚上/.test(m[3])&&h<12)h+=12;const y=new Date(now).getFullYear();let t=+new Date(y,m[1]-1,+m[2],h,m[5]?+m[5]:m[6]?30:0);if(t<now-180*D)t=+new Date(y+1,m[1]-1,+m[2],h,m[5]?+m[5]:m[6]?30:0);if(t>now&&!out.includes(t))out.push(t)}return out}
+/* 我方在對話裡問過的時間，對方同意哪一個（系統沒記到傳過的時段時用） */
+function chatPicked(x){const L=String(x.full||'').split('\n');let j=L.length-1;while(j>=0&&!/^對方：/.test(L[j]))j--;let i=j;while(i>=0&&!/^我方：/.test(L[i]))i--;if(i<0)return 0;const ts=txtTimes(L.slice(i,j).join('\n'));return ts.length?inferSlot(L[j].replace(/^對方：/,''),ts)?.t||0:0}
+/* 我們問過時段、對方答應，但讀不出是哪一格 */
+const chatYes=x=>{const s=chatLastTheirs(x.full);return impAsked(null,x)&&/可以|好的|沒問題|方便|OK/i.test(s)&&!NEG.test(s)&&!/改|換|別的|其他時|另約/.test(s)};
+/* 對方同意的時間；讀不出來就回 0，由人在日曆選，不猜 */
+const agTime=(e,x,cl)=>impPicked(e,x)||chatPicked(x)||(l=>l.length===1?l[0]:0)(txtTimes(cl?.agreed));
+const agPill=t=>t?`<span class="pill gr"><b>${slotL(t)}</b></span>`:'<span class="pill a">請看訊息選時間</span>';
 dlg.addEventListener('close',()=>dlg.classList.remove('big'));
-function recSent(x,cat,keys){let e=impFind(x);
-  if(cat===3){const k=impMake(x,{m:'resp'},true);if(k&&k.reject&&!k.reject.replied){k.reject.replied=true;log(k,'已禮貌回覆婉拒')}save();toast('已標記為訊息婉拒，並記錄已回覆');return}
-  e=impMake(x,{m:'resp'},false);if(!e)return;let sl=[];(keys||[]).concat([e.id]).some(k=>{const v=hlp.amS?.[k];if(v&&v.length){sl=v;return true}});if(!sl.length)sl=e.pendSlots||[];
-  if(!sl.length){log(e,'104 已傳訊息');toast('已記錄');save();return}
-  e.offeredSlots=sl.slice();e.sentSlotsAt=Date.now();e.status='已傳時段，待對方回覆';e.pendSlots=[];log(e,'104 傳送電訪時段：'+sl.map(t=>fmtD(t).slice(5)+' '+fmt(t).slice(6)).join('、'));toast('已記錄，等對方回覆');save()}
+/* 我們問過時段了沒：系統有記，或對話裡對方最後一則之前我方給過時間 */
+const impAsked=(e,x)=>{if(e?.sentSlotsAt&&e.offeredSlots?.length)return true;const L=String(x.full||'').split('\n');let i=L.length-1;while(i>=0&&!/^對方：/.test(L[i]))i--;while(i>=0&&!/^我方：/.test(L[i]))i--;return i>=0&&/以下時段|\d{1,2}[:：]\d{2}/.test(L[i])};
+const amTag=(yes,asked)=>yes?'同意時間':asked?'要改時間':'想約，給時段';
+function recSent(x,cat,keys,dcat){let e=impFind(x);
+  if(cat===3){const k=impMake(x,{m:'resp'},true);if(k?.reject){if(dcat&&k.reject.reason==='訊息婉拒')k.reject.cat=dcat;if(!k.reject.replied){k.reject.replied=true;log(k,'已禮貌回覆婉拒')}}save();toast('已標記為訊息婉拒，並記錄已回覆');return}
+  e=impMake(x,{m:'resp'},false);if(!e)return;let sl=[];if(keys)keys.concat([e.id]).some(k=>{const v=hlp.amS?.[k];if(v&&v.length){sl=v;return true}});if(keys&&!sl.length)sl=e.pendSlots||[];
+  e.offeredSlots=sl.slice();e.sentSlotsAt=Date.now();e.status=sl.length?'已傳時段，待對方回覆':'已回覆，待對方回覆';e.pendSlots=[];e.sentKey=x.am&&e.msgKey||impKey(x);e.notDecl=0;e.lastReply=null;e.replyTime=false;log(e,sl.length?'104 傳送電訪時段：'+sl.map(t=>fmtD(t).slice(5)+' '+fmt(t).slice(6)).join('、'):'104 已傳訊息');toast('已記錄，等對方回覆');save()}
 const chatLastTheirs=th=>{const L=String(th||'').split('\n').filter(l=>/^對方：/.test(l));return (L[L.length-1]||'').replace(/^對方：/,'')};
+/* AI 判讀過的對話先記著，處理完一個人、名單變短時不用整份重新判讀 */
+const impCC=new Map(),ccKey=x=>x.name+'|'+(x.full||x.snippet||'');
 let impCls={sig:'',busy:false,res:{},err:''},impK=[],impPaste={};
 const impText=(x,e)=>{const a=[];const add=t=>{t=String(t||'').trim();if(t&&!a.some(y=>y.includes(t)))a.push(t)};add(impPaste[x.name]);(e?.msgHist||[]).forEach(h=>add(h.text));add(x.full||x.snippet);return a.join('\n---\n').slice(0,3500)};
-const impHist=(e,x)=>{if(x.url)e.chatUrl=x.url;const t=impText(x,null).trim();if(!t)return;e.msgHist=e.msgHist||[];if(!e.msgHist.some(h=>h.text===t))e.msgHist.push({at:Date.now(),text:t});if(e.msgHist.length>12)e.msgHist.shift()};
+const impHist=(e,x)=>{if(x.url)e.chatUrl=x.url;if(x.am)return;e.msgKey=impKey(x);const t=impText(x,null).trim();if(!t)return;e.msgHist=e.msgHist||[];if(!e.msgHist.some(h=>h.text===t))e.msgHist.push({at:Date.now(),text:t});if(e.msgHist.length>12)e.msgHist.shift()};
 const impRuleCat=(x,e)=>{if(NO_PG.test(x.progress||''))return 3;const t=impText(x,e);if(e&&e.callAppt&&e.callAppt.confirmed===false&&/^面試同意/.test(x.progress||''))return 4;const lt=chatLastTheirs(t.split('\n---\n').pop())||x.snippet||'';if(impDecl(lt)||(NEG.test(t)&&!TT(t)))return 3;return 2};
 async function impRunCls(d,sig){try{if(!aiInfo.ok)await aiCheck();if(!aiInfo.ok)throw new Error('AI 還沒連線');
-    const all=d.list.map((x,i)=>({i,name:x.name,progress:x.progress,text:impText(x,impFind(x))})),parts=[];for(let k=0;k<all.length;k+=4)parts.push(all.slice(k,k+4));
+    const all=d.list.map((x,i)=>({i,name:x.name,progress:x.progress,text:impText(x,impFind(x))})).filter(a=>!impCls.res[a.i]),parts=[];for(let k=0;k<all.length;k+=4)parts.push(all.slice(k,k+4));
     /* 一批失敗只重試那一批裡沒結果的人，一次一位；不讓一個人拖累全部 */
     let err='';const one=async p=>{try{return (await aiCall('/api/ai/classify',{items:p})).items||[]}catch(e){err=e.message||String(e);return []}};
     const rs=await Promise.all(parts.map(async p=>{const r=(await one(p)).filter(o=>o.cat),miss=p.filter(x=>!r.some(o=>o.i===x.i));if(!miss.length||/登入|沒有設定|連不到/.test(err))return {items:r};
       for(const x of miss)r.push(...(await one([x])).map(o=>({...o,i:x.i})));return {items:r}}));
-    if(impCls.sig!==sig)return;const m={};rs.forEach(r=>(r.items||[]).forEach(o=>{if(o.cat){m[o.i]=o;const x=d.list[o.i];if(x){x.aiTa=o.ta;x.aiBg=o.bg;const e=impFind(x);if(e)impProfile(e,x)}}}));const bad=all.filter(x=>!m[x.i]).map(x=>x.name);impCls={sig,busy:false,res:m,err:bad.length?err||'AI 沒有回覆':'',bad}}
-  catch(e){if(impCls.sig!==sig)return;impCls={sig,busy:false,res:{},err:e.message||String(e)}}
+    const m={...impCls.res};rs.forEach(r=>(r.items||[]).forEach(o=>{if(o.cat){m[o.i]=o;const x=d.list[o.i];if(x){impCC.set(ccKey(x),o);x.aiTa=o.ta;x.aiBg=o.bg;const e=impFind(x);if(e)impProfile(e,x)}}}));if(impCls.sig!==sig)return;const bad=all.filter(x=>!m[x.i]).map(x=>x.name);impCls={sig,busy:false,res:m,err:bad.length?err||'AI 沒有回覆':'',bad}}
+  catch(e){if(impCls.sig!==sig)return;impCls={sig,busy:false,res:impCls.res,err:e.message||String(e)}}
   if(location.hash.slice(1)==='import')render()}
 function takenSet(cid){const t=new Set();S.cands.forEach(k=>{if(k.id!==cid&&!k.callAppt&&k.stage==='invite'){(k.offeredSlots||[]).forEach(x=>t.add(x));(hlp.amS?.[k.id]||[]).forEach(x=>t.add(x));(k.pendSlots||[]).forEach(x=>t.add(x))}});return t}
 function pendCell(d,h){return S.cands.filter(c=>!c.callAppt&&c.stage==='invite'&&c.sentSlotsAt&&(c.offeredSlots||[]).some(t=>t>=d+h*H&&t<d+(h+.5)*H)).map(c=>{const ts=c.offeredSlots.filter(t=>t>=d+h*H&&t<d+(h+.5)*H);return `<span class="ev pend" title="已傳此時段給 ${esc(c.name)}，對方還沒確認">${ts.map(t=>fmt(t).slice(6)).join('、')} ${esc(c.name)}？</span>`}).join('')}
 function assignSlots(c,n=3,peek,rsv){const now=Date.now(),pool=allFree(),taken=new Set(rsv||[]);
   S.cands.forEach(k=>{if(k.id!==c.id&&!k.callAppt&&k.stage==='invite'){(k.offeredSlots||[]).forEach(t=>taken.add(t));(hlp.amS?.[k.id]||[]).forEach(t=>taken.add(t));(k.pendSlots||[]).forEach(t=>taken.add(t))}});
   const cached=!peek&&(hlp.amS?.[c.id]||c.pendSlots);if(cached&&cached.length&&cached.every(t=>pool.includes(t)&&!taken.has(t)))return cached;
-  const txt=(c.prefer||'')+' '+(c.lastReply?.text||''),tod=/上午|早上|早班/.test(txt)?[9,12]:/下午|午後/.test(txt)?[12,17]:/晚上|晚班|下班後/.test(txt)?[17,22]:/中午/.test(txt)?[11,14]:null,wk=/週末|假日|六日/.test(txt)?'we':/平日/.test(txt)?'wd':null;
-  let p=pool.filter(t=>!taken.has(t));
-  const f1=tod?p.filter(t=>{const h=new Date(t).getHours();return h>=tod[0]&&h<tod[1]}):p;if(f1.length)p=f1;
-  if(wk){const f2=p.filter(t=>{const w=new Date(t).getDay();return wk==='we'?(w===0||w===6):(w>0&&w<6)});if(f2.length)p=f2}
+  const p=prefPool((c.prefer||'')+'，'+(c.lastReply?.text||''),pool.filter(t=>!taken.has(t)));
   const out=[],days=new Set();p.forEach(t=>{const dk=dayStart(t);if(out.length<n&&!days.has(dk)){days.add(dk);out.push(t)}});
   if(out.length<n)p.forEach(t=>{if(out.length<n&&!out.includes(t))out.push(t)});out.sort((a,b)=>a-b);if(rsv)out.forEach(t=>rsv.add(t));
   if(!peek){hlp.amS=hlp.amS||{};hlp.amS[c.id]=out;c.pendSlots=out}return out}
 function setAppStore(e,job){e.job104=job;const m=job.match(/特力[屋家居]*[_＿\s]*([^()（）\s]{2,6}?)(店|館)/);if(!m)return;const nm=m[1].replace(/\/.*/,''),ex=stOf(nm+'店'),L=ex?[ex.name]:STORES.filter(s=>s.startsWith(nm.slice(0,2)));e.appHint=m[1]+m[2];if(L.length===1)e.appStore=L[0]}
 function impProfile(e,x){if(!e.ta&&x.aiTa&&TAS.includes(x.aiTa))e.ta=x.aiTa;if(!e.bg&&(x.aiBg||x.recentExperience))e.bg=x.aiBg||x.recentExperience;if(!e.resume&&x.resumeUrl)e.resume=x.resumeUrl;
+  /* 履歷上有手機號碼就帶入，電話班不用再自己找 */
+  if(!String(e.phone||'').replace(/\D/g,'')){const t=String(x.resumeText||'').match(/(?:^|\D)(09\d{2})[-\s]?(\d{3})[-\s]?(\d{3})(?!\d)/);if(t)e.phone=t[1]+'-'+t[2]+'-'+t[3]}
   /* 履歷以 104 列印版為準：列印版會取代先前從履歷頁抓的；已有列印版就不會被履歷頁的內容蓋掉 */
   if(x.resumeText&&(x.pr?x.resumeText!==e.resumeText:!(e.resumePrint&&e.resumeText)&&x.resumeText.length>(e.resumeText||'').length)){e.resumeText=x.resumeText;e.resumePrint=x.pr?1:0}}
 function impMake(x,d,decl){let e=impFind(x);const by=me.name;
   if(d.m==='accept'){if(!e)return null;const ca=e.callAppt;if(x.state==='接受'){if(ca&&ca.confirmed===false){ca.confirmed=true;if(e.status==='電訪暫定')e.status='已約電訪';log(e,'104：對方已接受邀約，電訪時間確認 '+fmt(ca.at))}else if(!ca){e.intent='yes';if(e.status!=='已約電訪')e.status='有意願，待約電訪';log(e,'104：對方已接受邀約，待登記電訪')}}else{log(e,'104：對方拒絕邀約');if(ca&&ca.confirmed===false)e.status='對方拒絕，請聯絡改時間'}return e}
   if(d.m==='resp'){const yes=/^(有意願|面試同意|不確定)/.test(x.progress||'');
     if(!e){if(!yes&&!decl)return null;e=mk({id:uid('c'),name:x.name,phone:x.phone||'',source:'104 應徵',owner:me.id,contactAt:Date.now()});if(x.job)setAppStore(e,x.job);e.timeline.unshift({t:Date.now(),by,text:'104 聯絡訊息帶入：'+(x.progress||'')});S.cands.unshift(e)}
+    /* 結束後又傳訊息、我們決定回覆或登記：先回到邀約階段，舊紀錄收進「前次紀錄」 */
+    if(!decl&&['reject','later'].includes(e.stage)){histBack(e);e.offeredSlots=[];e.pendSlots=[];e.lastReply=null;e.amSkip=0}
     impHist(e,x);impProfile(e,x);
-    if(decl){if(e.stage!=='reject'){e.prevStage=e.stage;e.stage='reject';e.firstReply=e.firstReply||Date.now();e.status='已結案';e.reject={reason:'訊息婉拒',note:x.snippet||(NO_PG.test(x.progress||'')?'104 進度：'+x.progress:''),cat:'',hrCat:''};log(e,'104 聯絡訊息：對方無意願，標記訊息婉拒')}return e}
+    if(decl){if(e.stage!=='reject'){e.prevStage=e.stage;e.stage='reject';e.firstReply=e.firstReply||Date.now();e.status='已結案';e.reject={reason:'訊息婉拒',note:x.snippet||(NO_PG.test(x.progress||'')?'104 進度：'+x.progress:''),cat:declGuess(x.snippet),hrCat:''};log(e,'104 聯絡訊息：對方無意願，標記訊息婉拒')}return e}
     if(/^面試同意/.test(x.progress||'')&&e.callAppt&&e.callAppt.confirmed===false){e.callAppt.confirmed=true;if(e.status==='電訪暫定')e.status='已約電訪';log(e,'104 聯絡訊息：面試同意，電訪時間確認 '+fmt(e.callAppt.at))}
     if(yes&&e.stage==='invite'&&!e.callAppt&&!e.sentSlotsAt&&e.intent==='yes'&&TT(x.snippet)&&(x.snippet||'')!==(e.lastReply?.text||'')){e.amSkip=0;e.lastReply={text:x.snippet||'',at:Date.now()};e.replyTime=true;e.respKind=/^面試同意/.test(x.progress||'')?'面試同意':'有意願';log(e,'104 聯絡訊息：對方回覆時間「'+(x.snippet||'').slice(0,60)+'」');return e}
     if(yes&&e.stage==='invite'&&!e.callAppt&&e.sentSlotsAt){e.amSkip=0;e.lastReply={text:x.snippet||'',at:Date.now()};e.respKind=/^面試同意/.test(x.progress||'')?'面試同意':'有意願';log(e,'104 聯絡訊息：對方回覆「'+(x.snippet||'').slice(0,60)+'」');return e}

@@ -25,6 +25,10 @@ test-results/
 playwright-report/
 *.xlsx
 *.csv
+# 完整備份檔（含全部個資）
+特力屋ATS_完整備份_*.json
 
-# Vercel 部署時產生
+# 部署時產生
 public/
+.wrangler/
+.dev.vars*

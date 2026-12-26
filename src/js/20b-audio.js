@@ -37,6 +37,6 @@ async function audPlay(id){const c=byId(id),a=c?.call?.audio;if(!audLive(a))retu
   x.addEventListener('error',()=>{if(x.getAttribute('src'))st.textContent='播放失敗，錄音可能已刪除或格式不支援'});x.addEventListener('canplay',()=>{st.textContent=''});x.addEventListener('play',()=>{x.playbackRate=+p.querySelector('select').value});
   try{const {data,error}=await sb.storage.from(AUD_B).createSignedUrl(a.path,Math.max(60,Math.min(3600,Math.floor((audEnd(a)-Date.now())/1e3))));if(error)throw error;if(audNow!==id)return;x.src=data.signedUrl;x.play().catch(()=>{st.textContent='請按播放鍵開始'})}
   catch(e){if(audNow===id)st.textContent='打不開錄音：'+(/not found/i.test(e.message||'')&&!/bucket/i.test(e.message)?'檔案已刪除，或你沒有權限':audErr(e.message||String(e)))}}
-/* 滿 7 天的檔案：每天由 Vercel 排程刪除；這裡在登入時再補刪一次，排程沒跑也不會留著 */
+/* 滿 7 天的檔案：每天由網站的排程刪除；這裡在登入時再補刪一次，排程沒跑也不會留著 */
 async function audPurge(){try{const {data,error}=await sb.rpc('expired_audio');if(error||!Array.isArray(data)||!data.length)return;await audRemove(data)}catch(e){}}
 document.addEventListener('change',e=>{const t=e.target;if(t.dataset.aud){const f=t.files[0];t.value='';audUp(t.dataset.aud,f)}});
