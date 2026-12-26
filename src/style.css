@@ -58,8 +58,7 @@ main{max-width:1320px;margin:0 auto;padding:20px max(16px,3vw) 60px}
 .small{font-size:13px}
 .pill{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:1px 10px;font-size:13px;background:var(--chip);white-space:nowrap}
 .pill.r{background:var(--albg);color:var(--ald)}.pill.a{background:var(--amberbg);color:var(--amber)}.pill.gr{background:var(--grnbg);color:var(--grn)}
-.light{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:-1px}
-.light.g{background:#2E7D32}.light.y{background:#F5B400}.light.r{background:#E60012}
+.pill.wt{font-weight:700}
 .hdr{display:flex;align-items:end;gap:12px;flex-wrap:wrap;margin-bottom:16px}
 /* login */
 .login{min-height:100%;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
@@ -328,7 +327,7 @@ button.aud{border-color:var(--red);color:var(--redd);font-weight:700;white-space
  table.rt tr{display:block;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:6px 14px;margin-bottom:10px}
  table.rt td{display:grid;grid-template-columns:92px minmax(0,1fr);gap:10px;align-items:start;padding:7px 0!important;border-bottom:1px solid var(--line);min-width:0!important;text-align:left!important}
  table.rt td::before{content:attr(data-l);color:var(--mute);font-size:13px;line-height:1.8}
- table.rt td>.pill,table.rt td>.btn,table.rt td>.light,table.rt td>.gb{justify-self:start}table.rt td:last-child{border-bottom:0}table.rt td.nil{display:none}table.rt td.full,table.rt td:first-child,table.rt td[data-l=""],table.rt td:has(.pcn){display:block}table.rt td:first-child::before,table.rt td.full::before,table.rt td[data-l=""]::before{display:none}table.rt td:first-child{font-size:16px}
+ table.rt td>.pill,table.rt td>.btn,table.rt td>.gb{justify-self:start}table.rt td:last-child{border-bottom:0}table.rt td.nil{display:none}table.rt td.full,table.rt td:first-child,table.rt td[data-l=""],table.rt td:has(.pcn){display:block}table.rt td:first-child::before,table.rt td.full::before,table.rt td[data-l=""]::before{display:none}table.rt td:first-child{font-size:16px}
  table.rt td[data-l="操作"]{display:flex;flex-wrap:wrap;gap:8px}table.rt td[data-l="操作"]::before{display:none}table.rt td[data-l="操作"] button{flex:1 1 40%}
  table.keep th,table.keep td{padding:8px 6px;min-width:0}table.keep{font-size:14px}table.keep input{width:58px!important;padding:4px 6px;min-height:40px}
  .tbl:has(th:nth-child(6)) th:nth-child(1),.tbl:has(th:nth-child(6)) td:nth-child(1),.tbl:has(th:nth-child(6)) th:nth-child(3),.tbl:has(th:nth-child(6)) td:nth-child(3){display:none}

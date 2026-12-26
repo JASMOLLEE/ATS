@@ -18,7 +18,7 @@ function home(){
   T.splice(0,T.length,...T.filter(t=>/電訪|回撥|聯絡/.test(t[2])));
   T.sort((a,b)=>a[0]-b[0]);
   const pool=S.cands.filter(c=>!c.owner&&c.stage!=='reject');
-  const pend=S.cands.filter(c=>c.review?.state==='pending');
+  const pend=S.cands.filter(waiting).sort(byWait);
   const td=dayStart(now),calls=S.cands.filter(c=>c.callAppt&&!c.callAppt.done&&c.stage!=='reject'&&dayStart(c.callAppt.at)===td).sort((a,b)=>a.callAppt.at-b.callAppt.at);
   const st=outStats();
   const tiles=isMsg()?[['待辦',T.length,'',T.length>0],['我負責中',mine.length],['待認領',pool.length,'#list'],['今日發送',st.today,'#sent'],['近 7 天約到電訪',st.appts,'#calls']]:[['待辦',T.length,'',T.length>0],['今日電訪',calls.length,'#calls'],['我負責中',mine.length],['等主管審核',pend.length],['本月已到職',S.cands.filter(c=>c.onboard?.done).length]];
@@ -28,5 +28,5 @@ function home(){
   <section class="card"><div class="row"><h2>我的待辦</h2><span class="pill ${T.length?'a':''}">${T.length}</span></div><ul class="todo">${T.map(([,k,l,c,d,hr])=>`<li><span class="pill ${k}">${l}</span><a href="${hr||'#cand-'+c.id}">${esc(c.name)}</a><span class="mute small">${esc(d)}</span></li>`).join('')||'<li class="mute">沒有待辦</li>'}</ul>
   ${pool.length?`<p style="margin-bottom:0"><a href="#list" data-a="poolview">還有 ${pool.length} 位待認領 →</a></p>`:''}</section></div>
   <div class="stack"><section class="card"><h2>招募漏斗</h2>${funnel()}</section>
-  <section class="card"><h2>等待主管審核</h2><ul class="todo">${pend.map(c=>`<li>${light(c)}<a href="#cand-${c.id}">${esc(c.name)}</a><span class="mute small">${waitTxt(c)}｜${UN(c.owner)}</span></li>`).join('')||'<li class="mute">無</li>'}</ul></section></div></div>`)}
+  <section class="card"><h2>等待主管審核</h2><ul class="todo">${pend.map(c=>`<li><a href="#cand-${c.id}">${esc(c.name)}</a>${light(c)}<span class="mute small">${UN(c.owner)}</span></li>`).join('')||'<li class="mute">無</li>'}</ul></section></div></div>`)}
 

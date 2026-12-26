@@ -68,6 +68,16 @@ function make(now = Date.now(), opt = {}) {
     C('劉俊傑', { owner: P.p1, stage: 'phone', status: '電訪完成，待主管審核', reached: ['invite', 'phone'], callAppt: appt(-1, 14, 0, P.p1, P.m1, { done: true }),
       summary: { points: ['有居家修繕與業務經驗', '可配合外勤與輪班', '期望月薪 4 萬'], fit: 82, rec: '推薦', comment: '經驗相符，溝通清楚', todo: '確認到職日', at: now - 20 * H },
       review: { state: 'pending', sentAt: now - 19 * H, note: '' } }),
+    // 等主管審核的時間差很多：看「等多久」的文字與「等越久越上面」的排序（4 天、50、10、2 小時；上面三筆是 60、30、19 小時）
+    ...[['鍾佩珊', 96, P.p2, '台中市', '西屯區', '寢具門市 銷售 3 年：床墊與寢具介紹、到府量測', '推薦', 80],
+      ['涂家豪', 50, P.p3, '台南市', '東區', '系統家具 業務 2 年：到府丈量、報價與簽約', '推薦', 76],
+      ['簡郁婷', 10, P.p1, '桃園市', '桃園區', '電信門市 銷售 4 年：櫃台接待、方案說明', '待確認', 68],
+      ['古承翰', 2, P.p2, '新北市', '板橋區', '水電材料行 門市 5 年：材料介紹、客訴處理', '推薦', 84]].map(([n, h, o, county, dist, exp, rec, fit]) =>
+      C(n, { owner: o, stage: 'phone', status: '待主管審核', county, dist, region: county + dist, resumeText: '工作經歷\n' + exp, reached: ['invite', 'phone'],
+        callAppt: appt(-Math.ceil(h / 24) - 1, 14, 0, o, P.m1, { done: true }),
+        call: { rec: '', answers: { q2: { text: exp, pick: '' }, q6: { text: '可以外出到客戶家', pick: '可' }, q9: { text: '平日晚上和假日都可以', pick: '可' }, q11: { text: '住' + county + dist, pick: '' } } },
+        summary: { points: [exp], pros: [exp], cons: ['到職時間待確認'], fit, rec, comment: '', todo: '確認到職日', at: now - h * H },
+        review: { state: 'pending', sentAt: now - h * H, note: '' } })),
     // 待確認（通過後還沒排面談，滿 2 天會提醒）、面談結果
     C('方思穎', { owner: P.p1, ta: '3 居家產業', region: '桃園市中壢區', resumeText: '工作經歷\n五金行 門市人員 2 年：油漆、工具、水電材料銷售\n系統櫃公司 業務助理 1 年', stage: 'interview', status: '待排面試', reached: ['invite', 'phone', 'interview'], interview: { at: 0, store: '' }, callAppt: appt(-4, 11, 0, P.p1, P.m1, { done: true }),
       summary: { points: ['五金行門市 2 年', '可配合輪班'], fit: 81, rec: '推薦', comment: '', todo: '', at: now - 4 * D }, review: { state: 'pass', sentAt: now - 4 * D, decidedAt: now - 3 * D, note: '' } }),

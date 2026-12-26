@@ -118,8 +118,12 @@ const grade=(c,R)=>{const s=c.summary;if(!s)return 'C';const r=rbR(R),f=fitOf(c,
    fitOf／grade 每次都用「現在的評分標準」重算，主管之後改標準，舊的人分數就會跟著變，
    所以要比較「當時的分數 vs 後來的錄取結果」，必須在決定當下存一份不會再變的。 */
 const snapScore=c=>{const R=rbR(),s=scrOf(c,R);return {at:Date.now(),fit:fitOf(c,R),grade:grade(c,R),ph:phFit(c,R),rs:s?s.score:null,rec:c.summary?.rec||'',rw:R.rw,a:R.a,b:R.b,rub:S.rubric?.at||0}};
-const light=c=>{if(!c.review||c.review.state!=='pending')return '';const h=(Date.now()-c.review.sentAt)/H;const k=h>48?'r':h>24?'y':'g';return `<span class="light ${k}" title="已等待 ${Math.floor(h)} 小時"></span>`};
-const waitTxt=c=>{const h=Math.floor((Date.now()-c.review.sentAt)/H);return h<1?'剛送出':`已等待 ${h} 小時`};
+/* 等主管審核多久：直接寫時間，超過 24 小時黃底、超過 48 小時紅底 */
+const waiting=c=>c.review?.state==='pending';
+const waitTxt=c=>{const h=Math.max(0,Math.floor((Date.now()-c.review.sentAt)/H)),d=Math.floor(h/24);return h<1?'剛送出':d?`等 ${d} 天${h%24?` ${h%24} 小時`:''}`:`等 ${h} 小時`};
+const light=c=>{if(!waiting(c))return '';const h=(Date.now()-c.review.sentAt)/H;return `<span class="pill wt ${h>48?'r':h>24?'a':''}" title="等主管審核的時間">${waitTxt(c)}</span>`};
+/* 等主管審核的排最前面，等越久越上面；其他人維持原本順序 */
+const byWait=(a,b)=>waiting(a)&&waiting(b)?a.review.sentAt-b.review.sentAt:waiting(b)-waiting(a);
 const setStage=(c,st)=>{if(st!=='reject'&&!c.reached.includes(st))c.reached.push(st);c.stage=st};
 const fill=(tpl,c)=>tpl.replaceAll('{姓名}',c.name).replaceAll('{門市}',STORE).replaceAll('{職缺}',JOB).replaceAll('{面試時間}',c.interview?.at?fmtIv(c.interview.at):'（待定）');
 const chName=c=>c.stage==='invite'?'訊息班':'電話班';
