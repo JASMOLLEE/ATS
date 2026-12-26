@@ -13,7 +13,7 @@
 ## 二、絕對不要做
 - 不要提交或印出任何金鑰、`.env`、`server/.env`、真實應徵者資料、Excel／CSV 備份檔。`.gitignore` 已擋，不要用 `git add -f` 繞過。
 - 不要連正式 Supabase 或正式 AI；本機一律用 `npm run dev` 的假資料。要新情境就改 `dev/seed.js`。
-- 前端只可用 anon／publishable key，絕不可用 service_role。AI 金鑰只放環境變數（`server/.env`、Vercel）。
+- 前端只可用 anon／publishable key，絕不可用 service_role。AI 金鑰只放環境變數（`server/.env`、Vercel、Cloudflare Secret）。
 - 不要改、不要提交 `index.html`（自動產生的成品，合併後由 CI 重建）。
 - 不要碰資料表的 RLS；要改資料表就「新增」一個 `.sql` 檔，不改舊檔。
 - 不要直接改 `main`，不要自己合併 PR。

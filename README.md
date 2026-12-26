@@ -54,6 +54,9 @@ node server.js           # 需要 Node 18+，無須 npm install
 ## 預設測試帳號
 `seed_users.sql` 一次建立 Ally（主管）、陳宏哲、胡心菱、張睿恩、李沂薫、李妍儒（實習生）、總監 七個帳號，通關碼 `ats2026`。正式使用前請更換通關碼。
 
+## 部署到 Cloudflare
+見 `docs/Cloudflare部署.md`。
+
 ## AI（Vercel 版）
 Vercel → Project → Settings → Environment Variables 新增 `ANTHROPIC_API_KEY`（Claude Console 的金鑰），Redeploy。網站會呼叫同網域的 `/api/ai/*`（`api/ai/[action].js`，Supabase 登入驗證後才能用），金鑰不會進網頁。功能：電訪逐字稿填答、重點摘要、104 訊息助手。本機也可用 `server/server.js` 接實驗室 Qwen。
 

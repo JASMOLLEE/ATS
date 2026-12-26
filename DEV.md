@@ -29,7 +29,8 @@ src/style.css      全部樣式
 src/js/NN-*.js     程式，依檔名順序接起來（同一個作用域，順序有意義）
 build.js           建置：把 src 與兩個函式庫組成單一 index.html
 dev/               本機模擬後端 + 假資料
-api/ server/       AI 後端（Vercel / 本機）
+api/ server/       AI 後端（Vercel / Cloudflare / 本機）
+cloudflare/        Cloudflare 入口與部署準備
 *.sql              資料表與權限（改資料表請「新增」一個 .sql，不要改舊的）
 index.html         建置出來的成品（正式站直接用它；自動產生，PR 不要改它）
 ```

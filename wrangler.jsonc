@@ -1,0 +1,16 @@
+{
+  // Cloudflare 設定。金鑰不要寫在這裡：到 Cloudflare 後台的 Variables and Secrets 用 Secret 新增
+  "name": "ats",
+  "main": "cloudflare/worker.js",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "build": { "command": "node cloudflare/build.js" },
+  "assets": { "directory": "public", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
+  // 固定從東京送出 AI 請求，避免從有地區限制的機房（例如香港）送出
+  "placement": { "region": "aws:ap-northeast-1" },
+  // 每天 19:00 UTC＝台北凌晨 3 點
+  "triggers": { "crons": ["0 19 * * *"] },
+  "vars": { "CLOUDFLARE": "1" },
+  // 不記錄請求網址：104 擴充功能的網址會帶姓名與登入憑證
+  "observability": { "enabled": true, "logs": { "invocation_logs": false } }
+}

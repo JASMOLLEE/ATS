@@ -808,6 +808,8 @@ let me=null,authMsg='';
 let AI_URL='';try{AI_URL=localStorage.getItem('tlw-ats-ai')||''}catch(e){}
 const AI_CANDS=AI_URL?[AI_URL]:[location.origin,'http://localhost:8787'];
 let aiInfo={ok:false};
+/* 金鑰要到哪裡設定，依網站放在哪個平台 */
+const aiEnvAt=()=>aiInfo.host==='Cloudflare'?'Cloudflare → Workers → 這個網站 → Settings → Variables and Secrets':'Vercel → Settings → Environment Variables';
 async function aiCheck(){for(const u of AI_CANDS){try{const r=await fetch(u+'/api/ai/status');if(r.ok){const j=await r.json();if(j&&j.ok){AI_URL=u;aiInfo=j;return}}}catch(e){}}aiInfo={ok:false}}
 async function aiCall(path,body){const {data}=await sb.auth.getSession();const tok=data.session?.access_token;if(!tok)throw new Error('登入已過期，請重新登入');
   let r;try{r=await fetch(AI_URL+path,{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+tok},body:JSON.stringify(body)})}catch(e){throw new Error('連不到本機 AI 後端（'+AI_URL+'）')}
@@ -1354,7 +1356,7 @@ const judgeBox=c=>{const j=c.call.judge||{};return `<div class="aibox" style="ma
   <label class="small mute">初判結果<select data-judge="rec">${opts(REC,j.rec||'',aiInfo.ok&&aiInfo.configured?'未選（由 AI 依通話記錄判斷）':'未選（以「待確認」送出）')}</select></label>
   <label class="small mute" style="display:block;margin-top:8px">初判原因<textarea data-judge="comment" placeholder="例如：有門市銷售經驗，可配合外勤與輪班">${esc(j.comment||'')}</textarea></label></div>`};
 const aiBox=()=>{const on=aiInfo.ok&&aiInfo.configured;
-  const why=!aiInfo.ok?'找不到 AI 服務（/api/ai）。請確認 Vercel 已部署最新版並 Redeploy；本機使用則要先啟動 server。':!aiInfo.configured?'AI 服務已連上，但後端還沒有金鑰。請到 Vercel → Settings → Environment Variables 新增 ANTHROPIC_API_KEY，存檔後 Redeploy。':'';
+  const why=!aiInfo.ok?'找不到 AI 服務（/api/ai）。請確認網站已部署最新版；本機使用則要先啟動 server。':!aiInfo.configured?'AI 服務已連上，但後端還沒有金鑰。請到 '+aiEnvAt()+' 新增 ANTHROPIC_API_KEY，存檔後重新部署。':'';
   return `<div class="aibox"><p class="small" style="margin:0 0 6px"><b>逐字稿</b>${aiInfo.ok?`　<span class="pill ${aiInfo.configured?'gr':'a'}">${aiInfo.configured?esc(aiInfo.provider+'｜'+aiInfo.model):'後端未設定金鑰'}</span>`:'　<span class="pill a">AI 服務未連線</span>'}</p>
   ${on?'':`<div class="banner" style="margin:0 0 8px"><b>目前不能使用「AI 填入各題」：</b>${why}</div>`}
   <textarea id="f-tr" rows="3" placeholder="貼上逐字稿，AI 會參考已填內容與履歷，產出各題完整回答" ${on?'':'disabled'}></textarea><div class="row" style="margin-top:6px"><input type="file" id="f-trf" accept=".txt,.srt,.vtt,text/plain" style="flex:1 1 180px" ${on?'':'disabled'}><span class="small mute">.txt／.srt／.vtt</span><button class="p" data-a="aifill" ${on?'':'disabled title="'+esc(why)+'"'}>AI 產出完整回答</button></div></div>`};
@@ -2012,7 +2014,7 @@ async function audPlay(id){const c=byId(id),a=c?.call?.audio;if(!audLive(a))retu
   x.addEventListener('error',()=>{if(x.getAttribute('src'))st.textContent='播放失敗，錄音可能已刪除或格式不支援'});x.addEventListener('canplay',()=>{st.textContent=''});x.addEventListener('play',()=>{x.playbackRate=+p.querySelector('select').value});
   try{const {data,error}=await sb.storage.from(AUD_B).createSignedUrl(a.path,Math.max(60,Math.min(3600,Math.floor((audEnd(a)-Date.now())/1e3))));if(error)throw error;if(audNow!==id)return;x.src=data.signedUrl;x.play().catch(()=>{st.textContent='請按播放鍵開始'})}
   catch(e){if(audNow===id)st.textContent='打不開錄音：'+(/not found/i.test(e.message||'')&&!/bucket/i.test(e.message)?'檔案已刪除，或你沒有權限':audErr(e.message||String(e)))}}
-/* 滿 7 天的檔案：每天由 Vercel 排程刪除；這裡在登入時再補刪一次，排程沒跑也不會留著 */
+/* 滿 7 天的檔案：每天由網站的排程刪除；這裡在登入時再補刪一次，排程沒跑也不會留著 */
 async function audPurge(){try{const {data,error}=await sb.rpc('expired_audio');if(error||!Array.isArray(data)||!data.length)return;await audRemove(data)}catch(e){}}
 document.addEventListener('change',e=>{const t=e.target;if(t.dataset.aud){const f=t.files[0];t.value='';audUp(t.dataset.aud,f)}});
 /* ---------- 履歷檔案：由 104 書籤帶入的內容自動產生（沒有手動上傳），存在 Supabase 私有空間 resume-files（規則見 resume.sql） ---------- */
@@ -2688,7 +2690,7 @@ function adminPage(){const tab=view.at||'log';let pane;
      +(usageErr?`<div class="banner">讀不到用量紀錄：${esc(usageErr)}。請在 Supabase SQL Editor 執行 <b>admin2.sql</b> 建立 ai_usage 資料表；建立後新的 AI 呼叫才會開始累計。</div>`:'')
      +dk([['近 30 天輸入 tokens',sum(inD(30),'in_tokens').toLocaleString(),''],['近 30 天輸出 tokens',sum(inD(30),'out_tokens').toLocaleString(),''],['失敗次數（30 天）',inD(30).filter(x=>!x.ok).length,'次'],['累計呼叫',U.length,'次']],0)
      +`<div class="d2"><div class="dcard"><h3>依功能</h3>${dtbl(['功能','次數'],byA.map(([l,n])=>[esc(AN[l]||l),n]),'尚無紀錄')}</div><div class="dcard"><h3>依使用者</h3>${dtbl(['使用者','次數'],byU.map(([l,n])=>[esc(l),n]),'尚無紀錄')}</div></div>`
-     +dsec('API 設定與擴充','',`<div class="dcard" style="margin-top:0"><ul class="todo" style="margin:0"><li><b>金鑰</b><span>Vercel → Settings → Environment Variables：<code>ANTHROPIC_API_KEY</code>（${aiInfo.configured?'已設定':'<b style="color:#C4000F">未設定</b>'}）</span></li><li><b>模型</b><span><code>ANTHROPIC_MODEL</code>，沒設定時用 claude-haiku-5-5</span></li><li><b>已接功能</b><span>/api/ai/fill（逐字稿填答）、/api/ai/summary（電訪摘要）、/api/ai/reply（回覆建議）、classify（訊息分類）、screen（履歷預審與追問）、interview（面試題）、rejects（退件分析）、weekly（週報）、card（制式化圖卡與推薦點／疑慮點）</span></li><li><b>改設定後</b><span>在 Vercel 重新部署（Redeploy）才會生效</span></li></ul><p class="small mute" style="margin:10px 0 0">想新增 AI 功能，告訴開發者即可，會新增一個 /api/ai/ 端點並自動計入這裡的用量。</p></div>`)}
+     +dsec('API 設定與擴充','',`<div class="dcard" style="margin-top:0"><ul class="todo" style="margin:0"><li><b>金鑰</b><span>${aiEnvAt()}：<code>ANTHROPIC_API_KEY</code>（${aiInfo.configured?'已設定':'<b style="color:#C4000F">未設定</b>'}）</span></li><li><b>模型</b><span><code>ANTHROPIC_MODEL</code>，沒設定時用 claude-haiku-5-5</span></li><li><b>已接功能</b><span>/api/ai/fill（逐字稿填答）、/api/ai/summary（電訪摘要）、/api/ai/reply（回覆建議）、classify（訊息分類）、screen（履歷預審與追問）、interview（面試題）、rejects（退件分析）、weekly（週報）、card（制式化圖卡與推薦點／疑慮點）</span></li><li><b>改設定後</b><span>重新部署才會生效</span></li></ul><p class="small mute" style="margin:10px 0 0">想新增 AI 功能，告訴開發者即可，會新增一個 /api/ai/ 端點並自動計入這裡的用量。</p></div>`)}
   return shell('admin',`<h1 class="dh1">管理中心</h1><p class="dsub">帳號、異動紀錄、版本還原、備份與 AI 用量</p>${tab==='bk'?'':bkBanner()}<div class="dtabs">${AH.map(([k,l])=>`<button data-a="atab" data-v="${k}" class="${tab===k?'on':''}">${l}</button>`).join('')}</div>${pane}`)}
 
 /* ---------- 優點／缺點評估 ---------- */
