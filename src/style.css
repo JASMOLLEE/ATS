@@ -452,6 +452,12 @@ textarea.ref{color:#7A5A2E;background:#FFFAF2;border:1px dashed #D9A066}.refn{di
 @media(max-width:760px){.fcg{grid-template-columns:minmax(0,1fr);gap:8px}.qa{grid-template-columns:minmax(0,1fr)}.cbrow{margin-left:0;flex:1 1 100%}.cbrow input{flex:1}.cbm button{flex:1}.cbm .tel{flex:1 1 100%}.hdr #f-phsel{max-width:none;flex:1 1 100%;order:3}}
 .qr .locrow{display:flex;flex-wrap:wrap}.qr .locrow .geo{flex:1 1 260px}.qr .locrow>*{min-width:0}.qa .qn{background:#EFEBE4;color:#444}
 .kcmiss .banner{font-size:14px}
+.qbar{position:sticky;bottom:10px;z-index:20;display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 8px 8px 16px;box-shadow:0 6px 20px rgba(43,38,34,.16)}.qbar b{color:var(--red);font-size:18px}.qbar .okt{color:var(--grn);font-size:inherit}
+.mnote{border-left:4px solid var(--red)}.recb .audc{margin:10px 0}
+@media(max-width:900px){.qbar{bottom:calc(74px + env(safe-area-inset-bottom))}}
+/* 題目在上、回答在下 */
+.qa{grid-template-columns:minmax(0,1fr);gap:8px;padding:14px 0}.qa .qt{font-size:15px;line-height:1.6;color:#444}.qa .qr{gap:8px}.qa .qr>textarea{min-height:46px}
+.refn{justify-content:space-between}
 
 /* 104 回覆視窗的可約時段日曆 */
 .scal{display:grid;grid-template-columns:46px repeat(7,minmax(0,1fr));max-height:270px;overflow:auto;border:1px solid var(--line);border-radius:12px;margin-top:6px;position:relative;background:var(--panel);font-size:12px}

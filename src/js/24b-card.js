@@ -28,6 +28,7 @@ function kcStop(c){const L=kcMiss(c);if(!L.length)return false;save();render();k
 function kcLive(id){const c=byId(id);if(!c)return;const d=kcOf(c),el=h=>{const x=document.createElement('div');x.innerHTML=h;return x.firstElementChild};
   document.querySelectorAll(`[data-need][data-kid="${id}"]`).forEach(x=>{x.outerHTML=kcNeed(c,x.dataset.need,d)});
   document.querySelectorAll(`.kcmiss[data-kid="${id}"]`).forEach(x=>x.replaceWith(el(kcMissBox(c))));
+  document.querySelectorAll(`.qbar[data-kid="${id}"]`).forEach(x=>{const h=qBar(c);h?x.replaceWith(el(h)):x.remove()});
   document.querySelectorAll(`.fcj[data-kid="${id}"]`).forEach(x=>{if(!x.contains(document.activeElement))x.innerHTML=kcJ(c,x.dataset.j,d,view.kcEd===id)});
   document.querySelectorAll(`.kccnt[data-kid="${id}"]`).forEach(x=>{x.textContent=kcCnt(d)});
   document.querySelectorAll(`.fww[data-kid="${id}"]`).forEach(x=>{const o=x.open,n=el(fitWhy(c));n.open=o;x.replaceWith(n)})}
@@ -38,9 +39,8 @@ const kcJ=(c,k,d,ed)=>{const j=d.m[k];return ed&&j!=='none'?`<select data-kc="m_
 const kcCan=c=>isMgr()||(isHR()&&!rvLocked(c));
 const kcTa=(c,k,val,rows=1,ph='電訪沒有提到')=>`<textarea data-kc="${k}" data-kid="${c.id}" rows="${rows}" aria-label="${KC_NAME[k]}" placeholder="${ph}">${esc(val)}</textarea>`;
 /* 圖卡本體：姓名電話＋篩選標準＋工作條件。ed＝可編輯 */
-function kcBody(c,ed,brief){const d=kcOf(c),none='<span class="mute">—</span>';
+function kcBody(c,ed){const d=kcOf(c),none='<span class="mute">—</span>';
   const row=([k,t,s],crit)=>{return `<div class="fcr ${crit?'':'nf'}"><div class="fcl" ${s?`title="${s}"`:''}><b>${t}</b></div>${crit?`<div class="fcj" data-j="${k}" data-kid="${c.id}">${kcJ(c,k,d,ed)}</div>`:''}<div class="fct">${ed?kcTa(c,k,d.v[k]):crit&&d.m[k]!=='none'||!crit&&d.v[k]?esc(d.v[k]):rcV(c,k)?`<span class="rsv">履歷：${esc(rcV(c,k))}</span>`:none}</div></div>`};
-  if(brief&&!ed){/* 電訪頁：只列有內容的，其餘在題目上標必問 */const A=KC_CRIT.filter(([k])=>d.m[k]!=='none'||rcV(c,k)),B=KC_INFO.filter(([k])=>d.v[k]||rcV(c,k));return `<div class="fc"><div class="small mute kccnt" data-kid="${c.id}">${kcCnt(d)}</div>${A.length+B.length?`<div class="fcg" style="margin-top:8px">${A.map(x=>row(x,true)).join('')}${B.map(x=>row(x,false)).join('')}</div>`:`<p class="small mute" style="margin:8px 0 0">${c.resumeText?'還沒有內容，邊問邊填就會出現。':'還沒抓到履歷，邊問邊填就會出現。'}</p>`}</div>`}
   return `<div class="fc"><h4><span class="small mute kccnt" data-kid="${c.id}">${kcCnt(d)}</span></h4><div class="fcg">${KC_CRIT.map(x=>row(x,true)).join('')}</div><h4>地區、薪資與到職</h4><div class="fcg">${KC_INFO.map(x=>row(x,false)).join('')}</div></div>`}
 /* 推薦點、疑慮點、備註 */
 function kcPts(c,ed){const d=kcOf(c),busy=aiBusy.has('kc'+c.id),on=aiInfo.ok&&aiInfo.configured!==false,k=c.kc||{},ul=(a,cl)=>a.length?`<ul class="${cl}">${a.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'<span class="mute small">—</span>';
@@ -48,10 +48,10 @@ function kcPts(c,ed){const d=kcOf(c),busy=aiBusy.has('kc'+c.id),on=aiInfo.ok&&ai
   return `<div class="fcp"><div class="row" ${ed?'style="margin-top:10px"':''}>${src}<span class="sp"></span>${ed?`<button class="s" data-a="kcai" data-id="${c.id}" ${busy||!on?'disabled':''}>${busy?'AI 思考中…':'AI 重新思考'}</button>`:''}</div>
   <div class="fcp2"><div class="g"><h4>推薦點</h4>${ed?kcTa(c,'pros',d.pros.join('\n'),5,'一行一點'):ul(d.pros,'pp')}</div><div class="w"><h4>疑慮點</h4>${ed?kcTa(c,'cons',d.cons.join('\n'),5,'一行一點'):ul(d.cons,'pq')}</div></div>
   ${ed||d.memo?'<h4>備註</h4>':''}${ed?kcTa(c,'memo',d.memo,3,'選填'):d.memo?`<p style="margin:0;white-space:pre-wrap">${esc(d.memo)}</p>`:''}</div>`}
-/* 電訪頁：題目填好後在下方出現，實習生判斷後送主管 */
-function kcPanel(c){if(!isHR()||rvLocked(c))return '';const has=kcHas(c),on=rcAi(),b1=rcBusy.has(c.id),b2=aiBusy.has('kc'+c.id),ed=view.kcEd===c.id,s=scrOf(c),rc=c.ai?.rc;
-  return `<section class="card" id="kcp" data-kid="${c.id}"><div class="row"><h2><i class="stp">1</i>制式化圖卡</h2>${b1?'<span class="small mute">AI 讀履歷中…</span>':b2?'<span class="small mute">AI 整理中…</span>':rc?AI_TAG:''}<span class="sp"></span>${rcCan(c)&&!rc?`<button class="s p" data-a="rcai" data-id="${c.id}" ${b1?'disabled':''}>用履歷產生</button>`:''}${has?`<button class="s" data-a="kcfill" data-id="${c.id}" ${b2||!on?'disabled':''}>依電訪更新</button>`:''}<button class="s" data-a="kced" data-id="${c.id}">${ed?'完成編輯':'編輯'}</button></div>
-  ${kcBody(c,ed,true)}${recOf(c)?`<details class="zd"><summary><b>電訪紀錄</b></summary>${recView(c)}</details>`:''}<details class="zd"><summary><b>AI 履歷預審</b>${s?`（${s.score==null?'':s.score+' 分，'}${scrLv(s)[0]}）`:''}</summary>${screenCard(c)}</details></section>`}
+/* 電訪頁最後一段：送出前核對，實習生判斷後送主管 */
+function kcPanel(c){if(!isHR()||rvLocked(c))return '';const has=kcHas(c),on=rcAi(),b1=rcBusy.has(c.id),b2=aiBusy.has('kc'+c.id),ed=view.kcEd===c.id,rc=c.ai?.rc;
+  return `<section class="card" id="kcp" data-kid="${c.id}"><div class="row"><h2>核對圖卡</h2>${b1?'<span class="small mute">AI 讀履歷中…</span>':b2?'<span class="small mute">AI 整理中…</span>':rc?AI_TAG:''}<span class="sp"></span>${rcCan(c)&&!rc?`<button class="s p" data-a="rcai" data-id="${c.id}" ${b1?'disabled':''}>用履歷產生</button>`:''}${has?`<button class="s" data-a="kcfill" data-id="${c.id}" ${b2||!on?'disabled':''}>依電訪更新</button>`:''}<button class="s" data-a="kced" data-id="${c.id}">${ed?'完成編輯':'編輯'}</button></div>
+  ${kcBody(c,ed)}${recOf(c)?`<details class="zd"><summary><b>電訪紀錄</b></summary>${recView(c)}</details>`:''}</section>`}
 function kcRefresh(c){const sw=(id,h)=>{const p=document.getElementById(id);if(!p||p.dataset.kid!==c.id||p.contains(document.activeElement)||!h)return;
   const o=[...p.querySelectorAll('details[open]>summary')].map(x=>x.textContent.slice(0,4));p.outerHTML=h;document.getElementById(id).querySelectorAll('details>summary').forEach(x=>{if(o.includes(x.textContent.slice(0,4)))x.parentNode.open=true})};
   sw('kcp',kcPanel(c));sw('kcs',kcSend(c))}
