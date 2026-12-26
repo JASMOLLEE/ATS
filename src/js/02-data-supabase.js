@@ -1,12 +1,12 @@
 /* ---------- 資料：Supabase（四張表：candidates、duty、outreach、app_kv） ---------- */
 const cfg=(()=>{let c={};try{c=JSON.parse(localStorage.getItem(CKEY)||'{}')}catch(e){}return {url:SUPABASE_URL||c.url||'',key:SUPABASE_ANON_KEY||c.key||''}})();
 let sb=null;
-const emptyState=()=>({cands:[],trash:[],duty:[],outreach:[],offers:[],msgs:[],bank:DEF_BANK.map(x=>({...x})),scripts:{'全職':DEF_BANK.map(b=>b.id),'兼職':DEF_BANK.map(b=>b.id)},statuses:DEF_STATUSES.slice(),templates:DEF_TPL.map(x=>({...x})),goal:{text:'',by:'',at:0},regions:{},storeHC:JSON.parse(JSON.stringify(DEF_STOREHC)),aiRej:{at:0},rubric:{at:0},bkcfg:{at:0,roles:['hr','mgr']},bklog:{at:0,list:[]},mig:0});
+const emptyState=()=>({cands:[],trash:[],duty:[],outreach:[],offers:[],msgs:[],bank:DEF_BANK.map(x=>({...x})),scripts:{'全職':DEF_BANK.map(b=>b.id),'兼職':DEF_BANK.map(b=>b.id)},statuses:DEF_STATUSES.slice(),templates:DEF_TPL.map(x=>({...x})),goal:{text:'',by:'',at:0},regions:{},storeHC:JSON.parse(JSON.stringify(DEF_STOREHC)),aiRej:{at:0},rubric:{at:0},bkcfg:{at:0,roles:['hr','mgr']},bklog:{at:0,list:[]},seen:{at:0,list:{}},mig:0});
 let S=emptyState();
 let loaded=false,syncState='',syncErr='';
-const KV=['bank','scripts','statuses','templates','goal','regions','storeHC','aiRej','rubric','bkcfg','bklog','mig'];
+const KV=['bank','scripts','statuses','templates','goal','regions','storeHC','aiRej','rubric','bkcfg','bklog','seen','mig'];
 /* 還沒人存過就不送出預設值，免得蓋掉別人剛存的 */
-const KV_LAZY=['rubric','bkcfg','bklog'];
+const KV_LAZY=['rubric','bkcfg','bklog','seen'];
 const dutyId=x=>`${x.u}|${x.d}|${x.s}${x.g?'|'+x.g:''}`;
 const COLL={candidates:{get:()=>S.cands.concat(S.trash),set:v=>{S.cands=v.filter(x=>!x.del);S.trash=v.filter(x=>x.del)},id:x=>x.id},duty:{get:()=>S.duty,set:v=>S.duty=v,id:dutyId},outreach:{get:()=>S.outreach,set:v=>S.outreach=v,id:x=>x.id},offers:{get:()=>S.offers,set:v=>S.offers=v,id:x=>x.id},msgs:{get:()=>S.msgs,set:v=>S.msgs=v,id:x=>x.id},
   /* 評分標準還沒人存過就不送出預設值，免得蓋掉主管剛存的 */
