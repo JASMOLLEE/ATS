@@ -27,7 +27,7 @@ function render(){if(/^#offer=/.test(location.hash))return;const app=document.ge
   else if(h==='import'&&isHR())html=importPage();
   else if(route==='card'&&isMgr())html=cardPage();
   else if(route==='region')html=regionPage();
-  else if(h==='tools'&&isMsg())html=importPage(true);
+  else if(h==='tools'&&isHR())html=importPage(true);
   else if(h==='helper'&&isMsg())html=helperPage();
   else if(h==='dash'&&isDir())html=dash();
   else if(h==='pending'&&isMgr())html=pendingPage();

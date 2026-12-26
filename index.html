@@ -1036,7 +1036,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){const d=document.qu
 /* 選單依使用場景分組，組內照工作先後排；第三格為 1 的組平常用不到，桌機收進左下角設定選單。手機「更多」用同一份 */
 const navGroups=pend=>{const P=['人選',[['find','找人'],['list','候選人'],['hist','歷史人選庫',tellWait().length]]],roster=['roster','排班'],calls=['calls','電訪行事曆'];
   if(isMsg())return [['',[['home','首頁']]],['邀約與約時間',[['import','104 一鍵帶入'],calls,['sent','發送登記'],roster,['ask','補問',askWait().length]]],P,['招募方向',[['region','各地招募']],1],['紀錄與成效',[['perf','我的招募成效'],['analysis','錄取分析'],['trash','刪除紀錄']],1],['設定',[['rubric','評分標準'],['tools','功能設定']],1]];
-  if(isHR())return [['',[['home','首頁']]],['電訪',[['phone','電訪頁'],calls,roster]],P,['招募方向',[['region','各地招募']],1],['紀錄與成效',[['perf','我的招募成效'],['analysis','錄取分析'],['trash','刪除紀錄']],1],['設定',[['rubric','評分標準']],1]];
+  if(isHR())return [['',[['home','首頁']]],['電訪',[['phone','電訪頁'],calls,roster]],P,['招募方向',[['region','各地招募']],1],['紀錄與成效',[['perf','我的招募成效'],['analysis','錄取分析'],['trash','刪除紀錄']],1],['設定',[['rubric','評分標準'],['tools','功能設定']],1]];
   return [['審核與面談',[['pending','待審核',pend],['confirm','待確認',cfmList().length],['result','面談結果',resWait().length]]],['電訪',[['calls','電訪行事曆'],['review','已完成電訪'],roster]],P,['招募方向',[['region','各地招募'],['msgs','訊息']],1],['紀錄',[['analysis','錄取分析'],['log','操作紀錄'],['trash','刪除紀錄']],1],['設定',[['rubric','評分標準']],1]]};
 /* 每組可收合，收合狀態記在這台電腦（view.ngc）；目前頁面所在的組一律展開 */
 const navGrp=(t,L,active)=>{const A=L.map(([h,l,n])=>`<a href="#${h}" class="${active===h?'on':''}" ${active===h?'aria-current="page"':''}>${l}${n?`<b>${n}</b>`:''}</a>`).join('');if(!t)return `<div class="ng">${A}</div>`;
@@ -3013,7 +3013,7 @@ function render(){if(/^#offer=/.test(location.hash))return;const app=document.ge
   else if(h==='import'&&isHR())html=importPage();
   else if(route==='card'&&isMgr())html=cardPage();
   else if(route==='region')html=regionPage();
-  else if(h==='tools'&&isMsg())html=importPage(true);
+  else if(h==='tools'&&isHR())html=importPage(true);
   else if(h==='helper'&&isMsg())html=helperPage();
   else if(h==='dash'&&isDir())html=dash();
   else if(h==='pending'&&isMgr())html=pendingPage();
