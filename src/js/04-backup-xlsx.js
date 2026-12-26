@@ -112,6 +112,10 @@ function restoreFile(){}
 
 const land=()=>isDir()?'dash':isAdm()?'admin':isMgr()?'pending':'home';
 const grade=(c,R)=>{const s=c.summary;if(!s)return 'C';const r=rbR(R),f=fitOf(c,r);return s.rec!=='不推薦'&&f>=r.a?'A':s.rec!=='不推薦'&&f>=r.b?'B':'C'};
+/* 凍結分數：主管按「通過／不通過」的當下，把分數拍成照片存起來。
+   fitOf／grade 每次都用「現在的評分標準」重算，主管之後改標準，舊的人分數就會跟著變，
+   所以要比較「當時的分數 vs 後來的錄取結果」，必須在決定當下存一份不會再變的。 */
+const snapScore=c=>{const R=rbR(),s=scrOf(c,R);return {at:Date.now(),fit:fitOf(c,R),grade:grade(c,R),ph:phFit(c,R),rs:s?s.score:null,rec:c.summary?.rec||'',rw:R.rw,a:R.a,b:R.b,rub:S.rubric?.at||0}};
 const light=c=>{if(!c.review||c.review.state!=='pending')return '';const h=(Date.now()-c.review.sentAt)/H;const k=h>48?'r':h>24?'y':'g';return `<span class="light ${k}" title="已等待 ${Math.floor(h)} 小時"></span>`};
 const waitTxt=c=>{const h=Math.floor((Date.now()-c.review.sentAt)/H);return h<1?'剛送出':`已等待 ${h} 小時`};
 const setStage=(c,st)=>{if(st!=='reject'&&!c.reached.includes(st))c.reached.push(st);c.stage=st};
