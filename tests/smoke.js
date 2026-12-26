@@ -58,6 +58,14 @@ const NOISE=/\/api\/ai\/|ERR_CONNECTION_REFUSED|Failed to load resource/;
     await mr.click('[data-a=rstab][data-v=done]');await mr.waitForTimeout(300);
     const declined=await mr.locator('.cfr:has-text("潘柏安")').count(),notHired=await mr.locator('.cfr:has-text("石雅文")').innerText();
     done('面談前婉拒不算不錄取、面談後不錄取照算',declined===0&&/不錄取/.test(notHired)&&!mr.errs.length,`潘柏安 ${declined} 筆、石雅文「${notHired.includes('不錄取')?'不錄取':'?'}」`+(mr.errs.length?' '+JSON.stringify(mr.errs.slice(0,2)):''));
+    // 備份匯出：主管可以下載，檔案是真的 xlsx 且候選人紀錄有資料；總監沒有按鈕
+    {const bm=await login('測試主管',false);await bm.locator('[data-a=backup]').first().evaluate(e=>e.click());await bm.waitForSelector('[data-a=bkdl]');
+      const warn=await bm.locator('.banner:has-text("個資")').count();
+      const [bd]=await Promise.all([bm.waitForEvent('download'),bm.click('[data-a=bkdl]')]);const bp=await bd.path(),bbuf=require('fs').readFileSync(bp);
+      const EX=require('exceljs'),wb=new EX.Workbook();await wb.xlsx.load(bbuf);const ws=wb.getWorksheet('1 候選人紀錄');
+      done('備份匯出',warn===1&&bbuf.subarray(0,2).toString()==='PK'&&/\.xlsx$/.test(bd.suggestedFilename())&&!!ws&&ws.actualRowCount>5&&!bm.errs.length,JSON.stringify([warn,bd.suggestedFilename(),ws&&ws.actualRowCount,bm.errs]));
+      const bdr=await login('測試總監',false);let got=false;bdr.on('download',()=>got=true);await bdr.evaluate(()=>{const x=document.createElement('button');x.dataset.a='bkdl';x.id='fake-bk';document.body.appendChild(x)});await bdr.click('#fake-bk');await bdr.waitForTimeout(1500);
+      done('總監沒有備份按鈕，硬點也下載不了',await bdr.locator('[data-a=backup]').count()===0&&!got&&!bdr.errs.length,String(got))}
     await b.close();
   }finally{stop()}
   process.exit(bad?1:0);

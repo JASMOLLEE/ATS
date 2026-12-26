@@ -86,7 +86,7 @@ function shiftRows(){const out=[];const byUD={};(S.duty||[]).forEach(x=>{(byUD[x
   const byO={};(S.outreach||[]).forEach(x=>{const k=x.u+'|'+x.d;(byO[k]=byO[k]||[]).push(x)});
   Object.entries(byO).forEach(([k,L])=>{const [u,d]=k.split('|');const n=L.reduce((a,x)=>a+x.n,0);const inv=L.filter(x=>x.kind==='invite').reduce((a,x)=>a+x.n,0);out.push([d,UN(u),'訊息班','','','',n,'','',`主動邀約 ${inv}／回覆應徵 ${n-inv}`+L.filter(x=>x.note).map(x=>'｜'+x.note).join('')])});
   return out.sort((a,b)=>a[0].localeCompare(b[0])||a[2].localeCompare(b[2])||a[1].localeCompare(b[1]))}
-async function buildBackup(){if(!window.ExcelJS)throw new Error('Excel 元件沒有載入，請確認網路後重新整理');
+async function buildBackup(){if(!window.ExcelJS)throw new Error('Excel 元件沒有載入，請重新整理頁面再試（元件已內建，不需要網路）');
   const wb=new ExcelJS.Workbook();wb.creator='特力屋ATS';wb.created=new Date();
   const all=S.cands.slice().sort((a,b)=>(a.createdAt||0)-(b.createdAt||0));
   const msgDecl=all.filter(c=>c.reject?.reason==='訊息婉拒'),main=all.filter(c=>c.reject?.reason!=='訊息婉拒');
@@ -107,6 +107,7 @@ async function downloadBackup(){try{setSync(syncState);const {name,buf,n}=await 
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast(`已下載備份（${n} 位候選人）`)}catch(e){console.error(e);toast('備份失敗：'+(e.message||e))}}
 function openRestore(){
   modal('備份',`<p class="small mute" style="margin:0">備份檔與「特力屋管家招募工作台」同格式（候選人紀錄、訊息婉拒清單、排班與當班回報），可直接用 Excel 或 Google 試算表開啟。</p>
+  <div class="banner">檔案裡有求職者的姓名、104 識別碼、履歷連結、期望薪資與婉拒原因，屬於個資。只存在公司允許的電腦，不要轉寄、不要上傳到公開或個人雲端，用完請刪除。</div>
   <div><button type="button" class="p" data-a="bkdl" style="min-height:44px">下載備份檔（.xlsx）</button></div>`,()=>{},'關閉')}
 function restoreFile(){}
 

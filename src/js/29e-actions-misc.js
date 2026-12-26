@@ -32,7 +32,7 @@ ACT_PARTS.push(({e,b,a,c})=>({
      if(/service_role|sb_secret_/i.test(k)||(()=>{try{return JSON.parse(atob(k.split('.')[1])).role==='service_role'}catch(e){return false}})()){er.textContent='這是 service_role／secret 金鑰，不能用在網頁。請改用 anon（publishable）key';return}
      try{localStorage.setItem(CKEY,JSON.stringify({url:u,key:k}))}catch(e){}location.reload()},
    resetcfg(){try{localStorage.removeItem(CKEY)}catch(e){}location.reload()},
-   bkdl(){downloadBackup()},
+   bkdl(){if(!(isHR()||isMgr()))return toast('這個角色不能下載備份檔');downloadBackup()},
    newcand(){modal('新增候選人',`<label>姓名<input name="name" id="f-cn" required></label>
     <div class="grid2" style="gap:8px"><label>電話<input name="phone" inputmode="tel"></label><label>職缺類型<select name="jt"><option>全職</option><option>兼職</option></select></label>
     <label>來源<select name="src"><option>104 主動邀約</option><option>104 應徵</option><option>手動建檔</option></select></label>
