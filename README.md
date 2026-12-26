@@ -57,18 +57,18 @@ node server.js           # 需要 Node 18+，無須 npm install
 ## 部署到 Cloudflare
 見 `docs/Cloudflare部署.md`。
 
-## AI（Vercel 版）
-Vercel → Project → Settings → Environment Variables 新增 `ANTHROPIC_API_KEY`（Claude Console 的金鑰），Redeploy。網站會呼叫同網域的 `/api/ai/*`（`api/ai/[action].js`，Supabase 登入驗證後才能用），金鑰不會進網頁。功能：電訪逐字稿填答、重點摘要、104 訊息助手。本機也可用 `server/server.js` 接實驗室 Qwen。
+## AI（Cloudflare）
+Cloudflare → Workers → `ats` → Settings → Variables and Secrets，用 **Secret** 新增 `ANTHROPIC_API_KEY`（Claude Console 的金鑰），按 Deploy。網站會呼叫同網域的 `/api/ai/*`（`api/ai/[action].js`，Supabase 登入驗證後才能用），金鑰不會進網頁。功能：電訪逐字稿填答、重點摘要、104 訊息助手。本機也可用 `server/server.js` 接實驗室 Qwen。
 
 ## 104 書籤小工具（免安裝擴充功能）
 系統「104 一鍵帶入」頁有一顆橘色按鈕，拖到瀏覽器書籤列即可。在 104 搜尋結果頁／履歷頁點書籤，會開啟系統的確認頁（查重後一鍵建檔或標記訊息婉拒）。只抓姓名、識別碼、履歷連結、最近經歷、希望工作地，不含年齡與性別。
 
 ## 通話錄音轉逐字稿（選填）
-在 Vercel 環境變數新增 `STT_API_KEY`（OpenAI 金鑰，用 Whisper 轉中文），Redeploy。電訪頁選錄音檔後，瀏覽器會先轉成 16kHz 單聲道、每 75 秒切一段傳到 `/api/ai/transcribe`，轉完的逐字稿直接交給 AI 填入各題。逐字稿不會另外保存。音檔會存到 Supabase 的私有空間供主管播放，7 天後自動刪除，見下一節。
+在 Cloudflare 同一個地方用 Secret 新增 `STT_API_KEY`（OpenAI 金鑰，用 Whisper 轉中文），按 Deploy。電訪頁選錄音檔後，瀏覽器會先轉成 16kHz 單聲道、每 75 秒切一段傳到 `/api/ai/transcribe`，轉完的逐字稿直接交給 AI 填入各題。逐字稿不會另外保存。音檔會存到 Supabase 的私有空間供主管播放，7 天後自動刪除，見下一節。
 
 ## 電訪錄音（7 天自動刪除）
 1. Supabase SQL Editor 執行 `audio.sql`（建立私有空間 `call-audio` 與讀寫權限，可重複執行）。
-2. 刪檔排程寫在 `vercel.json`，部署後自動生效，每天呼叫一次 `/api/purge-audio`。可在 Vercel → Project → Settings → Cron Jobs 查看。
+2. 刪檔排程寫在 `wrangler.jsonc` 的 `crons`，部署後自動生效，每天台北凌晨 3 點執行一次。可在 Cloudflare → Workers → `ats` → Settings → Triggers 查看。
 3. 沒有設定 `STT_API_KEY` 也能上傳與播放。
 
 ## 履歷原檔

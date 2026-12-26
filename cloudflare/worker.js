@@ -1,14 +1,14 @@
-// Cloudflare 入口：把 api/ 底下原本給 Vercel 用的三支程式接到 Cloudflare Workers。
-// 功能邏輯都在 api/ 與 server/ai-core.js，兩個平台共用同一份；這裡只做格式轉換。
+// Cloudflare 入口：把 api/ 底下的三支程式接到 Cloudflare Workers。
+// 功能邏輯都在 api/ 與 server/ai-core.js；這裡只做格式轉換。
 // 網頁（public/index.html）由 Cloudflare 直接回應，不經過這支程式（見 wrangler.jsonc 的 run_worker_first）。
 import ai from '../api/ai/[action].js';
 import bridge from '../api/bridge.js';
 import purge from '../api/purge-audio.js';
 
-const MAX_BODY = 4.5 * 1024 * 1024; // 和 Vercel 的上限一致
+const MAX_BODY = 4.5 * 1024 * 1024; // 單次請求內容上限
 const json = (code, o) => new Response(JSON.stringify(o), { status: code, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' } });
 
-/* 用 Vercel 的 (req, res) 寫法執行一支程式，回傳標準的 Response */
+/* 用 (req, res) 寫法執行一支程式，回傳標準的 Response */
 async function run(handler, request, query) {
   let body;
   if (!['GET', 'HEAD'].includes(request.method)) {

@@ -13,7 +13,7 @@
 ## 二、絕對不要做
 - 不要提交或印出任何金鑰、`.env`、`server/.env`、真實應徵者資料、Excel／CSV 備份檔。`.gitignore` 已擋，不要用 `git add -f` 繞過。
 - 不要連正式 Supabase 或正式 AI；本機一律用 `npm run dev` 的假資料。要新情境就改 `dev/seed.js`。
-- 前端只可用 anon／publishable key，絕不可用 service_role。AI 金鑰只放環境變數（`server/.env`、Vercel、Cloudflare Secret）。
+- 前端只可用 anon／publishable key，絕不可用 service_role。AI 金鑰只放環境變數（`server/.env`、Cloudflare Secret）。
 - 不要改、不要提交 `index.html`（自動產生的成品，合併後由 CI 重建）。
 - 不要碰資料表的 RLS；要改資料表就「新增」一個 `.sql` 檔，不改舊檔。
 - 不要直接改 `main`，不要自己合併 PR。
@@ -24,7 +24,7 @@
 - 按鈕寫 `data-a="動作"`，動作在 `29a`～`29g-actions-*.js`（每檔用 `ACT_PARTS.push(({e,b,a,c})=>({…}))` 登錄，`29z` 合併分派）。彈窗用 `modal(標題, HTML, 確定callback, 按鈕字)`。
 - 角色：`isMsg()`、`isHR()`、`isMgr()`、`isDir()`、`isAdm()`；新功能要想清楚每個角色看不看得到。
 - 排班半小時一格，9:00–22:00 共 26 格。主色 `#EC6C00`。改之前先搜尋，不要憑印象。
-- 新 AI 端點加在 `server/ai-core.js` 的 `EXTRA`，Vercel 與本機後端會自動接上。
+- 新 AI 端點加在 `server/ai-core.js` 的 `EXTRA`，Cloudflare 與本機後端會自動接上。
 - 功能規格與使用流程在 `docs/`，改功能時一起更新。更多細節見 `DEV.md`。
 
 ## 四、工作流程

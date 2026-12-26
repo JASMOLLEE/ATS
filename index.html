@@ -808,8 +808,8 @@ let me=null,authMsg='';
 let AI_URL='';try{AI_URL=localStorage.getItem('tlw-ats-ai')||''}catch(e){}
 const AI_CANDS=AI_URL?[AI_URL]:[location.origin,'http://localhost:8787'];
 let aiInfo={ok:false};
-/* 金鑰要到哪裡設定，依網站放在哪個平台 */
-const aiEnvAt=()=>aiInfo.host==='Cloudflare'?'Cloudflare → Workers → 這個網站 → Settings → Variables and Secrets':'Vercel → Settings → Environment Variables';
+/* 金鑰要到哪裡設定 */
+const aiEnvAt=()=>'Cloudflare → Workers → 這個網站 → Settings → Variables and Secrets';
 async function aiCheck(){for(const u of AI_CANDS){try{const r=await fetch(u+'/api/ai/status');if(r.ok){const j=await r.json();if(j&&j.ok){AI_URL=u;aiInfo=j;return}}}catch(e){}}aiInfo={ok:false}}
 async function aiCall(path,body){const {data}=await sb.auth.getSession();const tok=data.session?.access_token;if(!tok)throw new Error('登入已過期，請重新登入');
   let r;try{r=await fetch(AI_URL+path,{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+tok},body:JSON.stringify(body)})}catch(e){throw new Error('連不到本機 AI 後端（'+AI_URL+'）')}

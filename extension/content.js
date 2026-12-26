@@ -275,8 +275,13 @@
     });
   }
 
+  /* 網站已搬到 Cloudflare：以前存過舊網址（*.vercel.app）的人自動換成新的 */
+  function moved(url) {
+    return /^https:\/\/[\w-]+\.vercel\.app\//i.test(url || '') ? 'https://ats.jerry940917.workers.dev/api/bridge' : url || '';
+  }
+
   async function callGas(method, paramsOrBody) {
-    const { gasUrl } = await chrome.storage.local.get(['gasUrl']);
+    const gasUrl = moved((await chrome.storage.local.get(['gasUrl'])).gasUrl);
     if (!gasUrl) return { ok: false, message: '尚未設定後端 API 網址' };
     return new Promise((resolve) => {
       chrome.runtime.sendMessage(
@@ -294,14 +299,14 @@
   }
 
   async function render(force = false) {
-    const { token, user, gasUrl = '' } = await chrome.storage.local.get(['token', 'user', 'gasUrl']);
+    const saved = await chrome.storage.local.get(['token', 'user', 'gasUrl']), { token, user } = saved, gasUrl = moved(saved.gasUrl);
 
     if (!token || !user || !gasUrl) {
       bodyWrap.innerHTML = `
         <div class="badge info">首次使用請填入後端 API 網址（自建系統或 GAS）並登入</div>
         <div>
           <label>後端 API 網址（自建系統或 GAS）</label>
-          <input id="in-gas" value="${escapeAttr(gasUrl || 'https://ats-delta-sooty.vercel.app/api/bridge')}" placeholder="https://你的網站/api/bridge" />
+          <input id="in-gas" value="${escapeAttr(gasUrl || 'https://ats.jerry940917.workers.dev/api/bridge')}" placeholder="https://你的網站/api/bridge" />
         </div>
         <div>
           <label>帳號（你的名字，例如：小美）</label>
