@@ -51,7 +51,14 @@ const NOISE=/\/api\/ai\/|ERR_CONNECTION_REFUSED|Failed to load resource/;
     const inP=mp.locator('.col[data-drop=phone] .kc',{hasText:kn}),moved=await inP.waitFor({timeout:4000}).then(()=>true,()=>false);await mp.click('#kbs button',{timeout:4000}).catch(()=>{});await mp.waitForTimeout(300);
     done('看板拖曳與復原',moved&&await inP.count()===0&&!mp.errs.length,kn);
     // 面談結果：對方在排面談前就婉拒（潘柏安），不能算「面試後不錄取」；真的面談過又不錄取（石雅文）仍要算
-    const mr=await login('測試主管',false);await mr.evaluate(()=>{location.hash='confirm'});await mr.waitForSelector('.cfr');
+    const mr=await login('測試主管',false);
+    // 假資料裡本來就有：曾子豪（面談前婉拒）、范家銘（面談後不錄取）。修正前兩人都會被算成面試後不錄取
+    await mr.evaluate(()=>{location.hash='result'});await mr.waitForSelector('[data-a=rstab]');await mr.click('[data-a=rstab][data-v=done]');await mr.waitForTimeout(300);
+    const seedDone=await mr.locator('.cfr').allInnerTexts(),hrF=await login('王小明',false);await hrF.evaluate(()=>{location.hash='perf'});await hrF.waitForTimeout(800);
+    const ivNo=((await hrF.innerText('main')).match(/面試後未錄用\s*(\d+)/)||[])[1];
+    done('假資料：面談前婉拒不進已有結果與漏斗',seedDone.some(x=>x.startsWith('范家銘'))&&!seedDone.some(x=>x.startsWith('曾子豪'))&&ivNo==='1'&&!mr.errs.length&&!hrF.errs.length,JSON.stringify([seedDone.map(x=>x.slice(0,4)),ivNo]));
+    await mr.click('[data-a=rstab][data-v=todo]');
+    await mr.evaluate(()=>{location.hash='confirm'});await mr.waitForSelector('.cfr');
     await mr.locator('.cfr:has-text("潘柏安") [data-a=ivno]').click();await mr.selectOption('select[name=why]',{index:1});await mr.click('#dlgok');await mr.waitForTimeout(400);
     await mr.evaluate(()=>{location.hash='result'});await mr.waitForSelector('.cfr:has-text("石雅文") [data-a=ivno]');
     await mr.locator('.cfr:has-text("石雅文") [data-a=ivno]').click();await mr.selectOption('select[name=why]',{index:1});await mr.click('#dlgok');await mr.waitForTimeout(400);

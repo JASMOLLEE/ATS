@@ -85,6 +85,11 @@ function make(now = Date.now(), opt = {}) {
       summary: { points: ['直銷業務 3 年'], fit: 74, rec: '推薦', comment: '', todo: '', at: now - D }, review: { state: 'pass', sentAt: now - D, decidedAt: now - 5 * H, note: '' } }),
     C('石雅文', { owner: P.p3, stage: 'interview', status: '已排面試', reached: ['invite', 'phone', 'interview'], interview: { at: at(-1, 14, 0), store: '台南店' },
       summary: { points: ['房仲業務 2 年'], fit: 77, rec: '推薦', comment: '', todo: '', at: now - 6 * D }, review: { state: 'pass', sentAt: now - 6 * D, decidedAt: now - 5 * D, note: '' } }),
+    // 面談前就婉拒 vs 面談後不錄取：「面談結果」的「已有結果」與 HR 漏斗的「面試後未錄用」只能算後者
+    C('曾子豪', { owner: P.p1, stage: 'reject', prevStage: 'interview', status: '已結案', reached: ['invite', 'phone', 'interview'], rejAt: now - 5 * D, callAppt: appt(-9, 10, 0, P.p1, P.m1, { done: true }), interview: { at: 0, store: '內湖店' },
+      summary: { points: ['門市經驗 2 年'], fit: 76, rec: '推薦', comment: '', todo: '', at: now - 9 * D }, review: { state: 'pass', sentAt: now - 8 * D, decidedAt: now - 7 * D, note: '' }, reject: { reason: '候選人婉拒', note: '還沒排面談就婉拒', cat: '職涯規劃', hrCat: '' } }),
+    C('范家銘', { owner: P.p1, stage: 'reject', prevStage: 'interview', status: '已結案', reached: ['invite', 'phone', 'interview'], rejAt: now - 3 * D, callAppt: appt(-12, 14, 0, P.p1, P.m1, { done: true }), interview: { at: at(-4, 14, 0), store: '北屯店' }, mg: { result: '不錄取' },
+      summary: { points: ['業務經驗 3 年'], fit: 72, rec: '推薦', comment: '', todo: '', at: now - 12 * D }, review: { state: 'pass', sentAt: now - 11 * D, decidedAt: now - 10 * D, note: '' }, reject: { reason: '面試未錄取', note: '', cat: '', hrCat: '與職缺條件不符' } }),
     // 面試／錄取／報到
     C('謝佳穎', { owner: P.p2, stage: 'interview', status: '面試中', reached: ['invite', 'phone', 'interview'], interview: { at: at(2, 14, 0), store: '內湖店' },
       summary: { points: ['門市經驗 3 年'], fit: 78, rec: '推薦', comment: '', todo: '', at: now - 2 * D }, review: { state: 'pass', sentAt: now - 2 * D, note: '' } }),
