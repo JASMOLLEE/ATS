@@ -58,6 +58,16 @@ const NOISE=/\/api\/ai\/|ERR_CONNECTION_REFUSED|Failed to load resource/;
     await mr.click('[data-a=rstab][data-v=done]');await mr.waitForTimeout(300);
     const declined=await mr.locator('.cfr:has-text("潘柏安")').count(),notHired=await mr.locator('.cfr:has-text("石雅文")').innerText();
     done('面談前婉拒不算不錄取、面談後不錄取照算',declined===0&&/不錄取/.test(notHired)&&!mr.errs.length,`潘柏安 ${declined} 筆、石雅文「${notHired.includes('不錄取')?'不錄取':'?'}」`+(mr.errs.length?' '+JSON.stringify(mr.errs.slice(0,2)):''));
+    // 錄取分析：統計＋明細。前面主管通過了歐陽芷涵，所以她要有凍結分數；可搜尋、篩選；總監看得到但沒有連結
+    {const an=async(who)=>{const p=await login(who,false);await p.evaluate(()=>{location.hash='analysis'});await p.waitForSelector('#ares tbody tr');return p};
+      const m=await an('測試主管');const tops=await m.locator('.dk').count(),tabs=await m.locator('.an .dcard h3').allInnerTexts(),all=await m.locator('#ares tbody tr').count();
+      await m.fill('#f-aq','歐陽');await m.waitForTimeout(300);const r1=await m.locator('#ares tbody tr').count(),txt=await m.locator('#ares tbody tr').first().innerText(),href=await m.locator('#ares tbody a').first().getAttribute('href');
+      await m.fill('#f-aq','');await m.selectOption('#f-ars','pass');await m.waitForTimeout(400);const rp=await m.locator('#ares tbody tr').count();
+      await m.selectOption('#f-agr','none');await m.waitForTimeout(300);const none=await m.locator('#ares tbody tr').count();
+      done('錄取分析：統計與明細（主管）',tops===4&&tabs.length>=4&&all>10&&r1===1&&/\d+\s*（[ABC]）/.test(txt)&&/^#(card|cand)-/.test(href)&&rp>=1&&none<=rp&&!m.errs.length,JSON.stringify([tops,tabs,all,r1,txt.replace(/\s+/g,' '),href,rp,none,m.errs]));
+      const d=await an('測試總監');const dl=await d.locator('#ares tbody a').count(),dr=await d.locator('#ares tbody tr').count(),back=await d.locator('a.btn:has-text("回主頁")').count();
+      done('錄取分析：總監看得到、沒有連結',dr>10&&dl===0&&back===1&&!d.errs.length,JSON.stringify([dr,dl,back,d.errs]));
+      const a=await an('測試管理員');done('錄取分析：管理員',await a.locator('.dk').count()===4&&!a.errs.length,JSON.stringify(a.errs))}
     await b.close();
   }finally{stop()}
   process.exit(bad?1:0);
