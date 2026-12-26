@@ -23,7 +23,7 @@ function hrTodo(){const now=Date.now(),msg=isMsg(),mine=S.cands.filter(c=>c.owne
   let trk=[];
   if(msg){S.cands.filter(c=>c.stage==='invite').forEach(c=>{const a=c.callAppt;
     if(a&&a.confirmed===false&&!a.done)trk.push([2,'a','暫定、待對方確認',c,fmt(a.at),'#calls',a.at]);
-    else if(!a&&c.intent==='yes'&&!c.amSkip){if(c.lastReply)trk.push([0,'gr',amDecl(c)?'不接受電訪、待禮貌回覆':'待確認：對方已回覆',c,'','#import',c.contactAt]);else if(c.sentSlotsAt)trk.push([1,'a','等對方回',c,fmt(c.sentSlotsAt),'#import',c.sentSlotsAt]);else trk.push([0,'o','待確認：待給時段',c,'','#import',c.contactAt])}});
+    else if(!a&&c.intent==='yes'&&!c.amSkip){if(c.lastReply)trk.push([0,'gr',amDecl(c)?'不接受電訪、待禮貌回覆':'待確認：對方已回覆',c,'','#import',c.contactAt]);else if(c.sentSlotsAt)trk.push([1,'a','待確認：已傳時段',c,fmt(c.sentSlotsAt),'#import',c.sentSlotsAt]);else trk.push([0,'o','待確認：待給時段',c,'','#import',c.contactAt])}});
     trk.sort((a,b)=>a[0]-b[0])}
   T.sort((x,y)=>x[0]-y[0]);
   return {T,trk}}
