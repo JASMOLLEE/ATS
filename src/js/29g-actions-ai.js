@@ -7,8 +7,6 @@ ACT_PARTS.push(({b,c})=>({
    auddel(){const k=byId(b.dataset.id),a=k?.call?.audio;if(!a)return;modal('刪除錄音｜'+k.name,`<p style="margin:0">刪除後無法復原，主管也不能再播放。</p>`,()=>{if(audNow===k.id)audStop();audRemove([a.path]).then(ok=>{const c2=byId(k.id);if(!c2?.call?.audio||c2.call.audio.path!==a.path)return;if(!ok)return toast('刪除失敗，請稍後再試');c2.call.audio.gone=1;log(c2,'刪除電訪錄音');save();laterRender();toast('錄音已刪除')})},'確定刪除')},
    callall(){callAll=b.dataset.v==='1';render()},
    aiscreen(){const id=b.dataset.id;if(c&&isHR())readAnswers(c);aiJob('scr'+id,async()=>{if(await screenOne(id))toast('履歷預審完成')})},
-   aiscreenall(){const ids=phoneList().filter(x=>!scrOf(x)&&canScreen(x)&&!ro(x)).map(x=>x.id);if(c)readAnswers(c);view.rankOpen=true;
-     aiJob('scrall',async()=>{let n=0,err='';for(const id of ids){toast(`AI 預審 ${n+1}／${ids.length}…`);try{await screenOne(id);n++}catch(e){err=e.message;break}}toast(err?`完成 ${n} 人後中斷：${err}`:`已預審 ${n} 人`)})},
    aiiv(){const id=b.dataset.id,go=()=>aiJob('iv'+id,async()=>{await ivOne(id);toast('面試題已產生')});if(byId(id)?.ai?.iv?.ed)modal('重新產生面試題','<p>會蓋掉你們改過的題目。</p>',()=>{setTimeout(go,0)},'重新產生');else go()},
    ivdel(){const v=byId(b.dataset.id)?.ai?.iv;if(!v)return;v.qs.splice(+b.dataset.i,1);v.ed=Date.now();v.by=me.name;save();render()},
    ivadd(){const id=b.dataset.id,v=byId(id)?.ai?.iv;if(!v)return;v.qs.push({q:'',why:''});v.ed=Date.now();v.by=me.name;save();render();document.querySelector(`[data-iv=q][data-i="${v.qs.length-1}"]`)?.focus()},

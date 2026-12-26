@@ -13,7 +13,7 @@ function callPanel(c){const qs=script(c);const A=c.call.answers;const filled=qs.
   </section>${locked&&!isHR()?'':`<section class="card"><h2><i class="stp">3</i>錄音與逐字稿</h2>${audCard(c)}${locked||!isHR()?'':aiBox()}</section>`}${kcSend(c)}`}
 /* 電訪初判：存在 c.call.judge（c.call.rec 是錄音檔名，不要混用） */
 const judgeBox=c=>{const j=c.call.judge||{};return `<div class="aibox" style="margin-top:14px">
-  <label class="small mute">初判結果<select data-judge="rec">${opts(REC,j.rec||'',aiInfo.ok&&aiInfo.configured?'未選（由 AI 依通話記錄判斷）':'未選（以「待確認」送出）')}</select></label>
+  <label class="small mute">初判結果<select data-judge="rec">${opts(REC,j.rec||'','請選擇')}</select></label>
   <label class="small mute" style="display:block;margin-top:8px">初判原因<textarea data-judge="comment" placeholder="例如：有門市銷售經驗，可配合外勤與輪班">${esc(j.comment||'')}</textarea></label></div>`};
 const aiBox=()=>{const on=aiInfo.ok&&aiInfo.configured;
   const why=!aiInfo.ok?'找不到 AI 服務（/api/ai）。請確認網站已部署最新版；本機使用則要先啟動 server。':!aiInfo.configured?'AI 服務已連上，但後端還沒有金鑰。請到 '+aiEnvAt()+' 新增 ANTHROPIC_API_KEY，存檔後重新部署。':'';

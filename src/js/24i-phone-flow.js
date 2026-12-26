@@ -32,8 +32,8 @@ function callBox(c){const a=c.callAppt,n=(c.phone||'').replace(/[^\d+]/g,''),ten
   <details class="zd"><summary>更多${L.length?`<span class="small mute">（撥打紀錄 ${L.length}）</span>`:''}</summary>${L.length?`<ul class="todo">${L.map(e=>`<li><span class="small mute nw">${fmt(e.t)}</span><span>${esc(e.text)}</span><span class="small mute">${esc(e.by)}</span></li>`).join('')}</ul>`:'<p class="small mute">還沒有撥打紀錄。</p>'}
    ${a&&!a.done?`<div class="row" style="margin-top:8px"><button class="s" data-a="editappt" data-id="${c.id}">修改／取消電訪</button><button class="s" data-a="noans">退回訊息班改約</button></div>`:''}
    ${a?.info?`<div class="cbn">${esc(a.info.summary)}</div>`:''}${chatBox(c)}${pastBox(c)}</details></section>`}
-/* 送出區：推薦點、初判、缺項 */
+/* 送出區：初判、備註、缺項。推薦點、疑慮點與 AI 初判只給主管看 */
 function kcSend(c){if(!isHR()||rvLocked(c)||c.review)return '';
-  return `<section class="card" id="kcs" data-kid="${c.id}"><h2><i class="stp">4</i>送主管</h2>${kcPts(c,true)}${judgeBox(c)}<div style="margin-top:12px">${kcMissBox(c)}</div>${kcHas(c)?fitWhy(c):''}<div class="row" style="margin-top:12px"><span class="sp"></span><button class="p" data-a="sendmgr">確認送出給主管</button></div></section>`}
+  return `<section class="card" id="kcs" data-kid="${c.id}"><h2><i class="stp">4</i>送主管</h2>${judgeBox(c)}<label class="small mute" style="display:block;margin-top:12px">備註${kcTa(c,'memo',kcOf(c).memo,2,'選填')}</label><div style="margin-top:12px">${kcMissBox(c)}</div><div class="row" style="margin-top:12px"><span class="sp"></span><button class="p" data-a="sendmgr">確認送出給主管</button></div></section>`}
 /* 使用者動過帶入的內容，就變成自己填的回答 */
 document.addEventListener('input',e=>{const t=e.target;if(t.dataset?.ref){delete t.dataset.ref;t.classList.remove('ref');t.closest('.qa')?.querySelector('.refn')?.remove()}},true);
