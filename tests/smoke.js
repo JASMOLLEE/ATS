@@ -43,6 +43,12 @@ const NOISE=/\/api\/ai\/|ERR_CONNECTION_REFUSED|Failed to load resource/;
     // 凍結分數：通過當下把分數記進時間軸（格式「凍結分數 N、A/B/C 級」）
     await mp.evaluate(()=>{location.hash='find'});await mp.fill('#f-fq','歐陽芷涵');await mp.waitForTimeout(300);const fid=await mp.locator('#fres .fdc a').first().getAttribute('href');await mp.evaluate(h=>{location.hash='cand-'+h.split('-').pop()},fid);await mp.waitForTimeout(400);
     const frz=await mp.evaluate(()=>/審核通過（凍結分數 \d+、[ABC] 級）/.test(document.body.innerText));done('通過時凍結分數',frz&&!mp.errs.length,String(frz));
+    // 不通過也要凍結：實際對范姜士傑按「不通過」，時間軸要出現「審核不通過（凍結分數 N、X 級）」
+    await mp.evaluate(()=>{location.hash='pending'});await mp.waitForSelector('.mrow');await mp.locator('.mrow:has-text("范姜士傑") .mgo').click();await mp.waitForSelector('.dbtn [data-a=m-fail]');
+    await mp.click('.dbtn [data-a=m-fail]');await mp.click('#dlgok');await mp.waitForTimeout(500);
+    await mp.evaluate(()=>{location.hash='find'});await mp.fill('#f-fq','范姜士傑');await mp.waitForTimeout(300);const fh=await mp.locator('#fres .fdc a').first().getAttribute('href');await mp.evaluate(h=>{location.hash='cand-'+h.split('-').pop()},fh);await mp.waitForTimeout(400);
+    const failTl=await mp.evaluate(()=>document.body.innerText);
+    done('不通過時凍結分數',/審核不通過（凍結分數 \d+、[ABC] 級）/.test(failTl)&&!mp.errs.length,String(/凍結分數/.test(failTl)));
     await mp.evaluate(()=>{location.hash='find'});await mp.fill('#f-fq','五金 門市');await mp.waitForTimeout(300);const f=await mp.locator('#fres .fdc').count();done('找人',f>=1&&!mp.errs.length,'「五金 門市」'+f+' 位');
     await mp.click('[data-tb=bell]');const bl=await mp.locator('#tbbell a').count();await mp.fill('#tbq','鄭雅婷');const tr=await mp.locator('#tbres a[href^="#c"]').count();await mp.fill('#tbq','');done('鈴鐺與上方搜尋',bl>=1&&tr>=1&&!mp.errs.length,`待辦 ${bl}、結果 ${tr}`);
     await mp.evaluate(()=>{location.hash='find'});await mp.click('#f-lcq');await mp.locator('#f-lcq').pressSequentially('高雄');await mp.press('#f-lcq','Enter');await mp.waitForTimeout(200);done('縣市可輸入',await mp.inputValue('#f-lcq')==='高雄市'&&!mp.errs.length,await mp.inputValue('#f-lcq'));await mp.fill('#f-lcq','');await mp.press('#f-lcq','Enter');await mp.waitForTimeout(200);
@@ -51,7 +57,17 @@ const NOISE=/\/api\/ai\/|ERR_CONNECTION_REFUSED|Failed to load resource/;
     const inP=mp.locator('.col[data-drop=phone] .kc',{hasText:kn}),moved=await inP.waitFor({timeout:4000}).then(()=>true,()=>false);await mp.click('#kbs button',{timeout:4000}).catch(()=>{});await mp.waitForTimeout(300);
     done('看板拖曳與復原',moved&&await inP.count()===0&&!mp.errs.length,kn);
     // 面談結果：對方在排面談前就婉拒（潘柏安），不能算「面試後不錄取」；真的面談過又不錄取（石雅文）仍要算
-    const mr=await login('測試主管',false);await mr.evaluate(()=>{location.hash='confirm'});await mr.waitForSelector('.cfr');
+    const mr=await login('測試主管',false);
+    // 假資料裡本來就有：曾子豪（面談前婉拒）、范家銘（面談後不錄取）。修正前兩人都會被算成面試後不錄取
+    await mr.evaluate(()=>{location.hash='result'});await mr.waitForSelector('[data-a=rstab]');await mr.click('[data-a=rstab][data-v=done]');await mr.waitForTimeout(300);
+    const seedDone=await mr.locator('.cfr').allInnerTexts(),hrF=await login('王小明',false);await hrF.evaluate(()=>{location.hash='perf'});await hrF.waitForTimeout(800);
+    const ivNo=+((await hrF.innerText('main')).match(/面試後未錄用\s*(\d+)/)||[])[1];
+    // 用假資料自己算出正確答案（王小明打的電訪裡，真的面談過才被淘汰的人），不寫死數字，之後別人加假資料也不會壞
+    const me1='00000000-0000-4000-8000-000000000011',seedC=require('../dev/seed').make().candidates.map(r=>r.data).filter(c=>c.callAppt?.hr===me1&&c.stage==='reject');
+    const held=c=>!!(c.interview?.at||c.mg?.result),want=seedC.filter(c=>c.prevStage==='interview'?held(c):['offer','onboard'].includes(c.prevStage)).length,wrong=seedC.filter(c=>['interview','offer','onboard'].includes(c.prevStage)).length;
+    done('假資料：面談前婉拒不進已有結果與漏斗',seedDone.some(x=>x.startsWith('范家銘'))&&!seedDone.some(x=>x.startsWith('曾子豪'))&&ivNo===want&&wrong>want&&!mr.errs.length&&!hrF.errs.length,JSON.stringify([seedDone.length,ivNo,want,wrong]));
+    await mr.click('[data-a=rstab][data-v=todo]');
+    await mr.evaluate(()=>{location.hash='confirm'});await mr.waitForSelector('.cfr');
     await mr.locator('.cfr:has-text("潘柏安") [data-a=ivno]').click();await mr.selectOption('select[name=why]',{index:1});await mr.click('#dlgok');await mr.waitForTimeout(400);
     await mr.evaluate(()=>{location.hash='result'});await mr.waitForSelector('.cfr:has-text("石雅文") [data-a=ivno]');
     await mr.locator('.cfr:has-text("石雅文") [data-a=ivno]').click();await mr.selectOption('select[name=why]',{index:1});await mr.click('#dlgok');await mr.waitForTimeout(400);

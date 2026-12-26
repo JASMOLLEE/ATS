@@ -85,11 +85,28 @@ function make(now = Date.now(), opt = {}) {
       summary: { points: ['直銷業務 3 年'], fit: 74, rec: '推薦', comment: '', todo: '', at: now - D }, review: { state: 'pass', sentAt: now - D, decidedAt: now - 5 * H, note: '' } }),
     C('石雅文', { owner: P.p3, stage: 'interview', status: '已排面試', reached: ['invite', 'phone', 'interview'], interview: { at: at(-1, 14, 0), store: '台南店' },
       summary: { points: ['房仲業務 2 年'], fit: 77, rec: '推薦', comment: '', todo: '', at: now - 6 * D }, review: { state: 'pass', sentAt: now - 6 * D, decidedAt: now - 5 * D, note: '' } }),
+    // 面談前就婉拒 vs 面談後不錄取：「面談結果」的「已有結果」與 HR 漏斗的「面試後未錄用」只能算後者
+    C('曾子豪', { owner: P.p1, stage: 'reject', prevStage: 'interview', status: '已結案', reached: ['invite', 'phone', 'interview'], rejAt: now - 5 * D, callAppt: appt(-9, 10, 0, P.p1, P.m1, { done: true }), interview: { at: 0, store: '內湖店' },
+      summary: { points: ['門市經驗 2 年'], fit: 76, rec: '推薦', comment: '', todo: '', at: now - 9 * D }, review: { state: 'pass', sentAt: now - 8 * D, decidedAt: now - 7 * D, note: '' }, reject: { reason: '候選人婉拒', note: '還沒排面談就婉拒', cat: '職涯規劃', hrCat: '' } }),
+    C('范家銘', { owner: P.p1, stage: 'reject', prevStage: 'interview', status: '已結案', reached: ['invite', 'phone', 'interview'], rejAt: now - 3 * D, callAppt: appt(-12, 14, 0, P.p1, P.m1, { done: true }), interview: { at: at(-4, 14, 0), store: '北屯店' }, mg: { result: '不錄取' },
+      summary: { points: ['業務經驗 3 年'], fit: 72, rec: '推薦', comment: '', todo: '', at: now - 12 * D }, review: { state: 'pass', sentAt: now - 11 * D, decidedAt: now - 10 * D, note: '' }, reject: { reason: '面試未錄取', note: '', cat: '', hrCat: '與職缺條件不符' } }),
     // 面試／錄取／報到
     C('謝佳穎', { owner: P.p2, stage: 'interview', status: '面試中', reached: ['invite', 'phone', 'interview'], interview: { at: at(2, 14, 0), store: '內湖店' },
       summary: { points: ['門市經驗 3 年'], fit: 78, rec: '推薦', comment: '', todo: '', at: now - 2 * D }, review: { state: 'pass', sentAt: now - 2 * D, note: '' } }),
     C('邱柏翰', { owner: P.p1, stage: 'offer', status: '已錄取', reached: ['invite', 'phone', 'interview', 'offer'], interview: { at: at(-3, 14, 0), store: '中和店' }, offer: { reason: '經驗符合', note: '', start: at(7, 9, 0) } }),
     C('曾怡君', { owner: P.p3, stage: 'onboard', status: '已報到', reached: ['invite', 'phone', 'interview', 'offer', 'onboard'], interview: { at: at(-9, 14, 0), store: '北屯店' }, offer: { reason: '經驗符合', note: '', start: at(-2, 9, 0) }, onboard: { start: at(-2, 9, 0), docs: {} } }),
+    // 凍結分數：通過（A 級）、不通過（C 級）、凍結功能上線前就決定的（沒有凍結）。時間軸上會看到「凍結分數 N、X 級」那一行
+    C('郭立偉', { owner: P.p1, ta: '1 門市服務', stage: 'interview', status: '待排面試', reached: ['invite', 'phone', 'interview'], interview: { at: 0, store: '中和店' }, callAppt: appt(-6, 10, 0, P.p1, P.m1, { done: true }),
+      summary: { points: ['門市經驗 4 年'], fit: 90, rec: '推薦', comment: '', todo: '', at: now - 5 * D },
+      review: { state: 'pass', sentAt: now - 5 * D, decidedAt: now - 2 * D, note: '', snap: { at: now - 2 * D, fit: 86, grade: 'A', ph: 86, rec: '推薦', rw: 30, a: 80, b: 65, rub: 0 } },
+      timeline: tl([now - 2 * D, '測試主管', '審核通過（凍結分數 86、A 級）']) }),
+    C('馬雅芳', { owner: P.p2, stage: 'reject', prevStage: 'phone', status: '已結案', reached: ['invite', 'phone'], rejAt: now - D, callAppt: appt(-5, 15, 0, P.p2, P.m1, { done: true }),
+      summary: { points: ['無銷售經驗'], fit: 52, rec: '待確認', comment: '', todo: '', at: now - 4 * D },
+      review: { state: 'fail', sentAt: now - 3 * D, decidedAt: now - D, note: '', snap: { at: now - D, fit: 52, grade: 'C', ph: 52, rec: '待確認', rw: 30, a: 80, b: 65, rub: 0 } },
+      reject: { reason: '主管未通過', note: '沒有業務經驗，也不想跑外勤', cat: '', hrCat: '' }, timeline: tl([now - D, '測試主管', '審核不通過（凍結分數 52、C 級）：沒有業務經驗，也不想跑外勤']) }),
+    C('梁文傑', { owner: P.p3, stage: 'interview', status: '待排面試', reached: ['invite', 'phone', 'interview'], interview: { at: 0, store: '台南店' }, callAppt: appt(-14, 10, 0, P.p3, P.m1, { done: true }),
+      summary: { points: ['業務經驗 2 年'], fit: 75, rec: '推薦', comment: '', todo: '', at: now - 14 * D },
+      review: { state: 'pass', sentAt: now - 13 * D, decidedAt: now - 12 * D, note: '' }, timeline: tl([now - 12 * D, '測試主管', '審核通過']) }),
     // 歷史人選庫
     C('高子晴', { owner: P.p2, stage: 'reject', prevStage: 'phone', status: '已結案', region: '桃園市桃園區', resumeText: '工作經歷\n直銷公司 業務 5 年：陌生開發、客戶經營\n專長 銷售談判', contactAt: now - 120 * D, firstReply: now - 119 * D, reached: ['invite', 'phone'], reject: { reason: '候選人婉拒', note: '已接受其他工作機會', cat: '職涯規劃', hrCat: '接受其他工作機會' }, timeline: tl([now - 110 * D, '李小華', '移到歷史人選庫（電訪）：候選人婉拒']) }),
     C('賴建良', { owner: P.m1, stage: 'reject', prevStage: 'invite', status: '已結案', firstReply: now - 2 * D, reject: { reason: '訊息婉拒', note: '目前暫不考慮此機會，造成不便，敬請見諒', cat: '暫不考慮', hrCat: '' } }),
