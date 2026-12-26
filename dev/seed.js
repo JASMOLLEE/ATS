@@ -191,6 +191,6 @@ function make(now = Date.now(), opt = {}) {
     outreach.push({ id: 'odev' + i + 'a', d: k, u: P.m1, n: 18 + (i * 5) % 11, kind: 'invite', note: '' });
     outreach.push({ id: 'odev' + i + 'b', d: k, u: P.m2, n: 12 + (i * 7) % 9, kind: i % 2 ? 'reply' : 'invite', note: '' });
   }
-  return { profiles, candidates: cands.map(c => ({ id: c.id, data: c })), duty: duty.map(x => ({ id: `${x.u}|${x.d}|${x.s}${x.g ? '|' + x.g : ''}`, data: x })), outreach: outreach.map(x => ({ id: x.id, data: x })), offers: [], msgs: [], app_kv: backupKv(now, cands.length, opt.backup) };
+  return { profiles, candidates: cands.map(c => ({ id: c.id, data: c })), duty: duty.map(x => ({ id: `${x.u}|${x.d}|${x.s}${x.g ? '|' + x.g : ''}`, data: x })), outreach: outreach.map(x => ({ id: x.id, data: x })), offers: [], msgs: [], app_kv: [...backupKv(now, cands.length, opt.backup), { id: 'goal', data: { text: '可以搜尋的方向：\n居家修繕、房仲、保險、飯店\n\n地點：內湖、南崁、新竹', by: '測試主管', at: now - D } }] };
 }
 module.exports = { make, profiles, PW };

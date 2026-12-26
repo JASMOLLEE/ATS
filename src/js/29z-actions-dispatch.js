@@ -7,7 +7,7 @@ document.addEventListener('click',e=>{
   {const k=(b.dataset.id&&byId(b.dataset.id))||c;if(roAct(k,a)){e.preventDefault();toast(roMsg(k));return}}
   if(A[a]){e.preventDefault&&a!=='poolview'&&e.preventDefault();A[a]()}
 });
-document.addEventListener('toggle',e=>{if(e.target.id==='setdet')view.setOpen=e.target.open;if(e.target.id==='fltd')view.fo=e.target.open},true);
+document.addEventListener('toggle',e=>{if(e.target.id==='setdet')view.setOpen=e.target.open;if(e.target.id==='fltd')view.fo=e.target.open;if(e.target.id==='goalb')goalOpen=e.target.open},true);
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='f-pw')document.querySelector('[data-a=dologin]')?.click()});
 document.addEventListener('change',e=>{const t=e.target;const c=cur();
   if(t.id==='f-who'){document.getElementById('f-acctw').style.display=t.value?'none':'';return}
