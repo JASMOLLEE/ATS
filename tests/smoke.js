@@ -61,8 +61,11 @@ const NOISE=/\/api\/ai\/|ERR_CONNECTION_REFUSED|Failed to load resource/;
     // 假資料裡本來就有：曾子豪（面談前婉拒）、范家銘（面談後不錄取）。修正前兩人都會被算成面試後不錄取
     await mr.evaluate(()=>{location.hash='result'});await mr.waitForSelector('[data-a=rstab]');await mr.click('[data-a=rstab][data-v=done]');await mr.waitForTimeout(300);
     const seedDone=await mr.locator('.cfr').allInnerTexts(),hrF=await login('王小明',false);await hrF.evaluate(()=>{location.hash='perf'});await hrF.waitForTimeout(800);
-    const ivNo=((await hrF.innerText('main')).match(/面試後未錄用\s*(\d+)/)||[])[1];
-    done('假資料：面談前婉拒不進已有結果與漏斗',seedDone.some(x=>x.startsWith('范家銘'))&&!seedDone.some(x=>x.startsWith('曾子豪'))&&ivNo==='1'&&!mr.errs.length&&!hrF.errs.length,JSON.stringify([seedDone.map(x=>x.slice(0,4)),ivNo]));
+    const ivNo=+((await hrF.innerText('main')).match(/面試後未錄用\s*(\d+)/)||[])[1];
+    // 用假資料自己算出正確答案（王小明打的電訪裡，真的面談過才被淘汰的人），不寫死數字，之後別人加假資料也不會壞
+    const me1='00000000-0000-4000-8000-000000000011',seedC=require('../dev/seed').make().candidates.map(r=>r.data).filter(c=>c.callAppt?.hr===me1&&c.stage==='reject');
+    const held=c=>!!(c.interview?.at||c.mg?.result),want=seedC.filter(c=>c.prevStage==='interview'?held(c):['offer','onboard'].includes(c.prevStage)).length,wrong=seedC.filter(c=>['interview','offer','onboard'].includes(c.prevStage)).length;
+    done('假資料：面談前婉拒不進已有結果與漏斗',seedDone.some(x=>x.startsWith('范家銘'))&&!seedDone.some(x=>x.startsWith('曾子豪'))&&ivNo===want&&wrong>want&&!mr.errs.length&&!hrF.errs.length,JSON.stringify([seedDone.length,ivNo,want,wrong]));
     await mr.click('[data-a=rstab][data-v=todo]');
     await mr.evaluate(()=>{location.hash='confirm'});await mr.waitForSelector('.cfr');
     await mr.locator('.cfr:has-text("潘柏安") [data-a=ivno]').click();await mr.selectOption('select[name=why]',{index:1});await mr.click('#dlgok');await mr.waitForTimeout(400);
