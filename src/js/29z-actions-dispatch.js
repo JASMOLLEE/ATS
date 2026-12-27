@@ -34,7 +34,7 @@ document.addEventListener('input',e=>{const t=e.target;
   if(t.id==='f-lq'){if(e.isComposing)return;view.lq=t.value;view.lmax=100;const pos=t.selectionStart;render();const n=document.getElementById('f-lq');n.focus();n.setSelectionRange(pos,pos);return}
   if(t.id==='f-q'){if(e.isComposing)return;view.q=t.value;save();const pos=t.selectionStart;render();const n=document.getElementById('f-q');n.focus();n.setSelectionRange(pos,pos)}
   if(t.id==='f-fit'){document.getElementById('fitv').textContent=t.value}
-  if(t.dataset.judge){const c=cur();if(c){(c.call.judge||(c.call.judge={}))[t.dataset.judge]=t.value;save()}return}
+  if(t.dataset.judge){const c=cur();if(c){(c.call.judge||(c.call.judge={}))[t.dataset.judge]=t.value;save();setTimeout(()=>kcLive(c.id),0)}return}
   if(t.dataset.ans){const c=cur();if(c){const a=c.call.answers[t.dataset.ans]||(c.call.answers[t.dataset.ans]={text:'',pick:''});a.text=t.value;save()}}});
 /* 注音等輸入法選完字才更新，選字途中不重畫 */
 document.addEventListener('compositionend',e=>{if(/^f-(q|lq)$/.test(e.target.id))e.target.dispatchEvent(new Event('input',{bubbles:true}))});
