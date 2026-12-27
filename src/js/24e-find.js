@@ -25,20 +25,30 @@ function fdMatch(c,P,any){if(P.cs.length&&!fdCnty(c).some(k=>P.cs.includes(k)))r
 const fdMark=(t,ws)=>{let h=esc(t);for(const w of [...new Set(ws)]){const x=esc(w);if(x)h=h.replace(new RegExp('('+x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')(?![^<]*>)','gi'),'<mark>$1</mark>')}return h};
 const fdSnip=([w,l,t,i,n],ws)=>{const a=Math.max(0,i-22),b=Math.min(t.length,i+n+38);return `<li><span class="small mute">${l}</span> ${a?'…':''}${fdMark(t.slice(a,b).replace(/\n+/g,' ／ '),ws)}${b<t.length?'…':''}</li>`};
 const fdLink=c=>isDir()||isAdm()?'':`#${isMgr()&&c.review&&c.summary?'card':'cand'}-${c.id}`;
+/* 快速篩選：點了開、再點關，可以同時開好幾個。條件都從已有的資料判斷 */
+const FD_Q=[['re','可再聯絡',c=>(c.stage==='reject'||c.stage==='later')&&histCls(c).cls==='ok'],
+  ['fit','匹配度 80 以上',c=>!!c.summary&&fitOf(c)>=80],
+  ['field','可外勤',c=>kcHas(c)&&kcOf(c).m.field==='yes'],
+  ['shift','可輪班',c=>kcHas(c)&&kcOf(c).m.shift==='yes'],
+  ['car','有交通工具',c=>kcHas(c)&&kcOf(c).m.car==='yes'],
+  ['soon','兩週內可到職',c=>{const t=pcAns(c,'q14');return /隨時|馬上|立即|立刻|待業|下週|下周|明天|[一1兩二2]\s*[週周]|[17]\s*天|14\s*天/.test(t)&&!/下個月|個月|不/.test(t)}],
+  ['idle','3 天沒動作',c=>idleDays(c)>=IDLE_D]];
+const fdQOn=()=>(view.fqk||'').split(',').filter(Boolean);
+const fdQHit=c=>fdQOn().every(k=>FD_Q.find(x=>x[0]===k)?.[2](c)??true);
 const FD_ST=[['','全部'],['act','進行中'],['hist','歷史人選']];
-function findRes(){const q=view.fq||'',P=fdParse(q),any=!!view.fany,st=view.fst||'',tag=view.ftag||'';let L=S.cands.filter(c=>(!st||(st==='hist')===(c.stage==='reject'||c.stage==='later'))&&(!tag||expTags(c).includes(tag))&&locHit(c));
-  const R=L.map(c=>[c,fdMatch(c,P,any)]).filter(x=>x[1]).sort((a,b)=>b[1].sc-a[1].sc||(b[0].contactAt||0)-(a[0].contactAt||0)),idle=!q.trim()&&!st&&!tag&&!view.lc,mx=view.fmax||30;
+function findRes(){const q=view.fq||'',P=fdParse(q),any=!!view.fany,st=view.fst||'',tag=view.ftag||'';let L=S.cands.filter(c=>(!st||(st==='hist')===(c.stage==='reject'||c.stage==='later'))&&(!tag||expTags(c).includes(tag))&&locHit(c)&&fdQHit(c));
+  const R=L.map(c=>[c,fdMatch(c,P,any)]).filter(x=>x[1]).sort((a,b)=>b[1].sc-a[1].sc||(b[0].contactAt||0)-(a[0].contactAt||0)),idle=!q.trim()&&!st&&!tag&&!view.lc&&!fdQOn().length,mx=view.fmax||30;
   const why=[P.cs.length?'地區 '+P.cs.map(tw2).join('、'):'',P.ws.length?'關鍵字 '+P.ws.join(any?' 或 ':' ＋ '):''].filter(Boolean).join('｜');
   const card=([c,m])=>{const u=fdLink(c),ws=m.hit.map(x=>x[0]),tg=expTags(c),h=c.stage==='reject'||c.stage==='later'?histCls(c):null,d=kcOf(c);
     return `<article class="card fdc"><div class="row">${u?`<a href="${u}"><b class="nm">${fdMark(c.name,ws)}</b></a>`:`<b class="nm">${fdMark(c.name,ws)}</b>`}${locTag(c,false)}<span class="pill">${SL[c.stage]}</span>${h?`<span class="pill ${HC_L[h.cls][1]}">${HC_L[h.cls][0]}</span>`:''}${tg.map(x=>`<span class="pill o">${x}</span>`).join('')}<span class="sp"></span><span class="small mute">${fmtD(c.contactAt)} 聯繫｜${esc(UN(c.owner))}</span></div>
     ${m.hit.length?`<ul class="fdh">${m.hit.filter((x,i,A)=>A.findIndex(y=>y[1]===x[1]&&Math.abs(y[3]-x[3])<30)===i).slice(0,3).map(x=>fdSnip(x,ws)).join('')}</ul>`:c.bg||c.resumeText?`<p class="small mute" style="margin:6px 0 0">${esc(String(c.bg||c.resumeText).slice(0,70))}</p>`:''}
     ${u?'':`<details class="zd"><summary>看內容</summary><p class="small" style="margin:6px 0">電話 ${esc(c.phone||'未填')}｜${esc(c.status)}${c.summary?`｜匹配度 ${fitOf(c)}`:''}</p>${c.summary?`<ul class="small" style="margin:0;padding-left:18px">${d.pros.map(x=>`<li>推薦：${esc(x)}</li>`).join('')}${d.cons.map(x=>`<li>疑慮：${esc(x)}</li>`).join('')}</ul>`:''}${c.resumeText?`<div class="rst">${esc(c.resumeText)}</div>`:''}</details>`}</article>`};
-  return idle?`<p class="mute">輸入關鍵字，或點上面的例子。共 ${S.cands.length} 位可以找。</p>`:`<p class="small mute" role="status" style="margin:0 0 10px">找到 <b>${R.length}</b> 位${why?`｜${esc(why)}`:''}${P.ws.length>1&&!any&&!R.length?'。沒有人全部符合，可改成「符合任一個」。':''}</p><div class="stack">${R.slice(0,mx).map(card).join('')}</div>${R.length>mx?`<div class="acts"><button data-a="fdmore">再看 30 位</button></div>`:''}`}
+  return idle?`<p class="mute">輸入關鍵字，或點上面的條件。共 ${S.cands.length} 位可以找。</p>`:`<p class="small mute" role="status" style="margin:0 0 10px">找到 <b>${R.length}</b> 位${why?`｜${esc(why)}`:''}${P.ws.length>1&&!any&&!R.length?'。沒有人全部符合，可改成「符合任一個」。':''}</p><div class="stack">${R.slice(0,mx).map(card).join('')}</div>${R.length>mx?`<div class="acts"><button data-a="fdmore">再看 30 位</button></div>`:''}`}
 function findPage(){const v=(k,L)=>L.map(([a,l])=>`<option value="${a}" ${(view[k]||'')===a?'selected':''}>${l}</option>`).join('');
   return shell('find',`<div class="hdr"><h1>找人</h1></div>
-  <section class="card"><input id="f-fq" type="search" enterkeyhint="search" aria-label="搜尋人選" placeholder="例：桃園 業務、五金 門市、聯絡過的桃園的人" value="${esc(view.fq||'')}" autocomplete="off">
-  <div class="fdx">${['桃園的人','業務','直銷','五金 門市','餐飲','水電'].map(x=>`<button class="s" data-a="fdq" data-v="${x}">${x}</button>`).join('')}</div>
-  <div class="fdf">${locFilter(S.cands)}<select id="f-fst" aria-label="狀態">${v('fst',FD_ST)}</select><select id="f-ftag" aria-label="經歷">${v('ftag',[['','全部經歷']].concat(FD_TAG.map(x=>[x[0],x[0]])))}</select><select id="f-fany" aria-label="多個關鍵字">${v('fany',[['','每個關鍵字都要符合'],['1','符合任一個']])}</select>${view.lc||view.fst||view.ftag||view.fany||view.fq?'<button class="s" data-a="fdclr">清除</button>':''}</div></section>
+  <section class="card"><input id="f-fq" type="search" enterkeyhint="search" aria-label="搜尋人選" placeholder="姓名、電話、地區、經歷" value="${esc(view.fq||'')}" autocomplete="off">
+  <div class="fdx">${FD_Q.map(([k,l,f])=>{const on=fdQOn().includes(k);return `<button class="s ${on?'p':''}" data-a="fdq" data-v="${k}" aria-pressed="${on}">${l} ${S.cands.filter(f).length}</button>`}).join('')}</div>
+  <div class="fdf">${locFilter(S.cands)}<select id="f-fst" aria-label="狀態">${v('fst',FD_ST)}</select><select id="f-ftag" aria-label="經歷">${v('ftag',[['','全部經歷']].concat(FD_TAG.map(x=>[x[0],x[0]])))}</select><select id="f-fany" aria-label="多個關鍵字">${v('fany',[['','每個關鍵字都要符合'],['1','符合任一個']])}</select>${view.lc||view.fst||view.ftag||view.fany||view.fq||view.fqk?'<button class="s" data-a="fdclr">清除</button>':''}</div></section>
   <div id="fres" style="margin-top:14px">${findRes()}</div>`)}
 /* 只更新結果區，輸入法選字時不會被打斷 */
 document.addEventListener('input',e=>{if(e.target.id!=='f-fq')return;view.fq=e.target.value;view.fmax=30;if(e.isComposing)return;const r=document.getElementById('fres');if(r)r.innerHTML=findRes()});

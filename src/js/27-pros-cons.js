@@ -1,19 +1,16 @@
 /* ---------- 優點／缺點評估 ---------- */
 /* 圖卡上改過（或 AI 整理過）的推薦點、疑慮點優先 */
 function evalPC(c){const e=evalPC0(c),k=c.kc||{};return {pros:k.pros||e.pros,cons:k.cons||e.cons,ask:e.ask}}
+const PC_N={exp:'銷售服務經驗',mode:'外勤或輪班經驗',heart:'服務熱忱',field:'外勤與體力',drive:'業績企圖心',car:'交通工具',shift:'輪班',diy:'DIY 經驗',talk:'溝通'};
 function evalPC0(c){const s=c.summary||{};if((s.pros&&s.pros.length)||(s.cons&&s.cons.length))return {pros:(s.pros||[]).slice(0,4),cons:(s.cons||[]).slice(0,4),ask:(s.todo?[s.todo]:[]).slice(0,2)};
-  const A=c.call?.answers||{},tx=id=>((A[id]?.text||'')+' '+(A[id]?.pick||'')).trim(),has=id=>!!tx(id),short=(t,n=22)=>t.length>n?t.slice(0,n)+'…':t,neg=/無法|不可|不能|不行|不接受|沒辦法|不願/,posr=/可以|可|接受|願意|沒問題|都行|OK|ok/;
-  const pros=[],cons=[],ask=[];
-  const cond=(id,name)=>{if(!has(id)){ask.push(name+'未確認');return}const t=tx(id);if(neg.test(t))cons.push(`${name}有顧慮：${short(t)}`);else if(posr.test(t))pros.push(`可接受${name}`);else ask.push(name+'待確認')};
-  if(has('q3')){const t=tx('q3');if(/^(沒有|無)/.test(t)||/沒有.*經驗/.test(t))cons.push('無直接銷售經驗');else pros.push('有銷售經驗：'+short(t))}else ask.push('銷售經驗未填');
-  cond('q6','外勤到府');cond('q8','業績目標');cond('q9','平假日輪班');cond('q10','學習商品知識');
-  if(has('q7')){const t=tx('q7');if(/大眾運輸|無車|沒有車|沒車/.test(t)&&!/汽車|機車|汽機車/.test(t))cons.push('無自備車，外勤靠大眾運輸');else if(/汽車|機車|汽機車/.test(t))pros.push('有自備交通工具')}
-  if(has('q11')&&neg.test(tx('q11')))cons.push('部分區域無法配合：'+short(tx('q11')));
-  if(has('q14')){const t=tx('q14');if(/[2-9]月|寒假|農曆|下個月|兩個月|三個月/.test(t))cons.push('到職時間較晚：'+short(t,16));else pros.push('可較快到職：'+short(t,16))}else ask.push('最快到職日未填');
-  if(!has('q13'))ask.push('期望薪資未填');
-  const it=A.q17?.pick;if(it==='有')pros.push('應徵意願明確');else if(it==='考慮中')cons.push('應徵意願仍在考慮');else if(it==='沒有')cons.push('目前沒有意願');
-  if(has('q19')){const t=tx('q19');if(/良好|清楚|流暢|佳|穩/.test(t)&&!neg.test(t))pros.push('溝通表達佳');else if(/不清楚|困難|緊張|不佳/.test(t))cons.push('溝通表達待加強')}
+  /* 依圖卡九項判斷帶出：符合的當推薦點，不符、待確認、沒提到的當疑慮點 */
+  const pros=[],no=[],may=[],ask=[],short=(t,n=30)=>t.length>n?t.slice(0,n)+'…':t;
+  if(kcHas(c)){const k=c.kc||{},v={...kcVal(c),...k.v};
+    KC_CRIT.forEach(([x])=>{const t=String(v[x]||'').trim(),m=kcBlank(t)?'none':k.m?.[x]&&k.m[x]!=='none'?k.m[x]:kcJudge(x,t),l=PC_N[x]+'：'+short(t);if(m==='yes')pros.push(l);else if(m==='no')no.push(l);else if(m==='ask')may.push(l+'（待確認）');else ask.push(PC_N[x]+'沒提到')});
+    const it=c.call.answers.q17?.pick;if(it==='有')pros.push('應徵意願明確');else if(it==='考慮中')may.push('應徵意願仍在考慮');else if(it==='沒有')no.push('目前沒有意願');
+    if(kcBlank(v.start))ask.push('最快到職日沒提到');else if(/[2-9]月|寒假|農曆|兩個月|三個月/.test(v.start))may.push('到職時間較晚：'+short(v.start,16));if(kcBlank(v.payWant))ask.push('期望薪資沒提到')}
+  const cons=no.concat(may);
   if(s.comment&&!pros.length&&!cons.length)cons.push(s.comment);
-  return {pros:pros.slice(0,4),cons:cons.slice(0,4),ask:ask.slice(0,3)}}
+  return {pros:pros.slice(0,5),cons:(cons.length?cons:ask).slice(0,5),ask:ask.slice(0,3)}}
 const pcLists=(c,n=3)=>{const e=evalPC(c),li=(a,cl)=>a.length?`<ul class="${cl}">${a.slice(0,n).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'<span class="mute small">—</span>';return `<div class="pcn"><div><h4>推薦點</h4>${li(e.pros,'pp')}</div><div><h4>疑慮點</h4>${li(e.cons,'pq')}</div>${e.ask.length?`<div class="pca"><h4>待確認</h4><span class="small">${esc(e.ask.join('、'))}</span></div>`:''}</div>`};
 

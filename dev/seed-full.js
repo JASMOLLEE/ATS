@@ -14,16 +14,16 @@ const jobOf = (c, i) => { const s = (c.resumeText || '') + (c.bg || ''); return 
 /* 段落標題要和 src/js/24c-pdf.js 的 RZ_H 一樣，畫面才會分段 */
 function resume(c, i, now) {
   const j = jobOf(c, i), y = new Date(now).getFullYear(), age = 24 + i * 7 % 22, own = (c.resumeText || '').split('\n').map(x => x.trim()).filter(x => x && x !== '工作經歷');
-  const pick = k => own.filter(x => x.startsWith(k)), job = own.filter(x => !/^(最高學歷|希望地點|專長)/.test(x)), [sc, dp] = SCH[i % SCH.length], city = c.region || CITY[i % CITY.length], yr = 2 + i % 4;
+  const pick = k => own.filter(x => x.startsWith(k)), job = own.filter(x => !/^(最高學歷|希望地點|專長)/.test(x)), [sc, dp] = SCH[i % SCH.length], city = c.region || CITY[i % CITY.length], yr = 2 + i % 4, two = [['虛構物流 倉儲人員', '揀貨、盤點、出貨登記，配合早晚班輪值。'], ['虛構便利商店 門市人員', '補貨、收銀，配合早晚班輪值。'], ['虛構補習班 行政人員', '電話聯繫家長、排課、整理文件。']][i % 3];
   return ['個人資料', `${c.name}｜${age} 歲`, '就業狀態', i % 3 ? '待業中' : '仍在職', '居住地', city, '聯絡電話', c.phone, '持有駕照', i % 2 ? '普通重型機車駕照' : '普通重型機車駕照、普通小型車駕照', '自備車輛', i % 2 ? '普通重型機車' : '普通重型機車、普通小型車',
     '工作經歷', ...(job.length ? job : [`${j.co} ${j.t} ${yr} 年：${j.d}`]), '工作內容', `1. ${j.d}。2. 每月和主管核對業績目標，追蹤未成交的客戶。3. 帶過 ${1 + i % 3} 位新人熟悉流程。`,
-    `虛構便利商店 門市人員 1 年 ${i % 11} 個月（${y - yr - 3}～${y - yr - 1}）`, '工作內容', '收銀、補貨、櫃台服務，配合早晚班輪值，節慶檔期負責預購推廣。',
+    `${two[0]} 1 年 ${i % 11} 個月（${y - yr - 3}～${y - yr - 1}）`, '工作內容', two[1],
     '教育背景', ...(pick('最高學歷').length ? pick('最高學歷') : [`最高學歷 ${sc} ${dp}`]), `畢業年份 ${y - (age - 22)} 年`,
-    '求職條件', '希望職稱', `${j.t}、門市人員、到府服務人員`, '工作性質', '全職', '上班時段', i % 3 ? '日班、晚班，可輪班' : '日班為主，可配合假日', ...(pick('希望地點').length ? pick('希望地點') : [`希望地點 ${city.slice(0, 3)}`]), '希望待遇', `月薪 ${34 + i % 8},000 元以上`, '可上班日', '錄取後兩週內可上班',
+    '求職條件', '希望職稱', j.t, '工作性質', '全職', '上班時段', i % 3 ? '日班、晚班，可輪班' : '日班為主，可配合假日', ...(pick('希望地點').length ? pick('希望地點') : [`希望地點 ${city.slice(0, 3)}`]), '希望待遇', `月薪 ${34 + i % 8},000 元以上`, '可上班日', '錄取後兩週內可上班',
     '語文能力', '中文：精通　台語：中等　英文：略懂',
     '技能專長', ...(pick('專長').length ? pick('專長') : [`專長 ${j.sk}`]), '電腦：Excel、Word、POS 收銀系統',
-    '自傳', `我是${c.name}，畢業後一直從事和客人直接接觸的工作。前一份${j.t}的工作讓我學會先聽客人的需求，再提出適合的做法，也習慣在業績目標下安排每天的進度。`, '遇到客訴時，我會先道歉並確認問題，再說明可以怎麼處理。離職前半年的客戶滿意度都在團隊前段。', '平常喜歡自己動手修家裡的東西，組裝家具、換水龍頭、補油漆都做過，希望能把興趣和工作結合，在穩定的公司長期發展。',
-    '證照', i % 2 ? '門市服務技術士 丙級' : '室內配線技術士 丙級', '（系統測試用的虛構履歷）'].join('\n');
+    '自傳', `我是${c.name}，畢業後一直從事和客人直接接觸的工作。前一份${j.t}的工作讓我學會先聽客人的需求，再提出適合的做法，也習慣在業績目標下安排每天的進度。`, '遇到客訴時，我會先道歉並確認問題，再說明可以怎麼處理。離職前半年的客戶滿意度都在團隊前段。', ['平常喜歡自己動手，櫃子和燈具都自己裝，希望把興趣和工作結合。', '希望在穩定的公司長期發展，也願意從基層學起。', '假日固定運動，體力不錯，適應新環境很快。'][i % 3],
+    '證照', j.t === '修繕技師' ? '室內配線技術士 丙級' : i % 2 ? '電腦軟體應用 丙級' : '無', '（系統測試用的虛構履歷）'].join('\n');
 }
 
 const W = { exp: 20, drive: 15, field: 15, shift: 15, mode: 10, heart: 5, car: 10, diy: 5, talk: 5 }; // 和 27b-rubric.js 的 RB_PH 一致
@@ -48,7 +48,7 @@ const near = f => { for (let d = 0; d < 101; d++) { const m = COMBO[f - d] || CO
 
 function answers(c, i) {
   const A = c.call.answers, scored = ['q2', 'q3', 'q8', 'q9', 'q20'].some(q => A[q]?.text), j = jobOf(c, i), put = (q, text, pick = '') => { if (!A[q]?.text && !A[q]?.pick) A[q] = { text, pick } };
-  const m = near(c.summary?.fit || 70);
+  const m = near(scored ? [90, 72, 60][i % 3] : c.summary?.fit || 70); // 已寫好部分回答的人，其餘項目有好有壞
   if (!scored) put('q2', ['exp'].some(k => m[k] !== 'yes') ? '主要在後勤與倉管，理貨和出貨 2 年' : j.ex);
   for (const k in SAY) if (!scored || !['exp', 'mode', 'field'].includes(k)) put(SAY[k].q, m[k] === 'yes' ? SAY[k].yes[i % 2] || j.ex : SAY[k][m[k]]);
   if (!scored) put('q6', m.field === 'yes' ? '可以外出服務，跨區也可以' : '同一個縣市內可以');
@@ -74,6 +74,8 @@ function record(c, i, now) {
 function fillAll(cands, now) {
   cands.forEach((c, i) => {
     if (c.callAppt?.done || c.callAppt?.conn || c.review) { answers(c, i); record(c, i, now) }
+    // 只有一兩點的舊摘要拿掉，改由電訪回答與 AI 帶出
+    if (c.review && (c.summary?.pros || []).length < 2) { delete c.summary.pros; delete c.summary.cons }
     c.resumeText = resume(c, i, now); c.resumePrint = 1;
   });
 }

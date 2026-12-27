@@ -18,5 +18,9 @@ async function sendMgr(c,answers,note){genSummary(c);
   const j={...(c.call.judge||{})};j.comment=(j.comment||'').trim();if(j.rec){c.summary.rec=j.rec;c.summary.fit={'推薦':80,'待確認':65,'不推薦':40}[j.rec]}if(j.comment)c.summary.comment=j.comment;/* 電話班選的初判優先於 AI */
   if(c.callAppt&&!c.callAppt.done){c.callAppt.done=true;c.callAppt.doneAt=Date.now()}
   c.review={state:'pending',sentAt:Date.now(),note:note||''};c.status='待主管審核';log(c,'確認送出給主管'+(note?'：'+note:''));save();render();toast('已送出，圖卡已產生');
-  if(aiInfo.ok&&aiInfo.configured){try{const r=await aiCall('/api/ai/summary',{answers});const k=byId(c.id);k.summary=Object.assign({},k.summary,{points:r.points,pros:r.pros||[],cons:r.cons||[],fit:r.fit,fitAI:r.fit,rec:j.rec||r.rec,comment:j.comment||(j.rec&&j.rec!==r.rec?'':r.comment||''),todo:r.todo,recHR:j.rec||'',recAI:r.rec||'',cmtAI:r.comment||'',at:Date.now()});log(k,`AI 整理摘要（${j.rec?`AI 建議${r.rec}，初判依電話班選的「${j.rec}」`:r.rec}）`,'AI');save();render();if(k.call.tr&&!recOf(k))await recRun(k.id);if(!k.kc?.aiAt&&k.call.answers)await kcAI(k.id);render();toast('AI 已整理好給主管')}catch(e){toast('AI 摘要失敗，保留基本版圖卡：'+e.message)}}}
+  if(aiInfo.ok&&aiInfo.configured){let er='';try{const r=await aiCall('/api/ai/summary',{answers});const k=byId(c.id);k.summary=Object.assign({},k.summary,{points:r.points,pros:r.pros||[],cons:r.cons||[],fit:r.fit,fitAI:r.fit,rec:j.rec||r.rec,comment:j.comment||(j.rec&&j.rec!==r.rec?'':r.comment||''),todo:r.todo,recHR:j.rec||'',recAI:r.rec||'',cmtAI:r.comment||'',at:Date.now()});log(k,`AI 整理摘要（${j.rec?`AI 建議${r.rec}，初判依電話班選的「${j.rec}」`:r.rec}）`,'AI');save();render()}catch(e){er=e.message}
+    /* 摘要、電訪紀錄、圖卡各做各的，一個失敗不影響其他 */
+    try{if(byId(c.id)?.call.tr&&!recOf(byId(c.id)))await recRun(c.id)}catch(e){er=e.message}
+    try{if(byId(c.id)&&!byId(c.id).kc?.pros)await kcAI(c.id)}catch(e){er=e.message}
+    render();toast(er?'AI 有一部分沒整理成功：'+er:'AI 已整理好給主管')}}
 

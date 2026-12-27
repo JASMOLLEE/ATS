@@ -1,5 +1,5 @@
-/* ---------- AI 輔助：履歷預審＋追問、面試題、退件分析、每週週報（端點定義在 server/ai-core.js 的 EXTRA） ---------- */
-/* 都只給建議，不會自動改階段或淘汰。結果存在 c.ai.screen、c.ai.iv、S.aiRej；週報只存在總監自己的瀏覽器（總監對資料庫唯讀） */
+/* ---------- AI 輔助：履歷預審＋追問、退件分析、每週週報（端點定義在 server/ai-core.js 的 EXTRA） ---------- */
+/* 都只給建議，不會自動改階段或淘汰。結果存在 c.ai.screen、S.aiRej；週報只存在總監自己的瀏覽器（總監對資料庫唯讀） */
 const AI_TAG='<span class="aitag">AI 生成</span>';
 const aiBusy=new Set();
 async function aiJob(key,fn){if(aiBusy.has(key))return;aiBusy.add(key);render();try{await fn()}catch(e){toast('AI 失敗：'+(e.message||e))}finally{aiBusy.delete(key);render()}}
@@ -34,12 +34,6 @@ const scrBody=s=>`<div class="row" style="gap:8px;margin-top:8px"><span class="p
 function screenCard(c){const s=scrOf(c),busy=aiBusy.has('scr'+c.id),ok=canScreen(c),show=isHR()||isMgr();
   const btn=show&&(!s||!s.crit||!rvLocked(c))?`<button class="s" data-a="aiscreen" data-id="${c.id}" ${busy||!ok?'disabled':''}>${busy?'AI 預審中…':s?'重新預審':'開始預審'}</button>`:'';
   return `<section class="aibox" style="margin-top:10px"><div class="row"><b>AI 履歷預審</b>${AI_TAG}<span class="sp"></span>${btn}</div>${s?scrBody(s):`<p class="small mute" style="margin:6px 0 0">${ok?'列出符合、待確認的地方'+(rvLocked(c)?'。':'，並產生追問題。只給建議，不會淘汰。'):'還沒抓到履歷。'}</p>`}</section>`}
-/* 面試題 */
-function ivCard(c){if(!isMgr()||!c.summary)return '';const v=c.ai?.iv,busy=aiBusy.has('iv'+c.id);
-  return `<section class="aibox"><div class="row"><b>面試題建議</b>${AI_TAG}<span class="sp"></span><button class="s" data-a="aiiv" data-id="${c.id}" ${busy?'disabled':''}>${busy?'AI 整理中…':v?'重新產生':'產生面試題'}</button></div>${v?`<ol class="ivl">${v.qs.map((q,i)=>`<li><textarea rows="2" data-iv="q" data-i="${i}" data-id="${c.id}" aria-label="第 ${i+1} 題">${esc(q.q)}</textarea><textarea rows="1" class="small" data-iv="why" data-i="${i}" data-id="${c.id}" aria-label="第 ${i+1} 題：想確認什麼" placeholder="想確認什麼">${esc(q.why)}</textarea><button type="button" class="s" data-a="ivdel" data-i="${i}" data-id="${c.id}" aria-label="刪除第 ${i+1} 題">刪除</button></li>`).join('')}</ol><button type="button" class="s" data-a="ivadd" data-id="${c.id}">＋ 加一題</button>${v.ed?`<span class="small mute">　${esc(v.by||'')} 改過</span>`:''}`:'<p class="small mute" style="margin:6px 0 0">依電訪摘要，列出面試時要追問的重點。</p>'}</section>`}
-async function ivOne(id){const c=byId(id),e=evalPC(c),r=await aiCall('/api/ai/interview',{points:(c.summary.points||[]).concat(c.summary.comment||[]).map(x=>x.split(c.name).join('')),cons:e.cons,todo:(c.summary.todo||'').split(c.name).join(''),resume:resumeSrc(c)});
-  if(!r.questions.length)throw new Error('沒有產生題目，請再按一次');const k=byId(id);if(!k)return;k.ai=Object.assign({},k.ai,{iv:{at:Date.now(),qs:r.questions}});log(k,`AI 產生面試題建議（${r.questions.length} 題）`,'AI');save()}
-document.addEventListener('change',e=>{const t=e.target,k=t.dataset.iv;if(!k||!isMgr())return;const v=byId(t.dataset.id)?.ai?.iv,q=v?.qs[+t.dataset.i];if(!q)return;q[k]=t.value.trim();v.ed=Date.now();v.by=me.name;save()});
 /* 退件分析 */
 const rejItems=()=>mgrMsgList().filter(m=>m.text).map(m=>({kind:m.k,text:m.text.split(m.c.name).join('')}));
 const rejBlank=()=>S.cands.filter(c=>c.reject?.reason==='主管未通過'&&!c.reject.note).length;
