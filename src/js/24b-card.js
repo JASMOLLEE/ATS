@@ -35,7 +35,7 @@ function kcLive(id){const c=byId(id);if(!c)return;const d=kcOf(c),el=h=>{const x
   document.querySelectorAll(`.kccnt[data-kid="${id}"]`).forEach(x=>{x.textContent=kcCnt(d)});
   document.querySelectorAll(`.fww[data-kid="${id}"]`).forEach(x=>{const o=x.open,n=el(fitWhy(c));n.open=o;x.replaceWith(n)})}
 /* 題目旁的標示：這題會計分，還沒提到是紅色 */
-const kcNeed=(c,k,d)=>`<span class="pill ${(d||kcOf(c)).m[k]==='none'?'r':'gr'}" data-need="${k}" data-kid="${c.id}" title="評分項目：${KC_NAME[k]}">必問</span>`;
+const kcNeed=(c,k,d)=>`<span class="pill ${(d||kcOf(c)).m[k]==='none'?'r':'gr'}" data-need="${k}" data-kid="${c.id}" title="評分項目：${KC_NAME[k]}">必填</span>`;
 const kcCnt=d=>{const n=k=>KC_CRIT.filter(([x])=>d.m[x]===k).length;return `符合 ${n('yes')}｜待確認 ${n('ask')}｜不符 ${n('no')}｜沒提到 ${n('none')}`};
 const kcJ=(c,k,d,ed)=>{const j=d.m[k];return ed&&j!=='none'?`<select data-kc="m_${k}" data-kid="${c.id}" class="j-${j}" aria-label="${KC_NAME[k]}：判斷">${Object.entries(KC_M).filter(([a])=>a!=='none').map(([a,[b]])=>`<option value="${a}" ${a===j?'selected':''}>${b}</option>`).join('')}</select>`:j==='none'&&rcV(c,k)?'<span class="pill a">待電話確認</span>':`<span class="pill ${KC_M[j][1]}">${KC_M[j][0]}</span>`};
 const kcCan=c=>isMgr()||(isHR()&&!rvLocked(c));
@@ -95,7 +95,9 @@ document.addEventListener('change',e=>{const t=e.target,k=t.dataset.kc;
 const qaAll=c=>{const L=script(c).filter(q=>pcAns(c,q.id)),t=c.call?.tr,rec=recOf(c),busy=aiBusy.has('kc'+c.id),qa=(L.length?`<dl class="qal">${L.map(q=>`<div><dt>${q.ai?AI_TAG+' ':''}${esc(q.ai?q.q:q.key)}</dt><dd>${esc(pcAns(c,q.id))}</dd></div>`).join('')}</dl>`:'<p class="mute" style="margin:12px 0 0">沒有逐題回答。</p>');
   return (rec?recView(c)+`<details class="zd"><summary><b>逐題回答</b></summary>${qa}</details>`:`${t&&aiInfo.ok?`<p style="margin:12px 0 0"><button class="s" data-a="recai" data-id="${c.id}" ${busy?'disabled':''}>${busy?'AI 整理中…':'AI 整理電訪紀錄'}</button></p>`:''}${qa}`)+(t?`<details class="zd"><summary><b>逐字稿全文</b></summary><div class="rst">${esc(t)}</div></details>`:'')};
 /* 主管看的四區：電訪紀錄、履歷、制式化圖卡、推薦點與疑慮點；圖卡與推薦點各自有編輯按鈕 */
-const resZone=c=>{const sc=scrOf(c);return `${c.resumeText?`<details class="zd"><summary><b>看履歷內容</b></summary><div class="rst" tabindex="0">${rzHtml(c)}</div></details>`:''}${chatOnly(c)}${sc||canScreen(c)?`<details class="zd"><summary><b>AI 履歷預審</b>${sc?.score==null?'':`（${sc.score} 分）`}</summary>${screenCard(c)}</details>`:''}`};
+/* 履歷全文：點開就是完整內容，不在框裡再捲 */
+const resFull=c=>c.resumeText?`<details class="zd"><summary><b>看履歷內容</b></summary><div class="rst" tabindex="0">${rzHtml(c)}</div></details>`:'';
+const resZone=c=>{const sc=scrOf(c);return `${resFull(c)}${chatOnly(c)}${sc||canScreen(c)?`<details class="zd"><summary><b>AI 履歷預審</b>${sc?.score==null?'':`（${sc.score} 分）`}</summary>${screenCard(c)}</details>`:''}`};
 /* cd＝候選人頁：姓名地區已在上面，不重複；錄音讓實習生補傳 */
 function rvZones(c,cd){const aiOnly=isHR()&&c.summary?.recAI&&!c.summary.recHR;/* 只有 AI 初判時，實習生不顯示 */const r=c.review,s=c.summary||{},g=grade(c),mg=isMgr(),ed=mg&&view.kcEd===c.id,pe=mg&&view.ptEd===c.id,lr=ed||mg&&!c.county,st={pending:['待審核','a'],pass:['已通過','gr'],fail:['不通過','r'],followup:['補問中','o']}[r.state];
   return `<section class="card rvh"><div class="row"><span class="gb g${g}" title="評級 ${g}">${g}</span>${cd?'<h2>審核</h2>':`<h1>${esc(c.name)}</h1>`}<span class="rvf"><b>${fitOf(c)}</b> 匹配度</span>${aiOnly?'':`<span class="pill ${recCls(s.rec)}">${s.recAI&&!s.recHR?'AI 初判':'初判'}：${esc(s.rec||'待確認')}</span>`}${r.state==='pending'?'':`<span class="pill ${st[1]}">${st[0]}</span>`}${askTag(c)}${lr||cd?'':locPick(c)}<span class="sp"></span><span class="small mute nw">${r.state==='pending'?light(c)+' ':''}${esc(c.jobType)}｜${esc(UN(c.owner))}</span></div>

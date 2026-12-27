@@ -56,7 +56,7 @@ ACT_PARTS.push(({e,b,a,c})=>({
    impdecl(){const d=impData();if(!d)return;const ix=[...document.querySelectorAll('[data-imp]:checked')].map(e=>+e.dataset.imp);if(!ix.length)return toast('請先勾選');ix.forEach(i=>impMake(d.list[i],d,true));
      try{sessionStorage.removeItem('tlw-imp')}catch(e){}save();toast(`已登記 ${ix.length} 位訊息婉拒`);location.hash='list'},
    async aicheck(){await aiCheck();render();toast(aiInfo.ok?'已連到 AI 後端':'還是連不到，請確認後端已啟動')},
-   async aifill(){const tr=val('f-tr').trim();if(!tr)return toast('請先貼上或選擇逐字稿');readAnswers(c);const qs=script(c),un=t=>String(t||'').split(c.name).join('');b.disabled=true;toast('AI 處理中…');
+   async aifill(){const tr=val('f-tr').trim();if(!tr)return toast('請先貼上或選擇逐字稿');connMark(c);readAnswers(c);const qs=script(c),un=t=>String(t||'').split(c.name).join('');b.disabled=true;toast('AI 處理中…');
      try{const r=await aiCall('/api/ai/fill',{transcript:tr,questions:qs.map(q=>({id:q.id,q:q.key+'：'+q.q.split('\n')[0],opts:q.id==='q17'?q.opts:undefined,has:un(pcAns(c,q.id)),ref:un(rcRef(c,q.id))}))});readAnswers(c);let n=0;
        for(const id in r.answers){const x=r.answers[id],a=c.call.answers[id]||(c.call.answers[id]={text:'',pick:''});if(x.text){if(a.text&&a.text!==x.text&&a.conf==null)a.was=a.text;/* 自己填的留一份，可以還原 */a.text=x.text}if(x.pick)a.pick=x.pick;a.conf=x.conf;a.ok=false;n++}
        log(c,`AI 依逐字稿填入 ${n} 題（${aiInfo.provider||''}）`,'AI');save();render();toast(`AI 已填入 ${n} 題，標黃的請核對；接著整理圖卡`);kcTr[c.id]=tr;c.call.tr=tr;save();delete c.call.rec;await aiJob('kc'+c.id,async()=>{let er='';try{await recRun(c.id)}catch(e){er=e.message}if(n||recOf(c))await kcAI(c.id);toast(er?'電訪紀錄沒有整理成功：'+er:'電訪紀錄與圖卡已整理在下方，請逐項確認後送主管')})}

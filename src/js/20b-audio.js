@@ -22,7 +22,7 @@ async function audUp(id,f){if(!f)return;if(audUpId)return toast('另一個錄音
     const ext=(f.name.match(/\.([a-z0-9]{2,4})$/i)||[])[1]?.toLowerCase()||'m4a',path=`${id}/${uid('a')}.${ext}`,type=AUD_T[ext]||(/^audio\//.test(f.type)?f.type:'audio/mpeg');
     const {error}=await sb.storage.from(AUD_B).upload(path,new File([f],'a.'+ext,{type}),{contentType:type,cacheControl:'0'});if(error)throw error;
     const k=byId(id);if(!k){await audRemove([path]);throw new Error('這位候選人已被刪除')}
-    const old=k.call.audio;k.call.audio={path,name:f.name,size:f.size,dur:ck.dur||0,at:Date.now(),by:me.id};k.call.rec=f.name;log(k,(old?'更換':'上傳')+'電訪錄音，7 天後自動刪除');save();toast('錄音已上傳，主管可以播放');
+    const old=k.call.audio;k.call.audio={path,name:f.name,size:f.size,dur:ck.dur||0,at:Date.now(),by:me.id};k.call.rec=f.name;connMark(k);log(k,(old?'更換':'上傳')+'電訪錄音，7 天後自動刪除');save();toast('錄音已上傳，主管可以播放');
     if(audLive(old))audRemove([old.path]);
     if(aiInfo.ok&&aiInfo.stt&&cur()===k&&document.getElementById('f-tr'))setTimeout(()=>sttRun(id,f),50)}
   catch(e){toast('錄音上傳失敗：'+audErr(e.message||String(e)))}finally{audUpId='';laterRender()}}

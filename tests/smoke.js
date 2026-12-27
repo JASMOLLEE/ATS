@@ -102,7 +102,7 @@ const NOISE=/\/api\/ai\/|ERR_CONNECTION_REFUSED|Failed to load resource/;
       done('錄取分析：明細的搜尋與篩選',q1.length===1&&/（A）/.test(q1[0])&&!/未凍結/.test(q1[0])&&/^#(card|cand)-/.test(href)&&q2.length===1&&/（B）/.test(q2[0])&&!/未凍結/.test(q2[0])&&q3.length===1&&/（[ABC]）/.test(q3[0])&&no.length>=6&&no.every(x=>/不錄取/.test(x))&&kept.length>=8&&kept.every(x=>/90 天在職/.test(x))&&fl.length>=9&&t1.length>=8&&t1.every(x=>/1 門市服務/.test(x))&&all>=60&&shown===50&&!m.errs.length,JSON.stringify([q1,q2,q3,no.length,kept.length,fl.length,t1.length,all,m.errs]));
       // 凍結分數與「現在重算」不同時，兩個都要看得到
       await m.fill('#f-aq','趙心怡');await m.waitForTimeout(300);const dr=(await m.locator('#ares tbody tr').first().innerText()).replace(/\s+/g,' ');
-      done('錄取分析：凍結與現在重算並列',/92（A）/.test(dr)&&/現在重算 99/.test(dr),dr);
+      done('錄取分析：凍結與現在重算並列',/92（A）/.test(dr)&&/現在重算 98/.test(dr),dr);
       const d=await an('測試總監','dt');const dl=await d.locator('#ares tbody a').count(),dr2=await d.locator('#ares tbody tr').count(),back=await d.locator('a.btn:has-text("回主頁")').count();
       done('錄取分析：總監看得到、沒有連結',dr2>10&&dl===0&&back===1&&!d.errs.length,JSON.stringify([dr2,dl,back,d.errs]));
       const a=await an('測試管理員');done('錄取分析：管理員',await a.locator('.an .dk').count()===4&&!a.errs.length,JSON.stringify(a.errs))}

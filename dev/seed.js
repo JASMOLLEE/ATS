@@ -1,5 +1,6 @@
 // 本機開發用的「假資料」：全是虛構的姓名與電話，日期都相對「今天」，每次啟動重新產生。
 // 之後要加情境，直接在下面 cands 陣列新增即可，欄位格式比照 src/js/02-data-supabase.js 的 mk()。
+const { fillAll } = require('./seed-full');
 const PW = 'ats2026'; // 所有測試帳號共用的「團隊通關碼」
 const P = {
   mgr: '00000000-0000-4000-8000-000000000001',
@@ -174,6 +175,18 @@ function make(now = Date.now(), opt = {}) {
   };
   [['邱柏翰', 84, 12], ['曾怡君', 79, 20], ['方思穎', 81, 3], ['潘柏安', 74, 0.2], ['石雅文', 77, 5], ['謝佳穎', 78, 2]].forEach(([n, f, d]) => freeze(n, f, d));
   { const c = cands.find(x => x.name === '孫立群'); const dAt = c.review?.decidedAt || now - 3 * D; c.review = { ...c.review, snap: { at: dAt, fit: 52, grade: 'C', ph: 52, rec: '待確認', rw: 30, a: 80, b: 65, rub: 0 } }; }
+  // 每位電話班再多 5 通還沒送出的電訪：前 2 位昨天已經講完（有錄音和回答，等送主管）、今天稍晚、明天、未接待回撥
+  const hNow = new Date(now).getHours(), late = k => Math.min(21, Math.max(9, hNow + k));
+  const EXP = ['手機門市 銷售 2 年：櫃台接待、方案介紹', '房仲 業務 3 年：帶看、簽約', '家具賣場 門市 4 年：沙發與收納櫃銷售', '油漆工班 師傅 5 年：到府粉刷、估價', '飯店 櫃台 2 年：接待客人、處理客訴'];
+  [[P.p1, P.m1, 9, ['葉柏廷', '宋雨潔', '蕭景文', '程家瑜', '溫志明']], [P.p2, P.m2, 11, ['姚佳蓉', '康庭瑋', '魯思涵', '施冠廷', '卓雅芬']], [P.p3, P.m1, 16, ['盧建宏', '丁曉薇', '常俊維', '白依庭', '侯國豪']]].forEach(([u, m, h, L]) =>
+    L.forEach((name, i) => {
+      const miss = i === 4, had = i < 2, t = [appt(-1, h, 30, u, m, { conn: now - D }), appt(-1, h + 1, 30, u, m, { conn: now - D }), appt(0, late(2), 30, u, m), appt(1, h + 1, 0, u, m), appt(0, 9, 0, u, m)][i];
+      cands.push(C(name, { owner: u, stage: 'phone', status: miss ? '未接待回撥' : had ? '已接通' : '已約電訪', callback: miss ? now + 2 * H : null, reached: ['invite', 'phone'], callAppt: t, resumeText: '工作經歷\n' + EXP[i] + '\n希望地點 台北市、新北市' }));
+    }));
+  // 已完成電訪的人把沒有計分的題目補滿，讓電訪紀錄看起來完整（不動計分題，分數不變）
+  const MORE = { q1: '聽完介紹覺得到府服務很有挑戰，想多了解教育訓練', q4: '前公司組織調整，想找可以長期發展的工作', q5: '重視穩定、主管願意帶人，也希望收入能跟著業績成長', q12: '目前月薪大約 36,000', q13: '期望底薪 35,000 以上，加上業績獎金', q14: '需要兩週交接，最快下個月初可以到職', q15: '還有一家在等通知，下週會有結果', q16: '想知道新人前三個月會不會有人帶' };
+  cands.filter(c => c.stage === 'phone' && c.review).forEach(c => { for (const q in MORE) if (!c.call.answers[q]?.text) c.call.answers[q] = { text: MORE[q], pick: '' } });
+  fillAll(cands, now);
   cands.forEach(c => { if (!c.timeline.length) c.timeline = tl([c.createdAt, '系統', '假資料建立']) });
 
   // 排班：這週與下週，電話班三人輪流（半小時一格，9:00–22:00 共 26 格，s=0 是 9:00）

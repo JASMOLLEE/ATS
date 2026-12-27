@@ -35,7 +35,7 @@ document.addEventListener('input',e=>{const t=e.target;
   if(t.id==='f-q'){if(e.isComposing)return;view.q=t.value;save();const pos=t.selectionStart;render();const n=document.getElementById('f-q');n.focus();n.setSelectionRange(pos,pos)}
   if(t.id==='f-fit'){document.getElementById('fitv').textContent=t.value}
   if(t.dataset.judge){const c=cur();if(c){(c.call.judge||(c.call.judge={}))[t.dataset.judge]=t.value;save();setTimeout(()=>kcLive(c.id),0)}return}
-  if(t.dataset.ans){const c=cur();if(c){const a=c.call.answers[t.dataset.ans]||(c.call.answers[t.dataset.ans]={text:'',pick:''});a.text=t.value;save()}}});
+  if(t.dataset.ans){const c=cur();if(c){const a=c.call.answers[t.dataset.ans]||(c.call.answers[t.dataset.ans]={text:'',pick:''});a.text=t.value;if(t.value.trim())connMark(c);save()}}});
 /* 注音等輸入法選完字才更新，選字途中不重畫 */
 document.addEventListener('compositionend',e=>{if(/^f-(q|lq)$/.test(e.target.id))e.target.dispatchEvent(new Event('input',{bubbles:true}))});
 addEventListener('claude:export',e=>e.detail.setRows('#app',filtered().map(c=>({姓名:c.name,階段:SL[c.stage],狀態:c.status,類型:c.jobType,TA:c.ta,負責:UN(c.owner),班別:chName(c)}))));
