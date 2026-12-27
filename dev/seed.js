@@ -165,6 +165,9 @@ function make(now = Date.now(), opt = {}) {
     C('洪淑貞', { owner: P.p2, stage: 'reject', prevStage: 'phone', status: '已結案', reached: ['invite', 'phone'], callAppt: appt(-6, 15, 0, P.p2, P.m1, { done: true }), reject: { reason: '電訪後不推薦', note: '住在外縣市', cat: '', hrCat: '工作地點不便' } }),
     C('顏志遠', { owner: P.p3, stage: 'reject', prevStage: 'phone', status: '已結案', reached: ['invite', 'phone'], callAppt: appt(-7, 10, 0, P.p3, P.m1, { done: true }), reject: { reason: '候選人婉拒', note: '時間無法配合', cat: '時間無法配合', hrCat: '' } }),
   );
+  // 可再聯絡：有意願，只是時間還沒到（1 位日期已到）
+  [['紀雅雯', 45, '過年後可上班', '面談後說年後才能到職'], ['唐偉翔', 75, '合約到期', '目前合約做到 3 月，之後可以'], ['駱怡安', -2, '搬家後再聯絡', '說這個月搬家，之後可以談']].forEach(([name, d, tag, note], i) => cands.push(
+    C(name, { owner: [P.p1, P.p2, P.p3][i], stage: 'later', prevStage: i < 2 ? 'interview' : 'phone', status: '後續聯絡', reached: ['invite', 'phone'].concat(i < 2 ? ['interview'] : []), callAppt: appt(-12 - i, 14, 0, [P.p1, P.p2, P.p3][i], P.m1, { done: true }), contactAt: now - 20 * D, createdAt: now - 20 * D, later: { date: now + d * D, tag, note }, timeline: tl([now - (3 + i) * D, '測試主管', '設為後續聯絡：' + tag]) })));
   // 原本的幾位人選補上「主管審核」與凍結分數（真實流程裡，走到面談以後的人一定經過主管審核）。
   // 只有上面標 legacy 的 3 位保留「未凍結」，用來示範功能上線前就決定的人。
   const freeze = (name, fit, decidedAgo) => {
