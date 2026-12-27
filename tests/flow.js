@@ -11,7 +11,7 @@ const DAY=n=>{const d=new Date(Date.now()+n*864e5);return d.getFullYear()+'-'+St
  const open=async w=>{const p=watch(await (await b.newContext({viewport:{width:1440,height:900}})).newPage(),w);await p.goto(URL);await p.waitForSelector('#f-who');const o=await p.locator('#f-who option').allInnerTexts();await p.selectOption('#f-who',{index:o.findIndex(x=>x.startsWith(w))});await p.fill('#f-pw','ats2026');await p.click('[data-a=dologin]');await p.waitForSelector('main');await W(p,600);return p};
  const all=async p=>{await W(p,900);return p.evaluate(async()=>{const tk=JSON.parse(localStorage[Object.keys(localStorage).find(k=>/auth-token/.test(k))]).access_token;return (await(await fetch('/rest/v1/candidates?select=id,data',{headers:{authorization:'Bearer '+tk}})).json()).map(x=>x.data)})},who=async(p,n)=>(await all(p)).find(c=>c.name.startsWith(n));
  const okDlg=async(p,n=300)=>{await p.click('#dlgok');await W(p,n)};
- const names=['王小明','李小華','張小美'],P=await Promise.all(['陳小芳','測試主管',...names].map(open)),[z,m]=P;let t,c,A;
+ const names=['王小明','李小華'],P=await Promise.all(['陳小芳','測試主管',...names].map(open)),[z,m]=P;let t,c,A;
  /* ---- 訊息班：按書籤 → 給時段 ---- */
  const imp=async r=>{const y=watch(await z.context().newPage(),'帶入');await y.goto(URL+'dev/import?r='+r);await W(y,2200);return y},row=(y,n)=>y.locator('table.stack').first().locator('tbody tr',{hasText:n}).first();
  const sent=async(y,n)=>{await row(y,n).locator('[data-a=impfull]').click();await W(y,120);const msg=await y.inputValue('#f-chat');await y.click('[data-a=impsent]');await W(y,150);await okDlg(y,350);return msg};

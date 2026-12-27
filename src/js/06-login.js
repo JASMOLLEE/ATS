@@ -8,8 +8,8 @@ function login(){const need=!cfg.url||!cfg.key;
  ${need?`<p class="mute small" style="margin:0">第一次使用：填入 Supabase 專案網址與 anon（publishable）key，只會存在這台瀏覽器。也可以直接寫進檔案開頭的 SUPABASE_URL／SUPABASE_ANON_KEY。</p>
  <label>專案網址<input id="f-url" placeholder="https://xxxx.supabase.co" value="${esc(cfg.url)}"></label><label>anon key<input id="f-key" value="${esc(cfg.key)}"></label>
  <p id="lerr" role="alert" style="color:var(--ald);margin:0;font-weight:700"></p><button class="p" data-a="savecfg" style="min-height:44px">儲存並繼續</button>`
- :`${loginList.length?`<label>我是<select id="f-who" data-a-ch="who">${loginList.map(r=>`<option value="${esc(r.email)}"${r.email===(localStorage.getItem('ats_last')||'')?' selected':''}>${esc(r.name)}（${ROLE_N[r.role]||r.role}）</option>`).join('')}<option value="">其他帳號（用 Email）</option></select></label>`:''}
- <label id="f-acctw" style="${loginList.length?'display:none':''}">Email<input id="f-acct" type="email" autocomplete="username"></label><label>${loginList.length?'團隊通關碼':'密碼'}<input id="f-pw" type="password" autocomplete="current-password"></label>
+ :`${loginList.length?`<label>我是<select id="f-who">${loginList.map(r=>`<option value="${esc(r.email)}"${r.email===(localStorage.getItem('ats_last')||'')?' selected':''}>${esc(r.name)}（${ROLE_N[r.role]||r.role}）</option>`).join('')}</select></label>`:''}
+ ${loginList.length?'':'<label>Email<input id="f-acct" type="email" autocomplete="username"></label>'/* 名單讀不到時才用 Email，不然會沒辦法登入 */}<label>${loginList.length?'團隊通關碼':'密碼'}<input id="f-pw" type="password" autocomplete="current-password"></label>
  <p id="lerr" role="alert" style="color:var(--ald);margin:0;font-weight:700">${esc(authMsg||(window.supabase?'':'無法載入連線元件'))}</p>
  <button class="p" data-a="dologin" style="min-height:44px">登入</button>
  <p class="mute small" style="margin:0">帳號由管理者在 Supabase 建立並設定 實習生／主管角色。${cfg.url&&!SUPABASE_URL?'<a href="#" data-a="resetcfg">改連線設定</a>':''}</p>`}

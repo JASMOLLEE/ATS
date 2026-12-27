@@ -111,7 +111,7 @@ const NOISE=/\/api\/ai\/|ERR_CONNECTION_REFUSED|Failed to load resource/;
         const top=await p.locator('.dsub').locator('xpath=following-sibling::*[1]').innerText(),warn=await p.locator('.dtabs ~ .banner, .dsub ~ .banner').count();
         await p.click('[data-a=atab][data-v=bk]');await p.waitForSelector('[data-a=bkrole]');const rows=await p.locator('main table tbody tr').allInnerTexts();return {p,top,warn,rows}};
       const ok=await adm('ok'),st=await adm('stale'),no=await adm('none');
-      done('備份提醒：剛備份過',/上次完整備份.*3 天前.*測試管理員/.test(ok.top)&&ok.warn===0&&ok.rows.some(r=>/完整備份/.test(r)&&/測試管理員/.test(r))&&ok.rows.some(r=>/分析匯出/.test(r)&&/林小雅（實習生）/.test(r))&&ok.rows.some(r=>/王小明/.test(r))&&!ok.p.errs.length,JSON.stringify([ok.top,ok.warn,ok.rows.length]));
+      done('備份提醒：剛備份過',/上次完整備份.*3 天前.*測試管理員/.test(ok.top)&&ok.warn===0&&ok.rows.some(r=>/完整備份/.test(r)&&/測試管理員/.test(r))&&ok.rows.some(r=>/分析匯出/.test(r)&&/陳小芳（實習生）/.test(r))&&ok.rows.some(r=>/王小明/.test(r))&&!ok.p.errs.length,JSON.stringify([ok.top,ok.warn,ok.rows.length]));
       done('備份提醒：超過 7 天會警示',/12 天前/.test(st.top)&&/已超過 7 天/.test(st.top)&&st.warn===1&&!st.p.errs.length,JSON.stringify([st.top,st.warn]));
       done('備份提醒：從沒備份會警示',/還沒有完整備份/.test(no.top)&&no.warn===1&&!no.rows.some(r=>/完整備份/.test(r))&&no.rows.some(r=>/分析匯出/.test(r))&&!no.p.errs.length,JSON.stringify([no.top,no.warn,no.rows.length]));
       await fetch(URL+'dev/reset?backup=ok')}
