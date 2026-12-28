@@ -10,6 +10,8 @@ const PORT = +process.env.PORT || 8787;
 
 // 電訪錄音（Supabase Storage 的 call-audio）：檔案放記憶體，權限與 7 天期限比照 audio.sql
 const WEEK = 7 * 864e5, BK = 'call-audio', RK = 'resume-files';
+// 比照 audio-keep.sql：有人指到的錄音，結果出來滿 7 天才過期；沒人指到的上傳滿 7 天過期
+function expired(f) { const a = DB.candidates.map(r => r.data.call?.audio).find(x => x && DB.files.get(x.path) === f); return a ? !!a.doneAt && Date.now() - Math.max(a.doneAt, a.at) >= WEEK : Date.now() - f.at >= WEEK }
 function tone(sec = 6) { const sr = 8000, n = sr * sec, b = Buffer.alloc(44 + n * 2); b.write('RIFF', 0); b.writeUInt32LE(36 + n * 2, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22); b.writeUInt32LE(sr, 24); b.writeUInt32LE(sr * 2, 28); b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34); b.write('data', 36); b.writeUInt32LE(n * 2, 40); for (let i = 0; i < n; i++) b.writeInt16LE(Math.round(4000 * Math.sin(i / sr * 2 * Math.PI * 440)), 44 + i * 2); return b }
 const seedFiles = db => new Map(db.candidates.map(r => r.data.call.audio).filter(Boolean).map(a => [a.path, { buf: tone(), type: 'audio/wav', at: a.at, by: a.by }]));
 // 假的 AI 推薦點與疑慮點：照圖卡判斷組字，沒有圖卡就用電訪紀錄的前幾條
@@ -102,7 +104,7 @@ const srv = http.createServer(async (req, res) => {
       res.writeHead(200, { 'content-type': f.type || 'application/octet-stream', 'content-length': f.buf.length }); return res.end(f.buf);
     }
     if (p.startsWith('/storage/v1/object/')) {
-      const who = userOf(req.headers.authorization) || {}, rest = decodeURIComponent(p.slice(19)), live = f => f && Date.now() - f.at < WEEK, hear = f => live(f) && (['mgr', 'adm'].includes(who.role) || f.by === who.id);
+      const who = userOf(req.headers.authorization) || {}, rest = decodeURIComponent(p.slice(19)), live = f => f && !expired(f), hear = f => live(f) && (['mgr', 'adm'].includes(who.role) || f.by === who.id);
       const deny = () => send(res, 400, { statusCode: '403', error: 'Unauthorized', message: 'new row violates row-level security policy' }), none = () => send(res, 400, { statusCode: '404', error: 'not_found', message: 'Object not found' });
       if (req.method === 'GET' && rest.startsWith('sign/' + BK + '/')) {
         const f = DB.files.get(rest.slice(6 + BK.length)); if (!f || !u.searchParams.get('token')) return none();
@@ -117,7 +119,7 @@ const srv = http.createServer(async (req, res) => {
     const rp = p.match(/^\/rest\/v1\/rpc\/(\w+)$/);
     if (rp) {
       if (rp[1] === 'login_roster') return send(res, 200, profiles.filter(x => x.active).map(({ name, role, email }) => ({ name, role, email })));
-      if (rp[1] === 'expired_audio') return send(res, 200, [...DB.files].filter(([, f]) => Date.now() - f.at >= WEEK).map(([k]) => k));
+      if (rp[1] === 'expired_audio') return send(res, 200, [...DB.files].filter(([, f]) => expired(f)).map(([k]) => k));
       return send(res, 200, null);   // snap_if_due 等：本機不做
     }
     const m = p.match(/^\/rest\/v1\/(\w+)$/);

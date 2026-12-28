@@ -11,7 +11,7 @@ async function aiCall(path,body){const {data}=await sb.auth.getSession();const t
 
 let view={mode:'kan',q:'',scope:'all',ch:'',type:'',stage:'',src:''};try{Object.assign(view,JSON.parse(localStorage.getItem(VKEY))||{})}catch(e){}view.kcEd='';/* 重新開網頁時一律先是檢視，不停在編輯 */
 let weekOff=0;
-const save=()=>{try{localStorage.setItem(VKEY,JSON.stringify(view))}catch(e){}if(loaded)push()};
+const save=()=>{try{localStorage.setItem(VKEY,JSON.stringify(view))}catch(e){}if(loaded){audStamp();push()}};
 async function loadRoster(){try{const r=await Promise.race([sb.rpc('login_roster'),new Promise((_,j)=>setTimeout(()=>j(new Error('t')),8000))]);if(!r.error&&Array.isArray(r.data)&&r.data.length){loginList=r.data;try{localStorage.setItem('ats_roster',JSON.stringify(r.data))}catch(e){}return true}}catch(e){}
   if(!loginList.length){try{loginList=JSON.parse(localStorage.getItem('ats_roster')||'[]')}catch(e){}}return loginList.length>0}
 async function boot(){
@@ -27,7 +27,7 @@ async function enter(user){
   const p=USERS.find(u=>u.id===user.id);
   if(!p){authMsg=`帳號 ${user.email} 還沒有設定角色，請管理者在 Supabase 的 profiles 表新增這個人。`;loaded=false;await sb.auth.signOut();me=null;await loadRoster();render();return}
   me={...p};if(me.role==='hr'){let s='';try{s=localStorage.getItem(SKEY)||''}catch(e){}me.shift=s||me.base}
-  authMsg='';aiCheck().then(()=>{if(/^(phone|cand|card)/.test(location.hash.slice(1)))render()});if(me.role!=='dir'){if(applyOffers())save();if(migQ())save();if(trSweep())save();if(!synced.app_kv.size)push(true)}view.ch=defCh();listen();audPurge();if(!location.hash)location.hash=land();render()}
+  authMsg='';aiCheck().then(()=>{if(/^(phone|cand|card)/.test(location.hash.slice(1)))render()});if(me.role!=='dir'){if(applyOffers())save();if(audStamp())save();if(migQ())save();if(trSweep())save();if(!synced.app_kv.size)push(true)}view.ch=defCh();listen();audPurge();if(!location.hash)location.hash=land();render()}
 const byId=id=>S.cands.find(c=>c.id===id);
 const log=(c,text,by)=>{c.timeline.unshift({t:Date.now(),by:by||me?.name||'系統',text})};
 const toast=m=>{const de=document.getElementById('dlgerr');if(de&&document.getElementById('dlg').open)de.textContent=m;const t=document.getElementById('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),2400)};

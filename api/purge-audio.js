@@ -1,4 +1,4 @@
-// 每日排程（wrangler.jsonc 的 crons）：刪除上傳滿 7 天的電訪錄音。
+// 每日排程（wrangler.jsonc 的 crons）：刪除超過保留期限的電訪錄音（結果出來滿 7 天，規則見 audio-keep.sql）。
 // 只用公開金鑰；能刪哪些檔由資料庫規則決定（audio.sql），所以就算被外人呼叫，也只會刪掉本來就過期的檔案。
 const URL_ = (process.env.SUPABASE_URL || 'https://cvgsdmljfytzywkogxxi.supabase.co').replace(/\/+$/, '');
 const KEY = process.env.SUPABASE_ANON_KEY || 'sb_publishable_GSB6d1t23ZY_ijBbN09Qbw_-ASj5uKc';
