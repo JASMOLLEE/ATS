@@ -19,7 +19,7 @@ const DAY=n=>{const d=new Date(Date.now()+n*864e5);return d.getFullYear()+'-'+St
  const sent=async(y,n)=>{await row(y,n).locator('[data-a=impfull]').click();await W(y,120);const msg=await y.inputValue('#f-chat');await pickWho(y);await y.click('[data-a=impsent]');await W(y,150);await okDlg(y,350);return msg};
  let y=await imp(1);t=await T(y);ok(/同意時間（1）[\s\S]*待確認（1[0-9]）[\s\S]*不接受電訪（\d）/.test(t)&&!/結束後又傳訊息|不處理|移回待確認|維持結束/.test(t)&&!/先前帶入|略過其他職缺|不再追蹤/.test(t)&&!/等對方回|測試十二號/.test(t),'書籤帶入分類正確');
  const D9=['一','二','三','四','五','六','七','八','九'].map(x=>'測試'+x+'號');for(const n of D9)await sent(y,n);for(const n of ['測試十號','測試十一號'])ok((await sent(y,n)).length>5,n+' 有婉拒回覆可傳');
- t=await T(y);ok((t.match(/測試二號/g)||[]).length===1&&/測試二號[\s\S]{0,60}已傳時段/.test(t),'回過的人只出現一次，不會再配一次時段');
+ t=await T(y);ok((t.match(/測試二號/g)||[]).length===1&&!/已傳時段/.test(t),'回過的人只出現一次，清單不顯示狀態');
  A=await all(z);const sl=A.filter(c=>D9.some(n=>c.name.startsWith(n+' '))).flatMap(c=>c.offeredSlots||[]);ok(sl.length===9&&new Set(sl).size===9,'九個人的時段不重複');
  ok(A.find(c=>/測試十號/.test(c.name)).reject.cat==='薪資'&&A.find(c=>/測試十一號/.test(c.name)).reject.cat==='地點通勤','婉拒原因自動分類');ok(/^09/.test(A.find(c=>/測試一號/.test(c.name)).phone),'電話從履歷帶入');await y.close();
  /* ---- 對方回覆 → 登記電訪 ---- */

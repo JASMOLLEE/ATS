@@ -46,13 +46,13 @@ function allFree(){const out=[],now=Date.now(),t0=dayStart(now);for(let d=0;d<10
 /* 對方最新的話像婉拒：歸在「不接受電訪」。舊資料裡人工移回待確認的（notDecl）不算 */
 const amDecl=c=>!c.notDecl&&!!c.lastReply&&impDecl(c.lastReply.text);
 const amPick=c=>c.sentSlotsAt&&c.offeredSlots?.length&&c.lastReply?inferSlot(c.lastReply.text,c.offeredSlots)?.t||0:0;
-const amRow=(name,say,tags,k,at)=>`<tr><td><b>${esc(name)}</b></td><td>${esc(String(say||'—').slice(0,120))}${tags.length?`<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:6px">${tags.join('')}</div>`:''}</td><td><div class="row" style="gap:6px;flex-wrap:wrap"><button type="button" class="s ${k?'p':''}" data-a="impfull" ${at}>${k===4?'看訊息並登記':k?'看訊息並回覆':'看訊息'}</button></div></td></tr>`;
+const amRow=(name,say,k,at)=>`<tr><td><b>${esc(name)}</b></td><td>${esc(String(say||'—').slice(0,120))}</td><td><div class="row" style="gap:6px;flex-wrap:wrap"><button type="button" class="s ${k?'p':''}" data-a="impfull" ${at}>${k===4?'看訊息並登記':k?'看訊息並回覆':'看訊息'}</button></div></td></tr>`;
 /* 三類放同一份清單：同意時間在最前面、待確認、不接受電訪。G＝這次書籤抓到的列；我們回過而對方還沒回的，也在待確認，排在最下面 */
 function amLists(G,skip,top=''){const act=S.cands.filter(c=>c.intent==='yes'&&c.stage==='invite'&&!c.callAppt&&!c.amSkip&&!skip?.has(c.id)).sort((a,b)=>(a.lastReply?.at||0)-(b.lastReply?.at||0)),W=act.filter(c=>c.sentSlotsAt&&!c.lastReply),dl=S.cands.filter(c=>c.stage==='reject'&&c.reject?.reason==='訊息婉拒').sort((a,b)=>(b.firstReply||0)-(a.firstReply||0));
   const R={4:[...(G?.[4]||[])],2:[...(G?.[2]||[])],3:[...(G?.[3]||[])]},at=c=>`data-am="${c.id}"`,say=c=>c.reject?.note||c.lastReply?.text;
-  act.forEach(c=>{if(c.sentSlotsAt&&!c.lastReply)return;if(amDecl(c))return R[3].push(amRow(c.name,say(c),[],3,at(c)));const t=amPick(c);R[t?4:2].push(amRow(c.name,say(c),[t?agPill(t):`<span class="pill a">${amTag(false,!!(c.sentSlotsAt&&c.offeredSlots?.length))}</span>`],t?4:2,at(c)))});
-  W.sort((a,b)=>a.sentSlotsAt-b.sentSlotsAt).forEach(c=>R[2].push(amRow(c.name,chatLastTheirs((c.msgHist||[]).slice(-1)[0]?.text),[`<span class="pill">${c.missAt?'電訪未接，已傳訊息 '+fmt(c.missAt):c.offeredSlots?.length?'已傳時段 '+esc(c.offeredSlots.map(t=>slotL(t)+offWho(c,t)).join('、')):'已回覆 '+fmt(c.sentSlotsAt)}</span>`],0,at(c))));
-  dl.forEach(c=>{if(!c.reject.replied&&!c.endSeen&&!skip?.has(c.id))R[3].push(amRow(c.name,say(c),[],3,at(c)))});
+  act.forEach(c=>{if(c.sentSlotsAt&&!c.lastReply)return;if(amDecl(c))return R[3].push(amRow(c.name,say(c),3,at(c)));const k=amPick(c)?4:2;R[k].push(amRow(c.name,say(c),k,at(c)))});
+  W.sort((a,b)=>a.sentSlotsAt-b.sentSlotsAt).forEach(c=>R[2].push(amRow(c.name,chatLastTheirs((c.msgHist||[]).slice(-1)[0]?.text),0,at(c))));
+  dl.forEach(c=>{if(!c.reject.replied&&!c.endSeen&&!skip?.has(c.id))R[3].push(amRow(c.name,say(c),3,at(c)))});
   const KT={4:'同意時間',2:'待確認',3:'不接受電訪'},body=[4,2,3].filter(k=>R[k].length).map(k=>`<tr class="grp"><td colspan="3"><b>${KT[k]}（${R[k].length}）</b></td></tr>${R[k].join('')}`).join('');
   return `<section class="card" style="margin-bottom:16px">${top}${body?`<div class="tw"><table class="stack imt"><thead><tr><th>姓名</th><th>對方說</th><th></th></tr></thead><tbody>${body}</tbody></table></div>`:'<p class="small mute" style="margin:0">沒有要回的人。到 104「聯絡」頁點書籤，會自動讀取對話並由 AI 分類。</p>'}</section>`}
 
