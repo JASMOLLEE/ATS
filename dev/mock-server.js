@@ -16,6 +16,14 @@ const seedFiles = db => new Map(db.candidates.map(r => r.data.call.audio).filter
 const pcFake = b => { const L = b.card || [], f = (b.facts || []).map(x => x.k + '：' + x.t), pick = (ok, n) => L.filter(x => (x.判斷 === '符合') === ok).slice(0, n).map(x => ok ? `${x.項目.split('、')[0]}符合：${x.內容}` : x.判斷 === '沒提到' ? `電訪沒提到${x.項目}，面談要問` : `${x.項目}要再確認：${x.內容}`); const cons = L.length ? pick(false, 4) : f.slice(3, 5); return { pros: L.length ? pick(true, 4) : f.slice(0, 3), cons: cons.length ? cons : ['離職原因和穩定度，面談要再確認'] } };
 const raw = req => new Promise(r => { const L = []; req.on('data', d => L.push(d)); req.on('end', () => r(Buffer.concat(L))) });
 function filePart(buf, ct) { const m = /boundary=(.+)$/.exec(ct || ''); if (!m) return { buf, type: ct }; const sep = Buffer.from('--' + m[1]); let i = buf.indexOf(sep), best = null; while (i >= 0) { const j = buf.indexOf(sep, i + sep.length); if (j < 0) break; const h = buf.indexOf('\r\n\r\n', i), head = buf.slice(i, h).toString(); if (/filename=/.test(head)) best = { buf: buf.slice(h + 4, j - 2), type: (/content-type: *([^\r\n]+)/i.exec(head) || [])[1] }; i = j } return best }
+const h = s => String(s || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function chatPage(d) {
+  const L = (d.msgHist || []).flatMap(x => String(x.text).split('\n')).map(t => `<p class="${t.startsWith('我方') ? 'me' : ''}"><span>${h(t.replace(/^(我方|對方)：/, ''))}</span></p>`).join('');
+  return `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>模擬 104 對話</title>
+<style>body{font:15px/1.6 system-ui;max-width:640px;margin:0 auto;padding:16px}p{display:flex;margin:8px 0}p.me{justify-content:flex-end}span{background:#f1ede8;border-radius:10px;padding:8px 12px;max-width:80%;white-space:pre-wrap}.me span{background:#fdeede}textarea{width:100%;box-sizing:border-box;min-height:110px;padding:8px;font:inherit}button{font:inherit;padding:8px 20px;margin-top:8px}small{color:#777}</style>
+<h3>模擬 104 對話｜${h(d.name)}</h3><small>本機假資料，按「傳送」不會送給任何人，也不會存檔。</small><div id="log">${L}</div><textarea id="t"></textarea><button id="s">傳送</button>
+<script>t.value=decodeURIComponent((location.hash.match(/atsfill=([^&]*)/)||[])[1]||'');s.onclick=()=>{if(!t.value.trim())return;const p=document.createElement('p'),x=document.createElement('span');p.className='me';x.textContent=t.value;p.append(x);log.append(p);t.value=''}</script>`;
+}
 let DB = {};
 function reset(o) { DB = make(Date.now(), o); DB.files = seedFiles(DB); DB.resume = new Map() }
 reset();
@@ -73,6 +81,9 @@ const srv = http.createServer(async (req, res) => {
     if (p === '/api/ai/card' && req.method === 'POST') { const b = await body(req) || {}, pc = !!b.card; return send(res, 200, { v: pc ? {} : { heart: '（本機模擬）提到會主動幫客人找商品', talk: '（本機模擬）回答清楚', drive: '（本機模擬）可以接受目標' }, r: pc || !b.facts ? {} : { heart: [0], talk: [0, 1].filter(i => i < b.facts.length) }, m: pc ? {} : { exp: 'ask', car: 'ask', heart: 'yes', talk: 'yes' }, ...pcFake(b) }) }
     if (p.startsWith('/api/ai/')) return send(res, 503, { error: '本機模擬環境沒有這項 AI 功能，請用真的 server/server.js 測' });
     if (p === '/dev/import') { res.writeHead(302, { location: '/#imp=' + fake.encode(fake.batch(+u.searchParams.get('r') || 1)), 'cache-control': 'no-store' }); return res.end() }   // 假裝按了書籤
+    if (p === '/dev/104chat') {   // 模擬的 104 對話頁：只顯示假對話，「傳送」不會送出任何東西
+      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' }); return res.end(chatPage((DB.candidates.find(r => r.id === u.searchParams.get('id')) || {}).data || {}))
+    }
     if (p === '/dev/reset') { reset({ backup: u.searchParams.get('backup') || 'ok' }); return send(res, 200, { ok: true, msg: '假資料已還原' }) }
     if (p === '/auth/v1/token') {
       const b = await body(req);

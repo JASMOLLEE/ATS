@@ -71,12 +71,26 @@ function record(c, i, now) {
   }
 }
 
+// 模擬的 104 對話：每個人都有幾輪來回；「104 對話」連到本機的模擬頁，不會開真的 104
+function chat104(c, i, now) {
+  c.chatUrl = c.chatUrl || `http://localhost:${process.env.PORT || 8787}/dev/104chat?id=${c.id}`;
+  if ((c.msgHist || []).length) return;
+  const no = c.stage === 'reject' && !c.review;
+  const mine = ['您好，我們是特力屋招募團隊，看到您的履歷，想邀請您聊聊「特力屋管家」這個職缺，方便安排十分鐘電話嗎？'];
+  const ask = ['您好，想先請問工作地點大概在哪裡？', '您好，請問這個職缺需要輪班嗎？', '您好，可以，想多了解工作內容。'][i % 3];
+  const ans = ['會依您方便的地區安排鄰近門市。', '以排班制為主，電話中可以再詳細說明。', '沒問題，電話中會完整介紹。'][i % 3];
+  const last = no ? '謝謝邀請，目前暫不考慮。' : c.lastReply?.text || ['平日下午兩點後都可以。', '晚上六點後比較方便，謝謝。', '可以，謝謝。'][i % 3];
+  const L = ['我方：' + mine[0], '對方：' + ask, '我方：' + ans + (no ? '' : '請問您哪個時段方便接電話？'), '對方：' + last];
+  c.msgHist = [{ at: c.contactAt || now - D, text: L.join('\n') }];
+}
+
 function fillAll(cands, now) {
   cands.forEach((c, i) => {
     if (c.callAppt?.done || c.callAppt?.conn || c.review) { answers(c, i); record(c, i, now) }
     // 只有一兩點的舊摘要拿掉，改由電訪回答與 AI 帶出
     if (c.review && (c.summary?.pros || []).length < 2) { delete c.summary.pros; delete c.summary.cons }
-    c.resumeText = resume(c, i, now); c.resumePrint = 1; c.resume = c.resume || 'https://vip.104.com.tw/fake/' + encodeURIComponent(c.name);
+    c.resumeText = resume(c, i, now); c.resumePrint = 1;
+    chat104(c, i, now);
   });
 }
 module.exports = { fillAll };

@@ -2717,7 +2717,6 @@ const resBtn=c=>resCan()&&(resHas(c)||c.resumeText)?`<button class="s" data-a="p
 const resLine=c=>`<div class="row resl">${resBtn(c)}${resUrlBtn(c)}</div>`;
 /* 最上面：打電話要用的都在這裡 */
 /* 只放 104 履歷頁；沒有履歷連結就不放，不拿聊天頁頂替 */
-const res104=c=>{const u=c.resume||c.callAppt?.info?.file||'';return /^https?:\/\//i.test(u)?`<p class="zd"><a class="btn s" href="${esc(u)}" target="_blank" rel="noopener noreferrer">看 104 履歷</a></p>`:''};
 /* 固定在畫面底部：還缺幾題必填、跳到下一題；接著提醒居住地區；都好了就去核對圖卡。捲到圖卡時自然停在題目下方 */
 const qNext=c=>{const m=kcOf(c).m,q=script(c).find(q=>KC_NQ[q.id]&&m[KC_NQ[q.id]]==='none');return q?KC_NQ[q.id]:kcMiss(c)[0]?.[0]||''};
 const qBar=c=>{if(!kcSend(c))return '';const n=kcMiss(c).length,g=!n&&!locOf(c).sure&&script(c).some(q=>q.id==='q11');return `<div class="qbar" data-kid="${c.id}"><span>${n?`還有 <b>${n}</b> 題必填，填完才能送主管`:g?'還沒選居住地區':'<b class="okt">必填題都完成了</b>'}</span><span class="sp"></span>${n?'<button type="button" data-a="qnext">跳到下一題</button>':g?'<button type="button" data-a="qgeo">去選地區</button>':'<button type="button" class="p" data-a="qsend">核對圖卡、送主管</button>'}</div>`};
@@ -2738,7 +2737,7 @@ function callBox(c){const a=c.callAppt,n=(c.phone||'').replace(/[^\d+]/g,'');
   ${mnShow(c)}${[['電訪前提醒',c.pre],['訊息班備註',a?.note]].filter(x=>x[1]).map(([l,t])=>`<p class="cbn"><b>${l}</b>\n${esc(t)}</p>`).join('')}
   ${askLive?'':`<div class="locrow"><b class="small">居住地區</b>${liveSel(locOf(c),{cid:c.id})}${liveNote(c,1)}</div>`}
   ${a?.info?`<div class="cbn">${esc(a.info.summary)}</div>`:''}
-  ${resFull(c)}${chatOnly(c,1)}${pastBox(c)}${res104(c)}</section>`}
+  ${resFull(c)}${chatOnly(c,1)}${pastBox(c)}</section>`}
 /* 沒有「已接通」按鈕：開始填回答、上傳錄音或用逐字稿，就代表已接通。回撥提醒跟著清掉，感謝訊息出現。只更新這幾處，不重畫整頁，避免打字中斷 */
 function connMark(c){const a=c?.callAppt;if(!a||a.conn||a.done||c.stage!=='phone'||c.review)return;a.conn=Date.now();a.confirmed=true;c.status='已接通';c.callback=null;log(c,'撥打電話：接通');
   const s=document.getElementById('cst'),t=document.getElementById('tpc');if(t?.dataset.kid!==c.id)return;t.innerHTML=tplCall(c);if(s){s.textContent='已接通';s.className='pill gr'}phOpt(c);
