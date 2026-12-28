@@ -20,7 +20,7 @@ function helperResult(r){const it=INTENT[r.intent]||INTENT.unclear;
   ${r.needHuman?'<div class="banner" style="margin-top:10px"><b>這則 AI 沒有把握，請人工回覆。</b>可以直接在 104 回覆，或轉給負責的 實習生。</div>'
    :`<label style="margin-top:10px">罐頭回覆（可修改，再貼回 104）<textarea id="f-hr" rows="7">${esc(r.reply)}</textarea></label>
    <div class="acts"><button class="p" data-a="hlpcopy">複製回覆</button>${r.intent==='later'&&r.recontactDate?`<button data-a="hlplater">設為暫緩聯絡（${esc(r.recontactDate)}）</button>`:''}${r.intent==='pick'||r.intent==='agree'?'<a class="btn" href="#calls">到電訪行事曆登記預約</a>':''}</div>
-   <div style="margin-top:12px"><b class="small">直接登記到電訪行事曆（暫定）</b><div class="acts" style="margin-top:6px">${freeSlots().map(s=>`<button class="s" data-a="hlpbook" data-t="${s.t}">${esc(s.label)}</button>`).join('')||'<span class="small mute">目前沒有可約時段</span>'}<a class="btn" href="#calls">其他時間…</a></div><p class="small mute" style="margin:6px 0 0">登記後狀態是「暫定」，需 實習生 追蹤對方在 104 是否同意，同意後再按「對方已確認」。</p></div>
+   <div style="margin-top:12px"><b class="small">對方同意後，登記到電訪行事曆</b><div class="acts" style="margin-top:6px">${freeSlots().map(s=>`<button class="s" data-a="hlpbook" data-t="${s.t}">${esc(s.label)}</button>`).join('')||'<span class="small mute">目前沒有可約時段</span>'}<a class="btn" href="#calls">其他時間…</a></div></div>
    ${r.pickedSlot?`<p class="small mute" style="margin:6px 0 0">對方選的時段：${esc(r.pickedSlot)}。回覆後請到電訪行事曆登記。</p>`:''}`}`}
 function helperPage(){return importPage()}
 function recontactBar(c){if(c.stage==='reject')return '';

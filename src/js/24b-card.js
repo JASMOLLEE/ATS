@@ -38,7 +38,7 @@ function kcLive(id){const c=byId(id);if(!c)return;const d=kcOf(c),el=h=>{const x
 /* 題目旁的標示：這題會計分，還沒提到是紅色 */
 const kcNeed=(c,k,d)=>`<span class="pill ${(d||kcOf(c)).m[k]==='none'?'r':'gr'}" data-need="${k}" data-kid="${c.id}" title="評分項目：${KC_NAME[k]}">必填</span>`;
 const kcCnt=d=>{const n=k=>KC_CRIT.filter(([x])=>d.m[x]===k).length;return `符合 ${n('yes')}｜待確認 ${n('ask')}｜不符 ${n('no')}｜沒提到 ${n('none')}`};
-const kcJ=(c,k,d,ed)=>{const j=d.m[k];return ed&&j!=='none'?`<select data-kc="m_${k}" data-kid="${c.id}" class="j-${j}" aria-label="${KC_NAME[k]}：判斷">${Object.entries(KC_M).filter(([a])=>a!=='none').map(([a,[b]])=>`<option value="${a}" ${a===j?'selected':''}>${b}</option>`).join('')}</select>`:j==='none'&&rcV(c,k)?'<span class="pill a">待電話確認</span>':`<span class="pill ${KC_M[j][1]}">${KC_M[j][0]}</span>`};
+const kcJ=(c,k,d,ed)=>{const j=d.m[k];return ed&&j!=='none'?`<select data-kc="m_${k}" data-kid="${c.id}" class="j-${j}" aria-label="${KC_NAME[k]}：判斷">${Object.entries(KC_M).filter(([a])=>a!=='none').map(([a,[b]])=>`<option value="${a}" ${a===j?'selected':''}>${b}</option>`).join('')}</select>`:j==='none'&&rcV(c,k)?'<span class="pill a">沒提到（履歷有寫）</span>':`<span class="pill ${KC_M[j][1]}">${KC_M[j][0]}</span>`};
 const kcCan=c=>isMgr()||(isHR()&&!rvLocked(c));
 const kcTa=(c,k,val,rows=1,ph='電訪沒有提到')=>`<textarea data-kc="${k}" data-kid="${c.id}" rows="${rows}" aria-label="${KC_NAME[k]}" placeholder="${ph}">${esc(val)}</textarea>`;
 /* 圖卡本體：姓名電話＋篩選標準＋工作條件。ed＝可編輯 */

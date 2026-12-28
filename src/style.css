@@ -143,7 +143,6 @@ tbody tr{cursor:pointer}tbody tr:hover{background:var(--chip)}
 .ev.other{background:var(--chip);border-left-color:#999;color:var(--ink)}
 .lg{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:4px}.lg.mine{background:var(--red)}.lg.oth{background:var(--chip);border-left:3px solid #999}.lg.don{background:var(--amberbg);border-left:3px solid var(--amber)}.lg.tnt{border:1px dashed var(--red)}
 .cal .slot.ro:hover{background:transparent}
-.ev.tent{background:transparent;border:1px dashed var(--red);border-left:3px dashed var(--red)}
 .cal .slot.on{background:var(--redbg);cursor:pointer}.cal .slot.off{background:repeating-linear-gradient(135deg,transparent 0 6px,var(--chip) 6px 8px);cursor:not-allowed;color:var(--mute)}
 .cal .slot.off::after{content:none}.cal .slot.on::after{color:var(--red)}
 .cal .duty{display:block;color:var(--mute);font-size:12px}.cal .who{display:flex;gap:3px;margin:2px 0}

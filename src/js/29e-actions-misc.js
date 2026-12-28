@@ -8,7 +8,7 @@ ACT_PARTS.push(({e,b,a,c})=>({
    atab(){view.at=b.dataset.v;if(b.dataset.v==='users')acctList=null;if(b.dataset.v==='ai')usageList=null;render()},
    dtab(){view.dt=b.dataset.v;render()},
    drange(){view.dr=+b.dataset.v;render()},
-   cfgtab(){view.cfg=b.dataset.v;view.setOpen=true;save();render()},
+   cfgtab(){view.cfg=b.dataset.v;save();render()},
    logmore(){view.lmax=(view.lmax||100)+100;render()},
    goalsave(){if(!goalSave(val('f-goal').trim())){toast('內容沒有改變');return}save();render();toast('已儲存，下方可看到紀錄')},
    rmode(){view.rm=b.dataset.v;save();render()},

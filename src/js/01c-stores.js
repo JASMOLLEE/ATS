@@ -65,6 +65,9 @@ const distOpts=(k,sel)=>`<option value="">${k?'鄉鎮市區':'先選縣市'}</op
 function liveSel(l,o={}){const id=o.id||'f-geo';return `<span class="geo live"><select data-geo="${id}" ${o.cname?`name="${o.cname}"`:''} ${o.cid?`data-gcid="${o.cid}"`:''} aria-label="居住縣市"><option value="">縣市</option>${COUNTIES.concat('連江縣').map(n=>`<option value="${n}" ${n===l.county?'selected':''}>${tw2(n)}</option>`).join('')}</select><select id="${id}" ${o.name?`name="${o.name}"`:''} ${o.cid?`data-gcid="${o.cid}"`:''} data-gst aria-label="鄉鎮市區">${distOpts(l.county,l.dist)}</select></span>`}
 /* 104 履歷卡寫的居住地 */
 const live104=c=>c.region?liveParse(c.region):null;
+/* 電訪狀態只在這裡判斷：選單、電訪頁卡片、候選人頁共用。能登記的都是對方同意過的時間，沒有「暫定」（舊資料的 confirmed、電訪暫定 留著不看） */
+const callSt=a=>!a?['未預約','']:a.done?['已撥打','gr']:a.conn?['已接通','gr']:a.at<=Date.now()?['時間已到','r']:['待撥打','a'];
+const stTxt=c=>c.status==='電訪暫定'?'已約電訪':c.status||'';
 const liveNote=(c,must)=>{const l=locOf(c),g=!l.sure&&liveAuto(c);return `<span class="row" style="gap:6px">${l.sure?l.dist?`<span class="small mute">${l.auto?'依履歷帶入':'已填'}</span>`:'<span class="small mute">請補上鄉鎮市區</span>':`<span class="pill r">${must?'必填，還沒填':'還沒填'}</span>`}${g&&!ro(c)?`<button type="button" class="s" data-a="liveuse" data-id="${c.id}">用履歷寫的：${esc(locTxt(g))}</button>`:''}</span>`};
 function setLoc(c,county,dist){const b=locTxt(locOf(c)),was=locOf(c).sure;c.county=county||'';c.dist=county?dist||'':'';if(county)delete c.liveHand;else c.liveHand=1;const a=locTxt(locOf(c));if(a!==b||!was)log(c,'居住地區：'+(a||'清除'))}
 document.addEventListener('change',e=>{const t=e.target;

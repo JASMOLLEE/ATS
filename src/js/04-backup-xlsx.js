@@ -13,7 +13,7 @@ function ansOf(c){const m={},lc=locOf(c);if(lc.sure)m['偏好工作區域']='居
 function callStatus(c){const a=c.callAppt,r=c.reject;
   if(r&&r.reason==='訊息婉拒')return '訊息婉拒';
   if(c.summary||a?.done||['interview','offer','onboard'].includes(c.stage)||(r&&!preStages.includes(c.prevStage)))return '已完成電訪';
-  if(a)return a.confirmed===false?'約時間':'已安排時間';
+  if(a)return '已安排時間';
   if(c.status==='未接待回撥')return '未接通';
   return '約時間'}
 function nextAct(c){const r=c.review,st=c.stage;

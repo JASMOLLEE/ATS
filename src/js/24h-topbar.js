@@ -9,7 +9,7 @@ let tbQ='',tbOpen='',tbI=-1;
 const tbLi=(href,l,at,sub)=>`<a href="${href}"><b>${l}</b><time>${at?fmt(at):''}</time>${sub?`<small>${sub}</small>`:''}</a>`;
 /* 鈴鐺內容：todo 計入數字；today 是今天的行程，只列出不計數 */
 function bellItems(){const now=Date.now(),td=dayStart(now),row=([,,l,c,d,hr,at])=>({href:hr||cHref(c),l:esc(c.name)+'｜'+l,at,sub:d&&d!==fmt(at)?esc(d):''});
-  if(isHR()){const {T,trk}=hrTodo();return {todo:T.concat(trk).map(row),today:isMsg()?[]:S.cands.filter(c=>c.callAppt&&!c.callAppt.done&&c.callAppt.hr===me.id&&c.stage!=='reject'&&c.callAppt.at>now&&dayStart(c.callAppt.at)===td).sort((a,b)=>a.callAppt.at-b.callAppt.at).map(c=>({href:'#phone-'+c.id,l:esc(c.name)+'｜電訪',at:c.callAppt.at,sub:c.callAppt.confirmed===false?'暫定':''}))}}
+  if(isHR()){const {T,trk}=hrTodo();return {todo:T.concat(trk).map(row),today:isMsg()?[]:S.cands.filter(c=>c.callAppt&&!c.callAppt.done&&c.callAppt.hr===me.id&&c.stage!=='reject'&&c.callAppt.at>now&&dayStart(c.callAppt.at)===td).sort((a,b)=>a.callAppt.at-b.callAppt.at).map(c=>({href:'#phone-'+c.id,l:esc(c.name)+'｜電訪',at:c.callAppt.at,sub:''}))}}
   const L=[];
   S.cands.filter(c=>c.review?.state==='pending').sort((a,b)=>a.review.sentAt-b.review.sentAt).forEach(c=>L.push({href:fdLink(c),l:esc(c.name)+(askDone(c)?'｜補問完，待審核':'｜待審核'),at:c.review.sentAt,sub:esc(UN(c.owner))+' 送審'}));
   bellList().forEach(c=>L.push({href:'#confirm',l:esc(c.name)+'｜通過滿 2 天，確認面談日期',at:passAt(c),sub:esc(locTxt(locOf(c)))}));

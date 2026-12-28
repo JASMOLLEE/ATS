@@ -32,19 +32,18 @@ const qNext=c=>{const m=kcOf(c).m,q=script(c).find(q=>KC_NQ[q.id]&&m[KC_NQ[q.id]
 const qBar=c=>{if(!kcSend(c))return '';const n=kcMiss(c).length,g=!n&&!locOf(c).sure&&script(c).some(q=>q.id==='q11');return `<div class="qbar" data-kid="${c.id}"><span>${n?`還有 <b>${n}</b> 題必填，填完才能送主管`:g?'還沒選居住地區':'<b class="okt">必填題都完成了</b>'}</span><span class="sp"></span>${n?'<button type="button" data-a="qnext">跳到下一題</button>':g?'<button type="button" data-a="qgeo">去選地區</button>':'<button type="button" class="p" data-a="qsend">核對圖卡、送主管</button>'}</div>`};
 document.addEventListener('change',e=>{const id=e.target.dataset?.mn;if(!id||!isMgr())return;const k=byId(id),x=e.target.value.trim();if(!k||x===(k.mgrNote?.text||''))return;k.mgrNote={text:x,by:me.name,at:Date.now()};log(k,x?'主管備註：'+x:'主管清除備註');save();toast(x?'備註已儲存，電話班看得到':'備註已清除')});
 /* 履歷預審、逐字稿展開後，重畫也保持展開 */
-document.addEventListener('toggle',e=>{const d=e.target.dataset||{};if(d.scr0)view.scrO=e.target.open?d.scr0:'';if(d.tro)view.trO=e.target.open?d.tro:''},true);
+document.addEventListener('toggle',e=>{const d=e.target.dataset||{};if(d.scr0)view.scrO=e.target.open?d.scr0:''},true);
 /* 主管備註：主管在候選人頁寫，電話班在電訪頁最上面看到。存 c.mgrNote = {text,by,at} */
 const mnShow=c=>c.mgrNote?.text?`<p class="cbn mnote"><b>主管備註</b>　<span class="small mute">${esc(c.mgrNote.by)}｜${fmt(c.mgrNote.at)}</span>\n${esc(c.mgrNote.text)}</p>`:'';
 const mnForm=c=>(c.stage==='invite'||c.stage==='phone')&&!c.review?`<section class="card"><h2>給電話班的備註</h2><p class="small mute" style="margin:4px 0 8px">會顯示在電訪頁最上面，填完自動儲存。${c.mgrNote?.at?`${esc(c.mgrNote.by)}｜${fmt(c.mgrNote.at)} 更新`:''}</p><textarea data-mn="${c.id}" rows="3" aria-label="給電話班的備註" placeholder="例如：請多問外勤經驗">${esc(c.mgrNote?.text||'')}</textarea></section>`:'';
-function callBox(c){const a=c.callAppt,n=(c.phone||'').replace(/[^\d+]/g,''),tent=a&&a.confirmed===false&&!a.done,ok=a?.conn,L=callLogs(c);
-  const st=!a?['未預約','']:a.done?['已撥打','gr']:ok?['已接通','gr']:tent?['暫定','']:a.at<=Date.now()?['時間已到','r']:['待撥打','a'];
+function callBox(c){const a=c.callAppt,n=(c.phone||'').replace(/[^\d+]/g,''),ok=a?.conn,L=callLogs(c);
+  const st=callSt(a);
   const cbk=`<span class="cbrow"><label class="small mute" for="f-cb">回撥</label><input type="datetime-local" id="f-cb" value="${c.callback?toLocalInput(c.callback):''}"><button class="s" data-a="setcb">設定</button>${c.callback?'<button class="s" data-a="clrcb">清除</button>':''}</span>`;/* 有設回撥才放外面 */
   const askLive=script(c).some(q=>q.id==='q11')&&!rvLocked(c);/* 第 11 題旁就有居住地區，不重複放 */
   return `<section class="card cbx">${c.review?.state==='followup'?`<div class="banner r" style="margin:0 0 12px"><b>主管補問：</b>${esc(c.review.ask)}</div>`:''}
   <div class="row"><h2><a href="#cand-${c.id}" title="開啟候選人頁面">${esc(c.name)}</a></h2><span class="pill ${st[1]}" id="cst">${st[0]}</span><span class="small mute">${esc(c.jobType)}${a?`｜${fmt(a.at)}｜${esc(UN(a.hr))}`:''}</span><span class="sp"></span>${resBtn(c)}${resUrlBtn(c)}</div>
-  <div class="row cbm">${n?`<a class="tel" href="tel:${n}">${esc(c.phone)}</a>`:'<input data-f="phone" inputmode="tel" aria-label="電話" placeholder="填電話">'}<button data-a="callres" data-v="未接" ${tent?'disabled':''}>未接</button>${c.callback?cbk:''}</div>
+  <div class="row cbm">${n?`<a class="tel" href="tel:${n}">${esc(c.phone)}</a>`:'<input data-f="phone" inputmode="tel" aria-label="電話" placeholder="填電話">'}<button data-a="callres" data-v="未接">未接</button>${c.callback?cbk:''}</div>
   <div id="tpm">${ok?'':tplCall(c)}</div>
-  ${tent?`<div class="banner" style="margin:10px 0 0">對方還沒確認這個時間，先不要撥打。<button class="s" data-a="apconfirm" data-id="${c.id}">對方已確認</button></div>`:''}
   ${c.callback&&c.callback<=Date.now()?`<p class="small" style="margin:8px 0 0"><span class="pill r">回撥已到期</span> ${fmt(c.callback)}</p>`:''}
   ${mnShow(c)}${[['電訪前提醒',c.pre],['訊息班備註',a?.note]].filter(x=>x[1]).map(([l,t])=>`<p class="cbn"><b>${l}</b>\n${esc(t)}</p>`).join('')}
   ${askLive?'':`<div class="locrow"><b class="small">居住地區</b>${liveSel(locOf(c),{cid:c.id})}${liveNote(c,1)}</div>`}
@@ -54,7 +53,7 @@ function callBox(c){const a=c.callAppt,n=(c.phone||'').replace(/[^\d+]/g,''),ten
    ${L.length?`<ul class="todo">${L.map(e=>`<li><span class="small mute nw">${fmt(e.t)}</span><span>${esc(e.text)}</span><span class="small mute">${esc(e.by)}</span></li>`).join('')}</ul>`:''}${a?.info?`<div class="cbn">${esc(a.info.summary)}</div>`:''}${pastBox(c)}</details></section>`}
 /* 沒有「已接通」按鈕：開始填回答、上傳錄音或用逐字稿，就代表已接通。回撥提醒跟著清掉，感謝訊息出現。只更新這幾處，不重畫整頁，避免打字中斷 */
 function connMark(c){const a=c?.callAppt;if(!a||a.conn||a.done||c.stage!=='phone'||c.review)return;a.conn=Date.now();a.confirmed=true;c.status='已接通';c.callback=null;log(c,'撥打電話：接通');
-  const s=document.getElementById('cst'),m=document.getElementById('tpm'),t=document.getElementById('tpc');if(t?.dataset.kid!==c.id)return;t.innerHTML=tplCall(c);if(m)m.innerHTML='';if(s){s.textContent='已接通';s.className='pill gr'}
+  const s=document.getElementById('cst'),m=document.getElementById('tpm'),t=document.getElementById('tpc');if(t?.dataset.kid!==c.id)return;t.innerHTML=tplCall(c);if(m)m.innerHTML='';if(s){s.textContent='已接通';s.className='pill gr'}phOpt(c);
   document.querySelector('.cbx [data-a=clrcb]')?.remove();const cb=document.getElementById('f-cb');if(cb)cb.value=''}
 /* 送出區：初判、缺項；備註在送出的視窗填。推薦點、疑慮點與 AI 初判只給主管看 */
 function kcSend(c){if(!isHR()||rvLocked(c)||c.review)return '';

@@ -51,7 +51,7 @@ function weekStats(which){const now=Date.now(),t0=dayStart(now),wk0=t0-((new Dat
   const st=twStats(),ar=Object.entries(st).map(([k,g])=>[k,g.need,g.focus]),pend=S.cands.filter(c=>c.review?.state==='pending'),h=pend.map(c=>Math.floor((now-c.review.sentAt)/H));
   return {key:which+toLocalDate(a),期間:`${fmtD(a)} 至 ${fmtD(cur?now:b-1)}`,本期:M(a,b),前期同長度:M(pa,pb),
     各地缺額:{總缺額:ar.reduce((x,y)=>x+y[1],0),缺額最多:ar.filter(x=>x[1]>0).sort((x,y)=>y[1]-x[1]).slice(0,5).map(x=>({地區:x[0],缺:x[1]})),主管重點地區:ar.filter(x=>x[2]).map(x=>x[0])},
-    目前卡關:{待主管審核:pend.length,等主管超過24小時:h.filter(x=>x>=24).length,等主管最久小時數:h.length?Math.max(...h):0,主管補問待回覆:n(c=>c.review?.state==='followup'),有意願還沒約電訪:n(c=>c.stage==='invite'&&c.intent==='yes'&&!c.callAppt),電訪時間已過還沒完成:n(c=>c.stage==='phone'&&c.callAppt&&!c.callAppt.done&&c.callAppt.confirmed!==false&&c.callAppt.at<now),通過後還沒排面試:n(c=>c.stage==='interview'&&!c.interview?.at)}}}
+    目前卡關:{待主管審核:pend.length,等主管超過24小時:h.filter(x=>x>=24).length,等主管最久小時數:h.length?Math.max(...h):0,主管補問待回覆:n(c=>c.review?.state==='followup'),有意願還沒約電訪:n(c=>c.stage==='invite'&&c.intent==='yes'&&!c.callAppt),電訪時間已過還沒完成:n(c=>c.stage==='phone'&&c.callAppt&&!c.callAppt.done&&c.callAppt.at<now),通過後還沒排面試:n(c=>c.stage==='interview'&&!c.interview?.at)}}}
 const weekKey=k=>'tlw-week-'+me.id+'-'+k;
 const weekGet=k=>{try{return JSON.parse(localStorage.getItem(weekKey(k))||'null')}catch(e){return null}};
 function weekPane(){const w=view.wkr==='last'?'last':'cur',s=weekStats(w),r=weekGet(s.key),busy=aiBusy.has('week'),g=s.各地缺額;

@@ -7,7 +7,7 @@ document.addEventListener('click',e=>{
   {const k=(b.dataset.id&&byId(b.dataset.id))||c;if(roAct(k,a)){e.preventDefault();toast(roMsg(k));return}}
   if(A[a]){e.preventDefault&&a!=='poolview'&&e.preventDefault();A[a]()}
 });
-document.addEventListener('toggle',e=>{if(e.target.id==='setdet')view.setOpen=e.target.open;if(e.target.id==='fltd')view.fo=e.target.open;if(e.target.id==='goalb')goalOpen=e.target.open},true);
+document.addEventListener('toggle',e=>{if(e.target.id==='fltd')view.fo=e.target.open;if(e.target.id==='goalb')goalOpen=e.target.open},true);
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='f-pw')document.querySelector('[data-a=dologin]')?.click()});
 document.addEventListener('change',e=>{const t=e.target;const c=cur();
   if(t.id==='f-lwho'){view.lw=t.value;view.lmax=100;render();return}
@@ -37,7 +37,7 @@ document.addEventListener('input',e=>{const t=e.target;
   if(t.dataset.ans){const c=cur();if(c){const a=c.call.answers[t.dataset.ans]||(c.call.answers[t.dataset.ans]={text:'',pick:''});a.text=t.value;if(t.value.trim())connMark(c);save()}}});
 /* 注音等輸入法選完字才更新，選字途中不重畫 */
 document.addEventListener('compositionend',e=>{if(/^f-(q|lq)$/.test(e.target.id))e.target.dispatchEvent(new Event('input',{bubbles:true}))});
-addEventListener('claude:export',e=>e.detail.setRows('#app',filtered().map(c=>({姓名:c.name,階段:SL[c.stage],狀態:c.status,類型:c.jobType,TA:c.ta,負責:UN(c.owner),班別:chName(c)}))));
+addEventListener('claude:export',e=>e.detail.setRows('#app',filtered().map(c=>({姓名:c.name,階段:SL[c.stage],狀態:stTxt(c),類型:c.jobType,TA:c.ta,負責:UN(c.owner),班別:chName(c)}))));
 const fatal=m=>{const a=document.getElementById('app');if(a&&/^\s*載入中/.test(a.textContent)){const d=document.createElement('p');d.style.cssText='padding:24px';d.textContent='頁面載入失敗：'+m+'（'+navigator.userAgent.slice(0,90)+'）。請把這行文字截圖給管理者。';a.innerHTML='';a.appendChild(d)}};window.addEventListener('error',e=>fatal(e.message||'未知錯誤'));window.addEventListener('unhandledrejection',e=>fatal(String(e.reason&&e.reason.message||e.reason)));setTimeout(()=>fatal('逾時，程式沒有啟動'),12000);
 boot().catch(e=>fatal(String(e&&e.message||e)));
 

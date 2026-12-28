@@ -52,7 +52,7 @@ function make(now = Date.now(), opt = {}) {
     // 電訪階段
     C('鄭雅婷', { resumeText: '最高學歷 虛構大學 企業管理系\n工作經歷\n家電門市 銷售專員 3 年：接待客戶、需求了解、商品介紹\n希望地點 台北市、新北市', owner: P.p1, stage: 'phone', status: '已約電訪', reached: ['invite', 'phone'], callAppt: appt(1, 15, 0, P.p1, P.m1) }),
     C('周冠宇', { resumeText: '最高學歷 虛構高工 室內配線科\n工作經歷\n水電行 技師 5 年：到府安裝、維修估價\n希望地點 桃園市', owner: P.p2, stage: 'phone', status: '已約電訪', reached: ['invite', 'phone'], callAppt: appt(1, 19, 0, P.p2, P.m1) }),
-    C('許家豪', { owner: P.p1, stage: 'phone', status: '電訪暫定', reached: ['invite', 'phone'], callAppt: appt(2, 10, 30, P.p1, P.m1, { confirmed: false }) }),
+    C('許家豪', { owner: P.p1, stage: 'phone', status: '已約電訪', reached: ['invite', 'phone'], callAppt: appt(2, 10, 30, P.p1, P.m1) }),
     C('楊淑芬', { owner: P.p2, stage: 'phone', status: '已約電訪', reached: ['invite', 'phone'], callAppt: appt(0, Math.min(21, new Date(now).getHours() + 1), 0, P.p2, P.m1) }),
     // 長內容＋錄音＋已確認地區：用來檢查排版
     C('歐陽芷涵', { resumeText: '最高學歷 虛構科大 流通管理系\n工作經歷\n百貨家飾專櫃 專櫃人員 4 年：寢具、窗簾銷售與客製化訂單，月目標 45 萬\n早餐店 工讀 1 年：接待客人、點餐收銀\n專長 門市銷售、客訴處理、窗簾丈量\n希望地點 新北市', owner: P.p2, stage: 'phone', status: '待主管審核', region: '新北市新莊區', county: '新北市', store: '新莊幸福店', ta: '1 門市服務', reached: ['invite', 'phone'], callAppt: appt(-1, 11, 0, P.p2, P.m1, { done: true }),

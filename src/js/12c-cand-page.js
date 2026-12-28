@@ -3,7 +3,7 @@
 function candHead(c,acts=''){const n=(c.phone||'').replace(/[^\d+]/g,''),a=c.callAppt,none='<span class="mute">未填</span>';
   const steps=FLOW.map(s=>`<span class="${c.stage===s?'c':c.reached.includes(s)?'d':''}">${SL[s]}</span>`).join('')+(c.stage==='reject'?'<span class="c">歷史人選</span>':'');
   const F=[['電話',n?`<a href="tel:${n}">${esc(c.phone)}</a>`:none],['負責',c.owner?esc(UN(c.owner)):'<span class="pill a">待認領</span>'],['電訪時間',a?`${fmt(a.at)}｜${esc(UN(a.hr))}`:'<span class="mute">未預約</span>'],['TA 族群',c.ta?esc(c.ta):none],['職缺類型',esc(c.jobType||'')||none],['來源',esc(c.source||'')||none]];
-  return `<section class="card cdh"><div class="row"><h1>${esc(c.name)}</h1>${locPick(c)}<span class="pill">${esc(c.status)}</span><span class="sp"></span>${acts}</div><div class="steps">${steps}</div>
+  return `<section class="card cdh"><div class="row"><h1>${esc(c.name)}</h1>${locPick(c)}<span class="pill">${esc(stTxt(c))}</span><span class="sp"></span>${acts}</div><div class="steps">${steps}</div>
   <dl class="cdf">${F.map(([l,v])=>`<div><dt>${l}</dt><dd>${v}</dd></div>`).join('')}</dl>${c.note?`<p class="cbn"><b>備註</b>\n${esc(c.note)}</p>`:''}${mnShow(c)}</section>`}
 /* 2. 電訪紀錄、履歷、圖卡。送審後和審核頁用同一份內容；推薦點與疑慮點只有主管看得到 */
 function candBody(c){if(c.review&&c.summary)return rvZones(c,true);
