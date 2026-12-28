@@ -1,7 +1,6 @@
 /* 動作表（圖卡、PDF、三階段、找人、歷史人選庫）：由 29z-actions-dispatch.js 合併 */
 ACT_PARTS.push(({b,a})=>{const k=b.dataset.id?byId(b.dataset.id):null;return {
    kced(){view.kcEd=view.kcEd===k.id?'':k.id;render()},
-   pted(){view.ptEd=view.ptEd===k.id?'':k.id;render()},
    kcai(){const go=force=>aiJob('kc'+k.id,async()=>{await kcAI(k.id,{only:'pc',force});toast('已重新整理推薦點與疑慮點')});
      if(k.kc?.ed?.pros||k.kc?.ed?.cons)modal('AI 重新思考','<p>會蓋掉你們改過的推薦點與疑慮點，備註和其他欄位不變。</p>',()=>{setTimeout(()=>go(true),0)},'重新思考');else go(false)},
    kcfill(){readAnswers(k);aiJob('kc'+k.id,async()=>{await kcAI(k.id);toast('圖卡已整理，請逐項確認')})},
