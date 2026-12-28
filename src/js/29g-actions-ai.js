@@ -6,7 +6,6 @@ ACT_PARTS.push(({b,c})=>({
    audplay(){audPlay(b.dataset.id)},
    auddel(){const k=byId(b.dataset.id),a=k?.call?.audio;if(!a)return;modal('刪除錄音｜'+k.name,`<p style="margin:0">刪除後無法復原，主管也不能再播放。</p>`,()=>{if(audNow===k.id)audStop();audRemove([a.path]).then(ok=>{const c2=byId(k.id);if(!c2?.call?.audio||c2.call.audio.path!==a.path)return;if(!ok)return toast('刪除失敗，請稍後再試');c2.call.audio.gone=1;log(c2,'刪除電訪錄音');save();laterRender();toast('錄音已刪除')})},'確定刪除')},
    callall(){callAll=b.dataset.v==='1';render()},
-   aiscreen(){const id=b.dataset.id;if(c&&isHR())readAnswers(c);aiJob('scr'+id,async()=>{if(await screenOne(id))toast('履歷預審完成')})},
    recai(){const id=b.dataset.id;if(c&&isHR())readAnswers(c);aiJob('kc'+id,async()=>{await recRun(id);await kcAI(id);toast('電訪紀錄與圖卡已整理')})},
    airej(){aiJob('rej',async()=>{await rejRun();toast('退件分析完成')})},
    wkr(){view.wkr=b.dataset.v;render()},

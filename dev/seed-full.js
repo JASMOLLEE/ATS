@@ -76,7 +76,7 @@ function fillAll(cands, now) {
     if (c.callAppt?.done || c.callAppt?.conn || c.review) { answers(c, i); record(c, i, now) }
     // 只有一兩點的舊摘要拿掉，改由電訪回答與 AI 帶出
     if (c.review && (c.summary?.pros || []).length < 2) { delete c.summary.pros; delete c.summary.cons }
-    c.resumeText = resume(c, i, now); c.resumePrint = 1;
+    c.resumeText = resume(c, i, now); c.resumePrint = 1; c.resume = c.resume || 'https://vip.104.com.tw/fake/' + encodeURIComponent(c.name);
   });
 }
 module.exports = { fillAll };

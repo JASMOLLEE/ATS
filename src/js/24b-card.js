@@ -99,7 +99,7 @@ const qaAll=c=>{const L=script(c).filter(q=>pcAns(c,q.id)),busy=aiBusy.has('kc'+
 /* 主管看的四區：電訪紀錄、履歷、制式化圖卡、推薦點與疑慮點；圖卡按編輯才能改，推薦點與疑慮點直接可以改 */
 /* 履歷全文：點開就是完整內容，不在框裡再捲 */
 const resFull=c=>c.resumeText?`<details class="zd"><summary><b>看履歷內容</b></summary><div class="rst" tabindex="0">${rzHtml(c)}</div></details>`:'';
-const resZone=c=>{const sc=scrOf(c);return `${resFull(c)}${chatOnly(c)}${isHR()&&(sc||canScreen(c))?`<details class="zd"><summary><b>AI 履歷預審</b>${sc?.score==null?'':`（${sc.score} 分）`}</summary>${screenCard(c)}</details>`:''}`};
+const resZone=c=>`${resFull(c)}${chatOnly(c)}`;
 /* 主管打開待審核的人，還沒有 AI 推薦點與疑慮點就自動整理一次；做好前先顯示依回答帶出的 */
 const pcTried=new Set();
 function pcAuto(c){const s=c.summary||{},k=c.kc||{};if(!isMgr()||!['pending','followup'].includes(c.review?.state)||!aiInfo.ok||aiInfo.configured===false||k.pros||k.cons||s.recAI&&s.pros?.length||pcTried.has(c.id)||!(kcHas(c)||recOf(c)))return;

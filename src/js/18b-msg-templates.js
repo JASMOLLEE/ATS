@@ -9,8 +9,13 @@ function chatOpen(k,t){const u=/^https?:\/\//i.test(k.chatUrl||'')?k.chatUrl:'';
 const tplSee=t=>`<details class="tpls"><summary class="small">看內容</summary><p>${esc(t)}</p></details>`;
 /* 電訪頁：打完傳感謝，沒接通就問方便的時間 */
 const TPL_K={thanks:[3,'電訪後感謝'],miss:[4,'未接通']};
-function tplCall(c){const a=c.callAppt,k=c.status==='未接待回撥'&&!a?.done?'miss':a?.conn||a?.done||c.review?'thanks':'';if(!k||c.stage!=='phone')return '';const at=c.sentMsg?.[k],t=tplFill(tplBy(TPL_K[k][0]),c.name);
+function tplCall(c){const a=c.callAppt,k='thanks';if(c.stage!=='phone'||!(a?.conn||a?.done||c.review))return '';const at=c.sentMsg?.[k],t=tplFill(tplBy(TPL_K[k][0]),c.name);
   return `<div class="row tplc"><b class="small">${TPL_K[k][1]}訊息</b><button class="s ${at?'':'p'}" data-a="tplsend" data-t="${k}" data-id="${c.id}">複製並開 104 對話</button>${at?`<span class="pill gr">${fmt(at)} 已複製</span>`:''}${tplSee(t)}</div>`}
+/* 電訪沒接、訊息送出後：回到訊息班「待確認」等對方回覆。主管補問中或已面試的人只記未接，不搬動 */
+function missSent(c){log(c,'撥打電話：未接，已在 104 傳訊息');c.callback=null;
+  if(c.review||!['phone','invite'].includes(c.stage)){toast('已記錄未接');return}
+  c.callAppt=null;c.stage='invite';c.intent='yes';c.amSkip=0;c.status='未接，已傳訊息';c.missAt=c.sentSlotsAt=Date.now();c.offeredSlots=[];c.offeredHr={};c.pendSlots=[];
+  c.missSaid=chatLastTheirs((c.msgHist||[]).slice(-1)[0]?.text);c.sentKey=c.msgKey||'';c.lastReply=null;c.replyTime=false;toast('已移到訊息班「待確認」')}
 /* 主管確認沒錄取（審核不通過、面談後不錄取）→ 負責的實習生要傳婉拒訊息。對方自己婉拒的不用傳 */
 const rejTell=c=>{if(c.reject)c.reject.tell=1};
 const tellWait=()=>isHR()?S.cands.filter(c=>c.stage==='reject'&&c.reject?.tell&&!c.reject.told&&cfmMine(c)).sort((a,b)=>(a.rejAt||0)-(b.rejAt||0)):[];

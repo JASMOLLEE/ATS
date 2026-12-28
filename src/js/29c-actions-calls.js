@@ -5,6 +5,6 @@ ACT_PARTS.push(({e,b,a,c})=>({
    book(){const v=val('f-bk');if(!v)return toast('請選擇電訪時間');const r=doBook(c,+new Date(v),val('f-bkhr'),val('f-bkn').trim(),readInfo());if(r)return toast(r);save();render()},
    takecall(){takeCall(b.dataset.id)},
    called(){c.callAppt.done=true;c.callAppt.doneAt=Date.now();c.status='電訪完成';log(c,'已撥打電訪');save();render()},
-   callres(){log(c,'撥打電話：未接');c.status='未接待回撥';c.callback=Date.now()+2*H;if(c.callAppt)delete c.callAppt.conn;if(c.sentMsg)delete c.sentMsg.miss;log(c,'自動設定回撥 '+fmt(c.callback),'系統');save();render();toast('已記錄未接，2 小時後提醒回撥')},
+   callres(){const id=c.id;modal('未接｜'+c.name,`<label>傳給對方的訊息<textarea name="msg" id="f-miss" rows="5">${esc(tplFill(tplBy(TPL_K.miss[0]),c.name))}</textarea></label><button type="button" class="p" data-a="misscopy" data-id="${id}">複製並開 104 對話</button><p class="small mute">在 104 按傳送後，再按下面的按鈕。</p>`,()=>{const k=byId(id);if(k)missSent(k)},'我已在 104 送出')},
    apcancel(){const k=byId(b.dataset.id);if(!k?.callAppt)return;modal('取消電訪預約',`<p>取消 ${esc(k.name)} 的電訪預約（${fmt(k.callAppt.at)}）？</p>`,()=>{log(k,'取消電訪預約 '+fmt(k.callAppt.at));k.callAppt=null;if(!k.summary&&k.stage==='phone'){setStage(k,'invite');k.status='待聯繫'}toast('已取消')},'取消預約')},
 }));

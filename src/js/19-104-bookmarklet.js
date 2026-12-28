@@ -175,7 +175,7 @@ const impRaw=()=>{try{const s=sessionStorage.getItem('tlw-imp');return s?JSON.pa
 let impBF={sig:'',ok:[],none:[],dup:[],decl:[]};
 function impBackfill(){const raw=sessionStorage.getItem('tlw-imp')||'';if(!raw||impBF.sig===raw)return;impBF={sig:raw,ok:[],none:[],dup:[],decl:[]};const o=impRaw();if(!o||o.m!=='chats')return;
   (o.list||[]).forEach(x=>{const L=S.cands.filter(c=>c.name===x.name);if(!L.length)return;if(L.length>1){impBF.dup.push(x.name);return}
-    const e=L[0],had=!!e.resumeText;impProfile(e,x);if(x.url)e.chatUrl=x.url;if(e.stage==='invite'&&!e.callAppt&&e.sentSlotsAt&&e.sentKey&&e.sentKey!==impKey(x)){const t=chatLastTheirs(x.thread);if(t&&t!==e.lastReply?.text){e.lastReply={text:t,at:Date.now()};e.amSkip=0;log(e,'104 書籤：對方回覆「'+t.slice(0,60)+'」')}}if(!['reject','later'].includes(e.stage))impHist(e,x);/* 已結束的先不記，才分得出有沒有新訊息 */resAuto(e.id);
+    const e=L[0],had=!!e.resumeText;impProfile(e,x);if(x.url)e.chatUrl=x.url;if(e.stage==='invite'&&!e.callAppt&&e.sentSlotsAt&&e.sentKey&&e.sentKey!==impKey(x)){const t=chatLastTheirs(x.thread);if(t&&t!==e.lastReply?.text&&t!==e.missSaid){e.lastReply={text:t,at:Date.now()};e.amSkip=0;log(e,'104 書籤：對方回覆「'+t.slice(0,60)+'」')}}if(!['reject','later'].includes(e.stage))impHist(e,x);/* 已結束的先不記，才分得出有沒有新訊息 */resAuto(e.id);
     if(!had&&e.resumeText){impBF.ok.push(e.name);log(e,'104 書籤：補上履歷')}else if(!had&&!['reject','later'].includes(e.stage))impBF.none.push(e.id)});
   impAutoDecl();impMark(o);impqSync(true);save()}
 /* 履歷有抓到但不是列印版：說清楚，並附上按鈕線索方便回報 */
@@ -240,7 +240,7 @@ const offWho=(c,t)=>c.offeredHr?.[t]?`（${UN(c.offeredHr[t])}）`:'';
 function recSent(x,cat,keys,dcat,txt,hrs){let e=impFind(x);const st=k=>{if(k&&txt)k.sentTxt=ckN(txt)};
   if(cat===3){const k=impMake(x,{m:'resp'},true);st(k);if(k?.reject){if(dcat&&k.reject.reason==='訊息婉拒')k.reject.cat=dcat;if(!k.reject.replied){k.reject.replied=true;log(k,'已禮貌回覆婉拒')}}save();toast('已標記為訊息婉拒，並記錄已回覆');return}
   e=impMake(x,{m:'resp'},false);if(!e)return;st(e);let sl=[];if(keys)keys.concat([e.id]).some(k=>{const v=hlp.amS?.[k];if(v&&v.length){sl=v;return true}});if(keys&&!sl.length)sl=e.pendSlots||[];
-  e.offeredSlots=sl.slice();e.offeredHr=hrs||{};e.sentSlotsAt=Date.now();e.status=sl.length?'已傳時段，待對方回覆':'已回覆，待對方回覆';e.pendSlots=[];e.sentKey=x.am&&e.msgKey||impKey(x);e.notDecl=0;e.lastReply=null;e.replyTime=false;log(e,sl.length?'104 傳送電訪時段：'+sl.map(t=>fmtD(t).slice(5)+' '+fmt(t).slice(6)+offWho(e,t)).join('、'):'104 已傳訊息');toast('已記錄，等對方回覆');save()}
+  e.offeredSlots=sl.slice();e.offeredHr=hrs||{};e.sentSlotsAt=Date.now();delete e.missAt;e.status=sl.length?'已傳時段，待對方回覆':'已回覆，待對方回覆';e.pendSlots=[];e.sentKey=x.am&&e.msgKey||impKey(x);e.notDecl=0;e.lastReply=null;e.replyTime=false;log(e,sl.length?'104 傳送電訪時段：'+sl.map(t=>fmtD(t).slice(5)+' '+fmt(t).slice(6)+offWho(e,t)).join('、'):'104 已傳訊息');toast('已記錄，等對方回覆');save()}
 const chatLastTheirs=th=>{const L=String(th||'').split('\n').filter(l=>/^對方：/.test(l));return (L[L.length-1]||'').replace(/^對方：/,'')};
 /* AI 判讀過的對話先記著，處理完一個人、名單變短時不用整份重新判讀 */
 const impCC=new Map(),ccKey=x=>x.name+'|'+(x.full||x.snippet||'');

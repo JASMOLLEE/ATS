@@ -16,24 +16,8 @@ function fitWhy(c){const B=rb(),rows=[],J=m=>`<span class="pill ${KC_M[m][1]}">$
   <p class="small mute">符合拿滿分，待確認（有提到但不清楚）拿 ${B.ask}%，不符和電訪沒提到都是 0 分，由系統加總。${sc?.score!=null?`匹配度＝電訪 ${f}×${100-B.rw}%＋履歷 ${sc.score}×${B.rw}%＝${fitOf(c)}。`:'還沒有履歷分數，匹配度就是電訪分數。'}<a href="#rubric">${isMgr()?'調整評分標準':'看評分標準'}</a></p></details>`}
 const fitOf=(c,R)=>{const B=rbR(R),f=phFit(c,B),r=scrOf(c,B)?.score;return r==null?f:Math.round((f*(100-B.rw)+r*B.rw)/100)};
 const fitNote=c=>{const r=scrOf(c)?.score;return r==null||!c.summary?'':`<div class="small mute">電訪 ${phFit(c)}×${100-rb().rw}%＋履歷 ${r}×${rb().rw}%</div>`};
-const resumeSrc=c=>[c.resumeText,c.pre].map(x=>String(x||'').trim()).filter(Boolean).join('\n').split(c.name).join('');
-const canScreen=c=>resumeSrc(c).length>=30;
 const rvLocked=c=>!!c.review&&c.review.state!=='followup';
 const aiQs=c=>(scrOf(c)?.qs||[]).map(x=>({id:x.id,key:'AI 追問｜'+x.q.slice(0,40),q:x.q,why:x.why,ai:true}));
-async function screenOne(id){const c=byId(id);if(!c||!canScreen(c))return false;
-  const r=await aiCall('/api/ai/screen',{jobType:c.jobType,resume:resumeSrc(c),std:rb().rt,chat:((c.msgHist||[]).slice(-1)[0]?.text||'').split(c.name).join('')});
-  const k=byId(id);if(!k)return false;const A=k.call?.answers||{};
-  /* 重新預審時，已經有答案的追問題要留著 */
-  const keep=(scrOf(k)?.qs||[]).filter(q=>A[q.id]?.text),room=Math.max(0,5-keep.length);
-  const qs=keep.concat(rvLocked(k)?[]:r.questions.slice(0,room).map(q=>({id:uid('aq'),q:q.q,why:q.why})));
-  k.ai=Object.assign({},k.ai,{screen:{at:Date.now(),by:me.name,score:r.score,crit:r.crit||null,match:r.match,confirm:r.confirm,reason:r.reason,qs}});
-  log(k,`AI 履歷預審（${scrOf(k).score==null?'資料不足，未評分':'履歷 '+scrOf(k).score+' 分'}，僅供參考）`,'AI');save();return true}
-const scrLv=s=>s.score==null?['資料不足','']:s.score>=75?['優先聯絡','gr']:s.score>=55?['一般','a']:['先確認條件','r'];
-const scrBody=s=>`<div class="row" style="gap:8px;margin-top:8px"><span class="pill ${scrLv(s)[1]}">${scrLv(s)[0]}</span><b>${s.score==null?'未評分':'履歷 '+s.score+' 分'}</b><span class="small">${esc(s.reason)}</span></div>
-  <div class="pcn" style="margin-top:8px"><div><h4>符合</h4>${s.match.length?`<ul class="pp">${s.match.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'<span class="mute small">—</span>'}</div><div><h4>待確認</h4>${s.confirm.length?`<ul class="pq">${s.confirm.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'<span class="mute small">—</span>'}</div></div>`;
-function screenCard(c){const s=scrOf(c),busy=aiBusy.has('scr'+c.id),ok=canScreen(c),show=isHR()||isMgr();
-  const btn=show&&(!s||!s.crit||!rvLocked(c))?`<button class="s" data-a="aiscreen" data-id="${c.id}" ${busy||!ok?'disabled':''}>${busy?'AI 預審中…':s?'重新預審':'開始預審'}</button>`:'';
-  return `<section class="aibox" style="margin-top:10px"><div class="row"><b>AI 履歷預審</b>${AI_TAG}<span class="sp"></span>${btn}</div>${s?scrBody(s):`<p class="small mute" style="margin:6px 0 0">${ok?'列出符合、待確認的地方'+(rvLocked(c)?'。':'，並產生追問題。只給建議，不會淘汰。'):'還沒抓到履歷。'}</p>`}</section>`}
 /* 退件分析 */
 const rejItems=()=>mgrMsgList().filter(m=>m.text).map(m=>({kind:m.k,text:m.text.split(m.c.name).join('')}));
 const rejBlank=()=>S.cands.filter(c=>c.reject?.reason==='主管未通過'&&!c.reject.note).length;

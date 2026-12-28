@@ -9,6 +9,7 @@ ACT_PARTS.push(({b,c})=>({
 }));
 /* 一鍵複製訊息：感謝、未接通、婉拒 */
 ACT_PARTS.push(({b})=>{const k=b.dataset.id?byId(b.dataset.id):null;return {
+   misscopy(){const k=byId(b.dataset.id);if(k)chatOpen(k,val('f-miss'))},
    tplsend(){const m=TPL_K[b.dataset.t];if(!k||!m)return;chatOpen(k,tplFill(tplBy(m[0]),k.name));k.sentMsg=Object.assign({},k.sentMsg,{[b.dataset.t]:Date.now()});log(k,`已複製「${m[1]}」訊息`);save();render()},
    tellsend(){if(k)chatOpen(k,tellTxt(k))},
    askchat(){if(k?.review?.state==='followup')chatOpen(k,askTxt(k))},

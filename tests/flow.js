@@ -32,7 +32,7 @@ const DAY=n=>{const d=new Date(Date.now()+n*864e5);return d.getFullYear()+'-'+St
   for(let i=0;i<30;i++){const l=p.locator('.qa:has([data-need].r) textarea:not([disabled])');if(!await l.count())break;await l.first().fill(txt);await l.first().blur();await W(p,300)}
   await p.selectOption('#kcs [data-judge=rec]','推薦');await p.click('#kcs [data-a=sendmgr]');await W(p,250);const s=p.locator('#dlg select[name=gk]');if(await s.count())await s.selectOption(city);const ta=p.locator('#dlg select[name=ta]');if(n==='測試一號'){await ta.selectOption('');await okDlg(p,300);ok(await p.locator('#dlg[open]').count()===1,'沒選 TA 族群不能送主管')}if(!await ta.inputValue())await ta.selectOption('2 業務');await okDlg(p,900)};
  for(const [n,city,x] of [['測試一號','臺北市','可以，做過四年'],['測試三號','臺中市','可以，做過兩年'],['測試四號','高雄市','不行，沒辦法配合'],['測試五號','新北市','可以，做過五年']])await call(n,city,x);
- {const p=hrOf('測試二號');await go(p,'phone-'+id('測試二號'));await W(p,500);await p.click('.cbx [data-a=callres][data-v=未接]');ok((await who(p,'測試二號')).callback>Date.now(),'未接自動設回撥')}
+ {const p=hrOf('測試二號');await go(p,'phone-'+id('測試二號'));await W(p,500);await p.click('.cbx [data-a=callres][data-v=未接]');await W(p,300);await okDlg(p,900);{const k=await who(p,'測試二號');ok(k.stage==='invite'&&k.missAt>0&&!k.callAppt,'未接傳訊息後回到訊息班待確認')}}
  await go(m,'pending');const fit=async n=>+(await T(m,`.mrow:has-text("${n}")`)).match(/(\d+)\s*匹配度/)[1];ok(await fit('測試一號')>=75&&await fit('測試四號')<50,'四位送審，都不行的人分數低');
  /* ---- 主管：補問、通過、不通過與改回 ---- */
  await go(m,'card-'+id('測試五號'));await m.click('.dbtn [data-a=m-ask]');await m.fill('#f-ask','週末可以上班嗎？');await okDlg(m,900);
