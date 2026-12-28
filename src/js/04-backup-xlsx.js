@@ -64,11 +64,11 @@ function bkOverview(wb,all){const L=all.filter(c=>c.reject?.reason!=='訊息婉�
     L.map((c,i)=>[c.name,c.resume||c.callAppt?.info?.file||c.chatUrl||'',callStatus(c)==='已完成電訪'?location.origin+location.pathname+'#card-'+c.id:(c.card||''),c.summary?.rec||'',c.summary?.todo||'',c.mg?.nextAct||nextAct(c),c.ta||'',c.bg||'',callStatus(c),xd(c.callAppt?.at),c.interview?.store||'',xd(c.interview?.at),c.mg?.result||ivResult(c),i+1]),[14,22,30,10,36,22,12,22,12,17,14,17,12,7]);bkDT(ws,[10,12],'yyyy/mm/dd hh:mm')}
 function bkDash(wb,all){const ws=wb.addWorksheet('招募儀表板');ws.getColumn(1).width=26;[2,3,4,5,6,7].forEach(i=>ws.getColumn(i).width=16);
   const main=all.filter(c=>c.reject?.reason!=='訊息婉拒'),done=main.filter(c=>callStatus(c)==='已完成電訪'),rec=done.filter(c=>c.summary?.rec==='推薦'||['interview','offer','onboard'].includes(c.stage)||nextAct(c)==='推薦安排門市面談');
-  const sent=(S.outreach||[]).reduce((a,x)=>a+(+x.n||0),0),inv=(S.outreach||[]).filter(x=>x.kind==='invite').reduce((a,x)=>a+(+x.n||0),0);
+  const sent=(S.outreach||[]).reduce((a,x)=>a+(+x.n||0),0);
   const res=c=>c.mg?.result||ivResult(c),iv=main.filter(c=>c.interview?.store||c.interview?.at||res(c));
   ws.getCell('A1').value='特力屋管家招募　／　招募儀表板';ws.getCell('A1').font={bold:true,size:16};ws.getCell('A2').value='資料截至 '+fmtD(Date.now())+'（備份時系統即時統計；Excel 內為數值，不含公式）';
   const T=(r,t,rows)=>{ws.getCell('A'+r).value=t;ws.getCell('A'+r).font={bold:true,size:12};rows.forEach((x,i)=>{const row=ws.getRow(r+1+i);row.values=x;if(i===0&&x.length>2){row.font={bold:true};row.eachCell(c=>c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFFFF3E6'}})}});return r+rows.length+2};
-  let r=4;r=T(r,'招募進度（累計）',[['項目','數量'],['寄發邀約（封）',sent],['　其中主動邀約',inv],['累計建檔（人）',main.length],['完成電訪（人）',done.length],['初判推薦（人）',rec.length],['電訪推薦率',done.length?Math.round(rec.length/done.length*100)+'%':'—'],['電訪安排中（目前）',main.filter(c=>c.callAppt&&!c.callAppt.done&&callStatus(c)!=='已完成電訪'&&c.stage!=='reject').length],['訊息婉拒（人）',all.length-main.length]]);
+  let r=4;r=T(r,'招募進度（累計）',[['項目','數量'],['寄發邀約（封）',sent],['累計建檔（人）',main.length],['完成電訪（人）',done.length],['初判推薦（人）',rec.length],['電訪推薦率',done.length?Math.round(rec.length/done.length*100)+'%':'—'],['電訪安排中（目前）',main.filter(c=>c.callAppt&&!c.callAppt.done&&callStatus(c)!=='已完成電訪'&&c.stage!=='reject').length],['訊息婉拒（人）',all.length-main.length]]);
   r=T(r,'門市面談與到職',[['項目','數量'],['已登記門市面談',iv.length],['錄取',iv.filter(c=>res(c)==='錄取').length],['不錄取',iv.filter(c=>res(c)==='不錄取').length],['錄取後婉拒',iv.filter(c=>res(c)==='錄取後婉拒').length],['已登記到職日',main.filter(c=>c.mg?.actual||c.onboard?.start).length],['90 天仍在職',main.filter(c=>c.stay90==='是').length]]);
   r=T(r,'已建檔人選｜依族群',[['TA 族群','建檔','完成電訪','初判推薦','婉拒']].concat(TAS.map(t=>{const m=all.filter(c=>c.ta===t),d=m.filter(c=>callStatus(c)==='已完成電訪');return [t,m.length,d.length,d.filter(c=>c.summary?.rec==='推薦').length,m.filter(c=>c.reject).length]})));
   const rs=S.regions||{};r=T(r,'各縣市缺額與錄取',[['縣市','缺額','已錄取','重點','備註']].concat(Object.entries(rs).filter(([k,v])=>v&&(+v.need||v.focus||v.note)).map(([k,v])=>[k,+v.need||0,main.filter(c=>workOf(c).county===k&&(c.stage==='offer'||c.stage==='onboard')).length,v.focus?'是':'',v.note||''])))}
@@ -84,7 +84,7 @@ function shiftRows(){const out=[];const byUD={};(S.duty||[]).forEach(x=>{(byUD[x
     const flush=(a,b)=>{const n=S.cands.filter(c=>c.callAppt?.hr===u&&c.callAppt.done&&dkey(c.callAppt.at)===d).length;out.push([d,UN(u),'電話班',slotTxt(a),slotTxt(b+1).replace('21:00','21:00'),(b-a+1)/2,'',n,'',''])};
     for(let i=1;i<=ss.length;i++){if(ss[i]!==pv+1){flush(st,pv);st=ss[i]}pv=ss[i]}});
   const byO={};(S.outreach||[]).forEach(x=>{const k=x.u+'|'+x.d;(byO[k]=byO[k]||[]).push(x)});
-  Object.entries(byO).forEach(([k,L])=>{const [u,d]=k.split('|');const n=L.reduce((a,x)=>a+x.n,0);const inv=L.filter(x=>x.kind==='invite').reduce((a,x)=>a+x.n,0);out.push([d,UN(u),'訊息班','','','',n,'','',`主動邀約 ${inv}／回覆應徵 ${n-inv}`+L.filter(x=>x.note).map(x=>'｜'+x.note).join('')])});
+  Object.entries(byO).forEach(([k,L])=>{const [u,d]=k.split('|');const n=L.reduce((a,x)=>a+x.n,0);out.push([d,UN(u),'訊息班','','','',n,'','',L.filter(x=>x.note).map(x=>x.note).join('｜')])});
   return out.sort((a,b)=>a[0].localeCompare(b[0])||a[2].localeCompare(b[2])||a[1].localeCompare(b[1]))}
 async function buildBackup(){if(!window.ExcelJS)throw new Error('Excel 元件沒有載入，請重新整理頁面再試（元件已內建，不需要網路）');
   const wb=new ExcelJS.Workbook();wb.creator='特力屋ATS';wb.created=new Date();

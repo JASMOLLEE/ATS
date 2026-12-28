@@ -68,7 +68,7 @@ const TW_OUT=[[121.53,25.30],[121.74,25.15],[121.92,25.13],[122.0,25.0],[121.92,
 const TW_CITY=[['基隆',121.74,25.13],['台北',121.54,25.06],['新北',121.40,24.93],['桃園',121.20,24.95],['新竹',120.97,24.80],['苗栗',120.82,24.56],['台中',120.75,24.20],['彰化',120.52,24.05],['南投',120.98,23.85],['雲林',120.40,23.72],['嘉義',120.50,23.46],['台南',120.25,23.0],['高雄',120.38,22.78],['屏東',120.58,22.48],['宜蘭',121.72,24.68],['花蓮',121.55,23.85],['台東',121.10,22.85]];
 const twNorm=s=>String(s||'').replace(/臺/g,'台');
 const twCity=s=>{s=twNorm(s);const m=TW_CITY.find(c=>s.includes(c[0]));return m?m[0]:''};
-function twMap(A){const cnt={};let other=0;A.forEach(c=>{const k=twCity(c.county||c.region);if(k)cnt[k]=(cnt[k]||0)+1;else other++});
+function twMap(A){const cnt={};let other=0;A.forEach(c=>{const k=twCity(locOf(c).county||c.region);if(k)cnt[k]=(cnt[k]||0)+1;else other++});
   const X=lo=>(lo-119.9)*92,Y=la=>(25.4-la)*100,mx=Math.max(1,...Object.values(cnt)),pts=TW_OUT.map(p=>`${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join(' ');
   const dots=TW_CITY.map(([k,lo,la])=>{const n=cnt[k]||0;if(!n)return `<circle cx="${X(lo)}" cy="${Y(la)}" r="3" fill="currentColor" opacity=".25"><title>${k}：0 人</title></circle>`;const r=9+15*Math.sqrt(n/mx);return `<g><circle cx="${X(lo)}" cy="${Y(la)}" r="${r.toFixed(1)}" fill="#EC6C00" fill-opacity=".85"><title>${k}：${n} 人</title></circle><text x="${X(lo)}" y="${Y(la)+4}" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">${n}</text></g>`}).join('');
   const names=TW_CITY.filter(c=>cnt[c[0]]).map(c=>`<text x="${X(c[1])+ (c[1]>121?22:-22)}" y="${Y(c[2])+4}" text-anchor="${c[1]>121?'start':'end'}" font-size="11" fill="currentColor" opacity=".7">${c[0]}</text>`).join('');

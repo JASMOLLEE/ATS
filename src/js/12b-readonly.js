@@ -26,6 +26,6 @@ for(const ev of ['change','input'])document.addEventListener(ev,e=>{if(!me)retur
   if(location.hash!==roHash&&e.target.matches?.(RO_F)&&!roId(e.target)){e.stopImmediatePropagation();return}
   const c=roOf(e.target);if(!ro(c))return;e.stopImmediatePropagation();if(e.target.type==='file')e.target.value='';toast(roMsg(c));if(ev==='change')render()},true);
 function takeCall(id){const c=byId(id);if(!ro(c)||rvLocked(c))return;const a=c.callAppt,from=callHr(c);
-  const x=a&&!a.done&&S.cands.find(o=>o!==c&&o.callAppt&&!o.callAppt.done&&o.callAppt.hr===me.id&&Math.abs(o.callAppt.at-a.at)<15*60e3);
+  const x=a&&!a.done&&clashOf(me.id,a.at,c.id);
   if(x)return toast(`你在 ${fmt(x.callAppt.at)} 已有電訪（${x.name}），請先錯開`);
   modal('接手電訪｜'+c.name,`<p style="margin:0">之後由你負責，${esc(UN(from))} 就只能看。會記在這個人的紀錄裡。</p>`,()=>{if(a&&!a.done){a.hr=me.id;a.auto=false}c.owner=me.id;c.handoff={from,to:me.id,note:'接手電訪',t:Date.now(),ack:true};log(c,`接手 ${UN(from)} 的電訪`);toast('已接手，可以修改了')},'接手')}

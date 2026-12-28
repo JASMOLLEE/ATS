@@ -30,12 +30,26 @@ function phoneLoc(c){const s=c.interview?.store||c.store||'',l={county:stOf(s)?.
   for(const live of [false,true])for(const t of T){const g=locSaid(t,l.county,live);if(g.county)return {county:l.county||g.county,store:g.store,src:t}}
   if(!l.county&&c.county&&!tw2(T.join()).includes(tw2(c.county).slice(0,2))){const g=locSaid(tw2(c.county)+(c.dist||''));return {county:c.county,store:g.county===c.county?g.store:'',src:T[0]||''}}
   return {...l,src:T[0]||''}}
-const locOf=c=>({county:c.county||'',dist:c.dist||'',sure:!!c.county});
+/* 居住地區：人選過的優先；沒選過就用履歷寫的（auto＝1）。人清除過（liveHand）就不再自動帶 */
+const locOf=c=>{const g=c.county||c.liveHand?null:liveAuto(c);return g?{...g,sure:true,auto:1}:{county:c.county||'',dist:c.dist||'',sure:!!c.county}};
+/* 把一段地址讀成縣市＋鄉鎮市區。讀不出來、或同時寫了兩個縣市就回 null，不猜 */
+function liveParse(v){let s=tw2(v).replace(/[\s　]/g,'').replace(/^(?:中華民國|台灣)?(?:\d{3,6})?/,'').replace(/台北縣/g,'新北市').replace(/(桃園|台中|台南|高雄)縣/g,'$1市');if(!s)return null;
+  const A=[...COUNTIES,'連江縣'],hit=x=>A.find(n=>x.startsWith(tw2(n)))||A.find(n=>!/^(新竹|嘉義)/.test(n)&&x.startsWith(tw2(n).slice(0,2))),dOf=(k,x)=>distOf(k).find(d=>x.startsWith(tw2(d)))||distOf(k).find(d=>d.length>2&&x.startsWith(tw2(d).slice(0,-1)));
+  const P=s.split(/[、,，;；/／或｜|]/).filter(Boolean),K=[...new Set(P.map(hit).filter(Boolean))];if(K.length>1)return null;
+  const k=hit(s);if(k){const own=!s.startsWith(tw2(k))&&distOf(k).find(d=>d.length>2&&s.startsWith(tw2(d)));if(own)return {county:k,dist:own};const r=s.startsWith(tw2(k))?s.slice(3):s.slice(2).replace(/^[市縣](?!區)/,''),D=[...new Set(P.map((p,i)=>dOf(k,i?p.replace(tw2(k),''):r)).filter(Boolean))];return {county:k,dist:D.length===1?D[0]:''}}
+  const M=A.flatMap(n=>distOf(n).filter(d=>d.length>1&&s.startsWith(tw2(d))).map(d=>[n,d]));return M.length===1?{county:M[0][0],dist:M[0][1]}:null}
+/* 履歷裡明寫「居住地」的那一欄；希望工作地、學校、公司、戶籍、通訊地址都不算 */
+const LIVE_L=/^(?:居住地區|居住地址|居住地點|居住縣市|居住城市|居住地|現居地址|現居地|現居)(?:[\s　：:｜|]+(.*)|$)/;
+function liveText(t){const L=String(t||'').split('\n').map(x=>x.trim()).filter(Boolean);for(let i=0;i<L.length;i++){const m=L[i].match(LIVE_L);if(m){const g=liveParse(m[1]||L[i+1]||'');if(g)return g}}return null}
+/* 依序：履歷的居住地欄 → AI 讀完整份履歷找到的（自傳裡寫的也算）→ 104 列表卡片寫的 */
+const liveMemo=new WeakMap();
+function liveAuto(c){const a=c.ai?.rc?.live,key=[c.resumeText?.length,a?.county,a?.dist,c.region,(c.resumeText||'').slice(0,400)].join('|'),m=liveMemo.get(c);if(m&&m.key===key)return m.g;
+  const L=[liveText(c.resumeText),a&&liveParse((a.county||'')+(a.dist||'')),live104(c)].filter(Boolean),g=L[0]?{county:L[0].county,dist:L[0].dist||L.find(x=>x.county===L[0].county&&x.dist)?.dist||''}:null;liveMemo.set(c,{key,g});return g}
 /* 面談或上班的門市：招募人數、門市候選數用這個，不用居住地區 */
 const workOf=c=>{const s=c.interview?.store||c.store||'';return {store:s,county:stOf(s)?.county||c.interview?.county||c.county||''}};
 const locTxt=l=>[tw2(l.county),l.dist].filter(Boolean).join('｜');
 const LOC_I='<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M8 1a5 5 0 0 0-5 5c0 3.6 5 9 5 9s5-5.4 5-9a5 5 0 0 0-5-5Zm0 7a2 2 0 1 1 0-4 2 2 0 0 1 0 4Z" fill="currentColor"/></svg>';
-const locTag=(c,blank=true)=>{const t=locTxt(locOf(c));return t?`<span class="pill loc" title="居住地區">${LOC_I}${esc(t)}</span>`:blank?`<span class="pill loc gs">${LOC_I}居住地區未填</span>`:''};
+const locTag=(c,blank=true)=>{const t=locTxt(locOf(c));return t?`<span class="pill loc" title="居住地區${locOf(c).auto?'（依履歷帶入）':''}">${LOC_I}${esc(t)}</span>`:blank?`<span class="pill loc gs">${LOC_I}居住地區未填</span>`:''};
 /* 還沒確認的地區直接給下拉選單；確認過的顯示標籤，點進人選可再改 */
 const locPick=c=>{if(locOf(c).sure||!(isHR()||isMgr())||ro(c))return locTag(c);
   return `<select class="lpk" data-lpk="${c.id}" aria-label="選${esc(c.name)}的居住地區"><option value="">居住地區未填，請選</option>${COUNTIES.map(k=>`<option value="${k}">${tw2(k)}</option>`).join('')}</select>`};
@@ -49,10 +63,10 @@ function geoSel(county,store,o={}){const id=o.id||'f-geo'+(o.cid||''),k=stOf(sto
 /* 居住地區 縣市 → 鄉鎮市區；和門市共用同一組欄位結構，用 .live 區分 */
 const distOpts=(k,sel)=>`<option value="">${k?'鄉鎮市區':'先選縣市'}</option>${distOf(k).map(x=>`<option ${x===sel?'selected':''}>${x}</option>`).join('')}`;
 function liveSel(l,o={}){const id=o.id||'f-geo';return `<span class="geo live"><select data-geo="${id}" ${o.cname?`name="${o.cname}"`:''} ${o.cid?`data-gcid="${o.cid}"`:''} aria-label="居住縣市"><option value="">縣市</option>${COUNTIES.concat('連江縣').map(n=>`<option value="${n}" ${n===l.county?'selected':''}>${tw2(n)}</option>`).join('')}</select><select id="${id}" ${o.name?`name="${o.name}"`:''} ${o.cid?`data-gcid="${o.cid}"`:''} data-gst aria-label="鄉鎮市區">${distOpts(l.county,l.dist)}</select></span>`}
-/* 104 履歷卡寫的居住地：只提示，按了才帶入 */
-const live104=c=>{const s=tw2(c.region).replace(/\s/g,''),k=[...COUNTIES,'連江縣'].find(n=>s.startsWith(tw2(n)))||'';return k?{county:k,dist:distOf(k).find(x=>s.slice(3).startsWith(tw2(x)))||''}:null};
-const liveNote=(c,must)=>{const l=locOf(c),g=!l.sure&&live104(c);return `<span class="row" style="gap:6px">${l.sure?l.dist?'<span class="small mute">已填</span>':'<span class="small mute">請補上鄉鎮市區</span>':`<span class="pill r">${must?'必填，還沒填':'還沒填'}</span>`}${g&&!ro(c)?`<button type="button" class="s" data-a="liveuse" data-id="${c.id}">用 104 寫的：${esc(locTxt(g))}</button>`:''}</span>`};
-function setLoc(c,county,dist){const b=locTxt(locOf(c)),was=locOf(c).sure;c.county=county||'';c.dist=county?dist||'':'';const a=locTxt(locOf(c));if(a!==b||!was)log(c,'居住地區：'+(a||'清除'))}
+/* 104 履歷卡寫的居住地 */
+const live104=c=>c.region?liveParse(c.region):null;
+const liveNote=(c,must)=>{const l=locOf(c),g=!l.sure&&liveAuto(c);return `<span class="row" style="gap:6px">${l.sure?l.dist?`<span class="small mute">${l.auto?'依履歷帶入':'已填'}</span>`:'<span class="small mute">請補上鄉鎮市區</span>':`<span class="pill r">${must?'必填，還沒填':'還沒填'}</span>`}${g&&!ro(c)?`<button type="button" class="s" data-a="liveuse" data-id="${c.id}">用履歷寫的：${esc(locTxt(g))}</button>`:''}</span>`};
+function setLoc(c,county,dist){const b=locTxt(locOf(c)),was=locOf(c).sure;c.county=county||'';c.dist=county?dist||'':'';if(county)delete c.liveHand;else c.liveHand=1;const a=locTxt(locOf(c));if(a!==b||!was)log(c,'居住地區：'+(a||'清除'))}
 document.addEventListener('change',e=>{const t=e.target;
   if(t.dataset.lpk){const c=byId(t.dataset.lpk);if(c&&t.value){setLoc(c,t.value,'');save();render();toast(c.name+'：'+locTxt(locOf(c)))}return}
   if(t.dataset.geo!==undefined){const s=document.getElementById(t.dataset.geo);if(s)s.innerHTML=t.closest('.live')?distOpts(t.value,''):storeOpts(t.value,'')}

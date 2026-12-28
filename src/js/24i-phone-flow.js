@@ -8,11 +8,16 @@ const rcCan=c=>isHR()&&!ro(c)&&!rvLocked(c)&&rcAi()&&String(c.resumeText||'').tr
 const rcBusy=new Set(),rcTried=new Set();
 async function rcRun(id){const c=byId(id);if(!c||rcBusy.has(id))return;rcBusy.add(id);
   try{const t=c.resumeText,r=await aiCall('/api/ai/rcard',{resume:t.split(c.name).join('')}),k=byId(id);if(!k)return;
-    k.ai=Object.assign({},k.ai,{rc:{at:Date.now(),n:t.length,v:r.v||{}}});if(TAS.includes(r.ta)&&(!k.ta||k.taAi)){k.ta=r.ta;k.taAi=1}log(k,'AI 依履歷整理圖卡','AI');save()}
+    k.ai=Object.assign({},k.ai,{rc:{at:Date.now(),n:t.length,v:r.v||{},live:r.live||null}});if(TAS.includes(r.ta)&&(!k.ta||k.taAi)){k.ta=r.ta;k.taAi=1}log(k,'AI 依履歷整理圖卡','AI');save()}
   finally{rcBusy.delete(id)}}
 /* 負責的人打開電訪頁就自動做一次；履歷更新過會重做。正在打字時先不重畫 */
 function rcAuto(c){const rc=c.ai?.rc,key=c.id+(c.resumeText||'').length;if(callHr(c)!==me.id||!rcCan(c)||rc&&rc.n===c.resumeText.length||rcTried.has(key))return;
   rcTried.add(key);rcRun(c.id).catch(e=>console.warn('rcard',e.message)).finally(laterRender);}
+/* 履歷一進系統就排隊讀，一次兩份。讀過同一份的不重讀；關掉網頁沒讀到的，負責的人打開電訪頁時會補讀 */
+const rcQ=[];let rcN=0;
+function rcIn(id){if(!rcQ.includes(id))rcQ.push(id);setTimeout(rcPump,300)}
+function rcPump(){if(!rcAi())return;while(rcN<2&&rcQ.length){const c=byId(rcQ.shift()),key=c&&c.id+(c.resumeText||'').length;if(!c||!rcCan(c)||c.ai?.rc?.n===c.resumeText.length||rcTried.has(key))continue;
+  rcTried.add(key);rcN++;rcRun(c.id).catch(e=>console.warn('rcard',e.message)).finally(()=>{rcN--;laterRender();rcPump()})}}
 /* TA 族群：AI 依履歷先填（c.taAi=1），送主管的視窗裡由人確認，沒選不能送 */
 const taField=c=>`<label>TA 族群（請確認）<select name="ta" id="f-sta">${opts(TAS,c.ta,'請選擇')}</select>${c.ta&&c.taAi?'<span class="small mute">AI 依履歷先填的，不對請改。</span>':''}</label>`;
 const taSave=(c,v)=>{if(!TAS.includes(v)){toast('請先選 TA 族群');return false}const was=c.ta;c.ta=v;delete c.taAi;if(was!==v)log(c,'TA 族群：'+(was||'未分類')+' → '+v);return true};
@@ -24,7 +29,7 @@ const resLine=c=>`<div class="row resl">${resBtn(c)}${resUrlBtn(c)}</div>`;
 const callLogs=c=>c.timeline.filter(e=>/^(撥打電話：|設定回撥|已撥打電訪|電訪未接)/.test(e.text)).slice(0,5);
 /* 固定在畫面底部：還缺幾題必填、跳到下一題；接著提醒居住地區；都好了就去核對圖卡。捲到圖卡時自然停在題目下方 */
 const qNext=c=>{const m=kcOf(c).m,q=script(c).find(q=>KC_NQ[q.id]&&m[KC_NQ[q.id]]==='none');return q?KC_NQ[q.id]:kcMiss(c)[0]?.[0]||''};
-const qBar=c=>{if(!kcSend(c))return '';const n=kcMiss(c).length,g=!n&&!c.county&&script(c).some(q=>q.id==='q11');return `<div class="qbar" data-kid="${c.id}"><span>${n?`還有 <b>${n}</b> 題必填，填完才能送主管`:g?'還沒選居住地區':'<b class="okt">必填題都完成了</b>'}</span><span class="sp"></span>${n?'<button type="button" data-a="qnext">跳到下一題</button>':g?'<button type="button" data-a="qgeo">去選地區</button>':'<button type="button" class="p" data-a="qsend">核對圖卡、送主管</button>'}</div>`};
+const qBar=c=>{if(!kcSend(c))return '';const n=kcMiss(c).length,g=!n&&!locOf(c).sure&&script(c).some(q=>q.id==='q11');return `<div class="qbar" data-kid="${c.id}"><span>${n?`還有 <b>${n}</b> 題必填，填完才能送主管`:g?'還沒選居住地區':'<b class="okt">必填題都完成了</b>'}</span><span class="sp"></span>${n?'<button type="button" data-a="qnext">跳到下一題</button>':g?'<button type="button" data-a="qgeo">去選地區</button>':'<button type="button" class="p" data-a="qsend">核對圖卡、送主管</button>'}</div>`};
 document.addEventListener('change',e=>{const id=e.target.dataset?.mn;if(!id||!isMgr())return;const k=byId(id),x=e.target.value.trim();if(!k||x===(k.mgrNote?.text||''))return;k.mgrNote={text:x,by:me.name,at:Date.now()};log(k,x?'主管備註：'+x:'主管清除備註');save();toast(x?'備註已儲存，電話班看得到':'備註已清除')});
 /* 履歷預審、逐字稿展開後，重畫也保持展開 */
 document.addEventListener('toggle',e=>{const d=e.target.dataset||{};if(d.scr0)view.scrO=e.target.open?d.scr0:'';if(d.tro)view.trO=e.target.open?d.tro:''},true);
@@ -43,9 +48,10 @@ function callBox(c){const a=c.callAppt,n=(c.phone||'').replace(/[^\d+]/g,''),ten
   ${c.callback&&c.callback<=Date.now()?`<p class="small" style="margin:8px 0 0"><span class="pill r">回撥已到期</span> ${fmt(c.callback)}</p>`:''}
   ${mnShow(c)}${[['電訪前提醒',c.pre],['訊息班備註',a?.note]].filter(x=>x[1]).map(([l,t])=>`<p class="cbn"><b>${l}</b>\n${esc(t)}</p>`).join('')}
   ${askLive?'':`<div class="locrow"><b class="small">居住地區</b>${liveSel(locOf(c),{cid:c.id})}${liveNote(c,1)}</div>`}
-  <details class="zd"><summary>更多：${c.callback?'':'設定回撥、'}改約、104 對話${L.length?`<span class="small mute">（撥打紀錄 ${L.length}）</span>`:''}</summary>${c.callback?'':`<div class="row" style="margin:8px 0">${cbk}</div>`}${L.length?`<ul class="todo">${L.map(e=>`<li><span class="small mute nw">${fmt(e.t)}</span><span>${esc(e.text)}</span><span class="small mute">${esc(e.by)}</span></li>`).join('')}</ul>`:'<p class="small mute">還沒有撥打紀錄。</p>'}
+  ${resFull(c)}${chatOnly(c,1)}${isHR()&&!rvLocked(c)?`<details class="zd" data-scr0="${c.id}" ${view.scrO===c.id?'open':''}><summary><b>AI 履歷預審</b>${scrOf(c)?`（${scrOf(c).score==null?'':scrOf(c).score+' 分，'}${scrLv(scrOf(c))[0]}）`:''}</summary>${screenCard(c)}</details>`:''}
+  <details class="zd cbmore"><summary>更多：${c.callback?'':'回撥、'}改約${L.length?`、撥打紀錄（${L.length}）`:''}</summary>${c.callback?'':`<div class="row" style="margin:8px 0">${cbk}</div>`}
    ${a&&!a.done?`<div class="row" style="margin-top:8px"><button class="s" data-a="editappt" data-id="${c.id}">修改／取消電訪</button><button class="s" data-a="noans">退回訊息班改約</button></div>`:''}
-   ${a?.info?`<div class="cbn">${esc(a.info.summary)}</div>`:''}${chatBox(c)}${pastBox(c)}</details>${resFull(c)}${isHR()&&!rvLocked(c)?`<details class="zd" data-scr0="${c.id}" ${view.scrO===c.id?'open':''}><summary>AI 履歷預審${scrOf(c)?`（${scrOf(c).score==null?'':scrOf(c).score+' 分，'}${scrLv(scrOf(c))[0]}）`:''}</summary>${screenCard(c)}</details>`:''}</section>`}
+   ${L.length?`<ul class="todo">${L.map(e=>`<li><span class="small mute nw">${fmt(e.t)}</span><span>${esc(e.text)}</span><span class="small mute">${esc(e.by)}</span></li>`).join('')}</ul>`:''}${a?.info?`<div class="cbn">${esc(a.info.summary)}</div>`:''}${pastBox(c)}</details></section>`}
 /* 沒有「已接通」按鈕：開始填回答、上傳錄音或用逐字稿，就代表已接通。回撥提醒跟著清掉，感謝訊息出現。只更新這幾處，不重畫整頁，避免打字中斷 */
 function connMark(c){const a=c?.callAppt;if(!a||a.conn||a.done||c.stage!=='phone'||c.review)return;a.conn=Date.now();a.confirmed=true;c.status='已接通';c.callback=null;log(c,'撥打電話：接通');
   const s=document.getElementById('cst'),m=document.getElementById('tpm'),t=document.getElementById('tpc');if(t?.dataset.kid!==c.id)return;t.innerHTML=tplCall(c);if(m)m.innerHTML='';if(s){s.textContent='已接通';s.className='pill gr'}

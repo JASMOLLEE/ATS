@@ -2,17 +2,17 @@
 let hlp={msg:'',name:'',res:null,busy:false,err:'',slots:[]};
 const INTENT={agree:['願意電訪','gr'],pick:['已選時段','gr'],other_time:['想改時間','a'],later:['之後才能聯絡','a'],decline:['婉拒','r'],question:['有問題','a'],unclear:['無法判斷','a']};
 /* 近兩週的所有未來時段；有人排班但已約滿的不列 */
-function openSlots(sel){const now=Date.now(),t0=dayStart(now),out=[];
-  for(let d=0;d<14;d++)for(let q=0;q<26;q++){const t=t0+d*D+9*H+q*H/2;if(t<now-5*60e3)continue;const L=dutyList(t),bk=S.cands.filter(c=>c.callAppt&&!c.callAppt.done&&c.callAppt.at===t).length;if(L.length&&bk>=L.length&&t!==sel)continue;out.push(t)}
+function openSlots(sel,ex){const now=Date.now(),t0=dayStart(now),out=[];
+  for(let d=0;d<14;d++)for(let q=0;q<26;q++){const t=t0+d*D+9*H+q*H/2;if(t<now-5*60e3)continue;if(t!==sel&&dutyList(t).length&&!freeHr(t,ex).length)continue;out.push(t)}
   if(sel&&!out.includes(sel)&&!isNaN(sel)&&slotIdx(sel)>=0){out.push(sel);out.sort((a,b)=>a-b)}
   return out}
 function dayOpts(list,selDay){const days=[...new Set(list.map(dayStart))];return days.length?days.map(d=>`<option value="${d}" ${d===selDay?'selected':''}>${fmtD(d).slice(5)}（週${WK[wdOf(d)]}）</option>`).join(''):'<option value="">（近兩週時段都滿了）</option>'}
-function timeOpts(day,list,sel){return list.filter(t=>dayStart(t)===+day).map(t=>`<option value="${toLocalInput(t)}" ${t===sel?'selected':''}>${fmt(t).slice(6)}｜${dutyList(t).map(UN).join('、')||'未排班'}</option>`).join('')}
-function slotPicker(sel){const list=openSlots(sel),d0=list.length?dayStart(sel&&list.includes(sel)?sel:list[0]):'';
-  return `<span class="row" style="gap:8px"><select id="f-bd" style="flex:1">${dayOpts(list,d0)}</select><select name="t" id="f-bt" style="flex:1">${d0===''?'<option value="">—</option>':timeOpts(d0,list,sel)}</select></span>`}
+function timeOpts(day,list,sel,ex){return list.filter(t=>dayStart(t)===+day).map(t=>`<option value="${toLocalInput(t)}" ${t===sel?'selected':''}>${fmt(t).slice(6)}｜${freeHr(t,ex).map(UN).join('、')||(dutyList(t).length?'已約滿':'未排班')}</option>`).join('')}
+function slotPicker(sel,ex){const list=openSlots(sel,ex),d0=list.length?dayStart(sel&&list.includes(sel)?sel:list[0]):'';
+  return `<span class="row" style="gap:8px"><select id="f-bd" style="flex:1">${dayOpts(list,d0)}</select><select name="t" id="f-bt" style="flex:1">${d0===''?'<option value="">—</option>':timeOpts(d0,list,sel,ex)}</select></span>`}
 function freeSlots(){const out=[],now=Date.now(),t0=dayStart(now);
   for(let d=0;d<8&&out.length<4;d++){const day=t0+d*D,cand=[];
-    for(let q=0;q<26;q++){const t=day+9*H+q*30*60e3;if(t<=now+H)continue;const L=dutyList(t);const booked=S.cands.filter(c=>c.callAppt&&!c.callAppt.done&&c.callAppt.at===t).length;if(L.length>booked)cand.push(t)}
+    for(let q=0;q<26;q++){const t=day+9*H+q*30*60e3;if(t<=now+H)continue;if(freeHr(t).length)cand.push(t)}
     if(!cand.length)continue;out.push(cand[0]);const late=cand.find(t=>t>=cand[0]+4*H);if(late&&out.length<4)out.push(late)}
   return out.slice(0,4).map(t=>({t,label:`${fmtD(t).slice(5)}（週${WK[wdOf(t)]}）${fmt(t).slice(6)}`}))}
 function helperResult(r){const it=INTENT[r.intent]||INTENT.unclear;

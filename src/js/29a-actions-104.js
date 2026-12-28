@@ -14,7 +14,7 @@ ACT_PARTS.push(({e,b,a,c})=>({
      save();toast('已設定，到期會出現在首頁待辦');hlp={msg:'',name:'',res:null,err:'',busy:false,slots:[]};render()},
    impkeep(){impKeep.add(b.dataset.n);render()},
    /* 看完訊息一鍵登記：時間用日曆上選的那一格（先帶入對方同意的） */
-   impone(){const x=window.__amMode?window.__amx:impData()?.list?.[window.__impIx],t=(window.__impSel||[])[0],hr=val('f-ohr');if(!x)return;if(!t)return toast('請先在日曆選時段');const e0=impFind(x),er=bookErr(e0?.stage==='invite'?e0:null,t,hr);if(er)return toast(er);
+   impone(){const x=window.__amMode?window.__amx:impData()?.list?.[window.__impIx],t=(window.__impSel||[])[0];if(!x)return;if(!t)return toast('請先在日曆選時段');if(whoMiss().length)return toast(whoAsk(t));const hr=whoOf(t);const e0=impFind(x),er=bookErr(e0?.stage==='invite'?e0:null,t,hr);if(er)return toast(er);
      const e=window.__amMode?e0:impMake(x,{m:'resp'},false);if(!e)return;const r=doBook(e,t,hr,'104 訊息約定',true);if(r)return toast(r);if(hlp.amS)delete hlp.amS['imp'+window.__impIx];impCls={sig:'',busy:false,res:{},err:''};save();dlg.close();render()},
    impclear(){const go=()=>{impKeep.clear();try{sessionStorage.removeItem('tlw-imp')}catch(e){}if(S.impq.length){S.impq=[];save()}render()};if(!S.impq.length)return go();modal('清除清單',`<p style="margin:0">還有 ${S.impq.length} 位沒處理，清除後其他人也看不到。待確認的人仍在看板「邀約」；不接受電訪的人，下次按書籤會重新讀。</p>`,go,'清除')},
    impgo(){const d=impData();if(!d)return;const ix=[...document.querySelectorAll('[data-imp]:checked')].map(e=>+e.dataset.imp);if(!ix.length)return toast('請先勾選要帶入的人');let n=0,u=0;ix.forEach(i=>{const x=d.list[i],ex=impFind(x),ct=d.m==='resp'?impK[i]:0;if(ct===1)return;const cl=impCls.res?.[i];if(ct===3){impMake(x,d,true);return}const e2=impMake(x,d,false);if(e2&&ct===2&&cl?.prefer)e2.prefer=cl.prefer;ex?u++:n++});
@@ -30,27 +30,29 @@ ACT_PARTS.push(({e,b,a,c})=>({
      /* 已約好：先帶入對方同意的那一格；待給時段：先帶入系統挑的時段 */
      const ag=cat===4?(window.__amMode&&amPick(e))||agTime(e,x,cl):0;if(ag&&!pool.includes(ag))pool.push(ag);
      window.__impIx=ix;window.__impNm=nm;window.__impMk=mk;window.__impSel=ag?[ag]:cat===2&&!cl.human?assignSlots(c0,1).slice():[];window.__impMode=cat===4?'one':cat===2&&!cl.human?'slots':'';hlp.amS=hlp.amS||{};if(cat===2)hlp.amS['imp'+ix]=window.__impSel.slice();else delete hlp.amS['imp'+ix];
+     window.__impCid=e?.id;window.__impHr={...e?.offeredHr};
      const md=window.__impMode,first=cat===3?cl.reply||tplFill(tplBy(6),nm):md?mk(window.__impSel):'';
      const dc=e?.reject?.cat||declGuess(chatLastTheirs(txt)||x.snippet);
-     const sb=cat===3?`<label><b class="small">原因分類</b><select id="f-dcat"><option value="">請選擇</option>${declCats().map(k=>`<option ${k===dc?'selected':''}>${esc(k)}</option>`).join('')}</select></label>`:`<div>${slotCal(pool,taken,window.__impSel)}</div>`;
+     const sb=cat===3?`<label><b class="small">原因分類</b><select id="f-dcat"><option value="">請選擇</option>${declCats().map(k=>`<option ${k===dc?'selected':''}>${esc(k)}</option>`).join('')}</select></label>`:`<div>${slotCal(pool,taken,window.__impSel)}</div><div id="whob" class="whob">${whoRows()}</div>`;
      const hum=cl.human?`<div class="banner"><b>這則需要你自己回覆</b>${cl.humanNote?'：'+esc(cl.humanNote):''}</div>`:'';
      /* 同意時間：看時段、選撥打人、一鍵登記，不用再回訊息 */
-     const one=cat===4?`<div><b class="small">對方同意的時間</b> <span class="small mute">不對就在日曆改</span>${slotCal(pool,taken,window.__impSel)}</div><label><b class="small">撥打人</b><select id="f-ohr">${dutyOpts(ag||Date.now(),'',e?.id)}</select></label><button type="button" class="p" id="onebtn" data-a="impone">${oneTxt()}</button>`:'';
+     const one=cat===4?`<div><b class="small">對方同意的時間</b> <span class="small mute">不對就在日曆改</span>${slotCal(pool,taken,window.__impSel)}</div><div id="whob" class="whob">${whoRows()}</div><button type="button" class="p" id="onebtn" data-a="impone">${oneTxt()}</button>`:'';
      const rep=cat===4?'':`<div class="tplw"><textarea id="f-chat" aria-label="要傳的訊息" placeholder="自己打，會跳出範本。例：婉拒、交通">${esc(cl.human?'':first)}</textarea><div id="tplp" class="tplp" hidden></div></div><div class="acts ipa"><button type="button" class="p" data-a="impfill" data-i="${ix}">開啟這個人的 104 對話（並複製訊息）</button><button type="button" data-a="chatcopy">複製</button><button type="button" data-a="impsent" data-i="${ix}">我已在 104 送出，記錄到系統</button></div>`;
      modal('完整訊息：'+nm,`<div class="imp2${cat===2?'':' dcv'}"><div class="impL">${hum}${cat===3?'<div><b class="small">不接受電訪</b></div>':''}${cat===4?one:sb}${rep}</div><div class="cv" id="cv">${bub}</div></div>`,()=>{},'關閉');
      dlg.classList.add('big');setTimeout(()=>{const c=document.getElementById('cv');if(c)c.scrollTop=c.scrollHeight;const o=document.querySelector('.scal .sl.on'),w=o?.closest('.scal');if(o)w.scrollTop=o.offsetTop-w.clientHeight/2},50)},
-   impslot(){const t=+b.dataset.t,sel=window.__impSel||[],k=sel.indexOf(t);if(window.__impMode==='one')window.__impSel=[t];else{if(k>=0)sel.splice(k,1);else{if(sel.length>=4)return toast('最多給 4 個時段');sel.push(t)}sel.sort((a,b)=>a-b)}impPaint();hlp.amS['imp'+window.__impIx]=window.__impSel.slice();if(!['slots','one'].includes(window.__impMode)){if(val('f-chat').trim())return toast('已保留你打的內容，清空後再點時段會帶入訊息');window.__impMode='slots'}impWrite()},
-   impfill(){const t=val('f-chat');if(!t.trim())return toast('沒有內容');if(t.includes(NO_SLOT))return toast('請先在日曆選時段');const x=window.__amMode?window.__amx:impData()?.list?.[+b.dataset.i];
+   impslot(){const t=+b.dataset.t,sel=window.__impSel||[],k=sel.indexOf(t);if(window.__impMode==='one')window.__impSel=[t];else{if(k>=0)sel.splice(k,1);else{if(sel.length>=4)return toast('最多給 4 個時段');sel.push(t)}sel.sort((a,b)=>a-b)}hlp.amS['imp'+window.__impIx]=window.__impSel.slice();if(!['slots','one'].includes(window.__impMode)){if(val('f-chat').trim()){impPaint();return toast('已保留你打的內容，清空後再點時段會帶入訊息')}window.__impMode='slots'}impWrite();impPaint()},
+   impwho(){(window.__impHr=window.__impHr||{})[+b.dataset.t]=b.dataset.u;impPaint();document.querySelector(`[data-a=impwho][data-t="${b.dataset.t}"][data-u="${b.dataset.u}"]`)?.focus()},
+   impfill(){const t=val('f-chat');if(!t.trim())return toast('沒有內容');if(t.includes(NO_SLOT))return toast('請先在日曆選時段');if(whoStop())return;const x=window.__amMode?window.__amx:impData()?.list?.[+b.dataset.i];
      const cp=()=>navigator.clipboard.writeText(t).then(()=>true,()=>false);
      if(x&&x.url){cp().then(ok=>{toast(ok?'訊息已複製，在 104 輸入框貼上後確認並自己按傳送':'請自行複製上方訊息');});if(!window.open(x.url+'#atsfill='+encodeURIComponent(t),'_blank'))toast('瀏覽器擋住了新分頁，請允許彈出視窗')}
      else if(window.opener&&!window.opener.closed){['https://vip.104.com.tw','https://pda.104.com.tw','https://www.104.com.tw'].forEach(o=>window.opener.postMessage({ats:'fill',name:x?.name||'',text:t},o));toast('已填入 104 輸入框，請確認後自己按傳送')}
      else cp().then(()=>toast('已複製，請到 104 貼上'),()=>toast('請手動複製'))},
-   chatcopy(){if(val('f-chat').includes(NO_SLOT))return toast('請先在日曆選時段');navigator.clipboard.writeText(val('f-chat')).then(()=>toast('已複製'),()=>toast('無法自動複製，請手動選取'))},
+   chatcopy(){if(val('f-chat').includes(NO_SLOT))return toast('請先在日曆選時段');if(whoStop())return;navigator.clipboard.writeText(val('f-chat')).then(()=>toast('已複製'),()=>toast('無法自動複製，請手動選取'))},
    impsent(){const d=window.__amMode?{list:[window.__amx]}:impData();if(!d)return;const ix=+b.dataset.i,x=d.list[ix],cat=(!window.__amMode&&impK[ix]===3)||(window.__amMode?window.__amcl:(impCls.res?.[ix]||{})).cat===3?3:2;
      const dcat=cat===3?val('f-dcat'):'';if(cat===3&&!dcat)return toast('請先看完訊息，選原因分類');
-     const md=cat===3?'':window.__impMode||'tpl',key='imp'+ix,txt=val('f-chat');
+     const md=cat===3?'':window.__impMode||'tpl',key='imp'+ix,txt=val('f-chat');if(md==='slots'&&whoStop())return;const hrs=md==='slots'?Object.fromEntries((window.__impSel||[]).map(t=>[t,whoOf(t)])):{};
      modal('確認已送出',`<p>你已經在 104 按下「傳送訊息」，把這則訊息送給「${esc(x.name)}」了嗎？</p><p class="small mute">${md==='tpl'?'確認後會排到「待確認」最下面，對方有新訊息才會往上移。':`確認後系統會記錄為「${cat===3?'訊息婉拒':'已傳時段'}」${cat===3?'，並從這份清單移除':'，並排到「待確認」最下面'}。`}還沒按傳送請先取消。</p>`,()=>{
-       recSent(x,cat,md==='tpl'?null:[key],dcat,txt);if(hlp.amS)delete hlp.amS[key];impCls={sig:'',busy:false,res:{},err:''}},'確認已送出')},
+       recSent(x,cat,md==='tpl'?null:[key],dcat,txt,hrs);if(hlp.amS)delete hlp.amS[key];impCls={sig:'',busy:false,res:{},err:''}},'確認已送出')},
    impcopy(){const t=document.querySelector('[data-impr="'+b.dataset.i+'"]');if(t)navigator.clipboard.writeText(t.value).then(()=>toast('已複製，貼到 104 回覆即可'),()=>toast('無法自動複製，請手動選取'))},
    impreclass(){const d=impData();if(d){impCC.clear();impCls={sig:'',busy:false,res:{},err:''};render()}},
    impdecl(){const d=impData();if(!d)return;const ix=[...document.querySelectorAll('[data-imp]:checked')].map(e=>+e.dataset.imp);if(!ix.length)return toast('請先勾選');ix.forEach(i=>impMake(d.list[i],d,true));

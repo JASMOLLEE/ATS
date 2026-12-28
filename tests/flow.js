@@ -14,7 +14,9 @@ const DAY=n=>{const d=new Date(Date.now()+n*864e5);return d.getFullYear()+'-'+St
  const names=['王小明','李小華'],P=await Promise.all(['陳小芳','測試主管',...names].map(open)),[z,m]=P;let t,c,A;
  /* ---- 訊息班：按書籤 → 給時段 ---- */
  const imp=async r=>{const y=watch(await z.context().newPage(),'帶入');await y.goto(URL+'dev/import?r='+r);await W(y,2200);return y},row=(y,n)=>y.locator('table.stack').first().locator('tbody tr',{hasText:n}).first();
- const sent=async(y,n)=>{await row(y,n).locator('[data-a=impfull]').click();await W(y,120);const msg=await y.inputValue('#f-chat');await y.click('[data-a=impsent]');await W(y,150);await okDlg(y,350);return msg};
+ /* 同一格兩位都有空：輪流選第一位、第二位 */
+ let wn=0;const pickWho=async y=>{while(await y.locator('.whr.need').count())await y.locator('.whr.need').first().locator('button').nth(wn++%2).click()};
+ const sent=async(y,n)=>{await row(y,n).locator('[data-a=impfull]').click();await W(y,120);const msg=await y.inputValue('#f-chat');await pickWho(y);await y.click('[data-a=impsent]');await W(y,150);await okDlg(y,350);return msg};
  let y=await imp(1);t=await T(y);ok(/同意時間（1）[\s\S]*待確認（1[0-9]）[\s\S]*不接受電訪（\d）/.test(t)&&!/結束後又傳訊息|不處理|移回待確認|維持結束/.test(t)&&!/先前帶入|略過其他職缺|不再追蹤/.test(t)&&!/等對方回|測試十二號/.test(t),'書籤帶入分類正確');
  const D9=['一','二','三','四','五','六','七','八','九'].map(x=>'測試'+x+'號');for(const n of D9)await sent(y,n);for(const n of ['測試十號','測試十一號'])ok((await sent(y,n)).length>5,n+' 有婉拒回覆可傳');
  t=await T(y);ok((t.match(/測試二號/g)||[]).length===1&&/測試二號[\s\S]{0,60}已傳時段/.test(t),'回過的人只出現一次，不會再配一次時段');
@@ -22,8 +24,8 @@ const DAY=n=>{const d=new Date(Date.now()+n*864e5);return d.getFullYear()+'-'+St
  ok(A.find(c=>/測試十號/.test(c.name)).reject.cat==='薪資'&&A.find(c=>/測試十一號/.test(c.name)).reject.cat==='地點通勤','婉拒原因自動分類');ok(/^09/.test(A.find(c=>/測試一號/.test(c.name)).phone),'電話從履歷帶入');await y.close();
  /* ---- 對方回覆 → 登記電訪 ---- */
  y=await imp(2);t=await T(y);ok(/同意時間（6）/.test(t)&&/測試七號/.test(t),'對方回覆：6 位同意、1 位婉拒');
- for(const n of D9.slice(0,6)){await row(y,n).locator('[data-a=impfull]').click();await W(y,200);const c=A.find(c=>c.name.startsWith(n+' '));if(+await y.locator('.scal .sl.on').getAttribute('data-t')!==c.offeredSlots[0])ok(false,n+' 沒有帶入同意的時段');await y.click('[data-a=impone]');await W(y,350)}
- await sent(y,'測試七號');A=await all(z);ok(A.filter(c=>/^測試/.test(c.name)&&c.stage==='phone'&&c.callAppt?.confirmed).length===6&&A.find(c=>/測試七號/.test(c.name)).stage==='reject','6 位登記電訪、1 位婉拒');await y.close();
+ for(const n of D9.slice(0,6)){await row(y,n).locator('[data-a=impfull]').click();await W(y,200);const c=A.find(c=>c.name.startsWith(n+' '));if(+await y.locator('.scal .sl.on').getAttribute('data-t')!==c.offeredSlots[0])ok(false,n+' 沒有帶入同意的時段');if(await y.locator('.whr.need').count())ok(false,n+' 沒有帶入當初選的撥打人');await y.click('[data-a=impone]');await W(y,350)}
+ await sent(y,'測試七號');A=await all(z);ok(D9.slice(0,6).every(n=>{const c=A.find(c=>c.name.startsWith(n+' '));return c.offeredHr[c.callAppt.at]===c.callAppt.hr}),'登記給當初選的撥打人');ok(A.filter(c=>/^測試/.test(c.name)&&c.stage==='phone'&&c.callAppt?.confirmed).length===6&&A.find(c=>/測試七號/.test(c.name)).stage==='reject','6 位登記電訪、1 位婉拒');await y.close();
  /* ---- 電話班：九項補齊 → 送審 ---- */
  const id=n=>A.find(c=>c.name.startsWith(n+' ')).id,uid=Object.fromEntries(require('../dev/seed').profiles.map(u=>[u.id,u.name])),hrOf=n=>P[2+names.indexOf(uid[A.find(c=>c.name.startsWith(n+' ')).callAppt.hr])];
  const call=async(n,city,txt)=>{const p=hrOf(n);await go(p,'phone-'+id(n));await W(p,700);const empty=await p.locator('#kcs [data-a=sendmgr]').click().then(()=>W(p,200)).then(()=>p.locator('#dlg[open]').count());if(empty)ok(false,n+' 沒問完卻能送出');
