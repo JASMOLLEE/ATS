@@ -476,7 +476,7 @@ body:has(.qbar) #toast{bottom:84px}
 .whob:empty{display:none}
 .scal .sl{width:100%;height:100%;min-height:30px;padding:3px 1px;border:1px solid #F3C9A0;border-radius:7px;background:#FFF3E6;color:#7A3600;font-size:12px;line-height:1.35}.scal .sl i{display:block;font-style:normal;white-space:nowrap;overflow:hidden}.scal .sl.on{background:#C75400;border-color:#C75400;color:#fff;font-weight:700}.scal .sl[disabled]{background:transparent;border-color:var(--line);color:#767676;text-decoration:line-through;opacity:1}.scal .fl0{display:block;text-align:center;color:#767676;padding-top:6px}
 .tplw{position:relative}.tplp{border:1px solid var(--line);border-radius:12px;background:var(--panel);box-shadow:0 8px 24px rgba(0,0,0,.14);margin-top:4px;overflow:hidden}.tplp button{display:block;width:100%;text-align:left;border:0;border-radius:0;background:none;padding:9px 12px;white-space:normal}.tplp button+button{border-top:1px solid var(--line)}.tplp button:hover,.tplp .on{background:#FFF3E6}.tplp small{display:block;color:var(--mute);font-weight:400;margin-top:2px}
-.tplc{margin-top:10px;gap:8px;flex-wrap:wrap}.tpls summary{cursor:pointer;color:var(--mute);padding:4px 0}.tpls p{margin:6px 0 0;white-space:pre-wrap;font-size:14px}.tlr{border-top:1px solid var(--line);padding:10px 0}.tlr:first-of-type{margin-top:8px}
+.tpls summary{cursor:pointer;color:var(--mute);padding:4px 0}.tpls p{margin:6px 0 0;white-space:pre-wrap;font-size:14px}.tlr{border-top:1px solid var(--line);padding:10px 0}.tlr:first-of-type{margin-top:8px}
 @media(max-width:900px){.scal{grid-template-columns:38px repeat(7,minmax(0,1fr));font-size:11px}.scal .sl{font-size:11px;min-height:40px}}
 /* 手機：不接受電訪先看對話，再選原因 */
 @media(max-width:760px){.imp2.dcv .cv{order:-1;min-height:0;height:auto;max-height:38vh}}
@@ -1386,7 +1386,7 @@ function callPanel(c){const qs=script(c);const A=c.call.answers;const locked=!!c
   const one=q=>{const i=qs.indexOf(q);const a=A[q.id]||{text:'',pick:''};const low=a.conf!=null&&a.conf<.75&&!a.ok,ref=!locked&&!a.text&&!a.pick?rcRef(c,q.id):'';return `<div class="qa ${low?'low':''} ${q.ai?'aiq':''}"><div class="qq"><span class="qn">${i+1}</span>${q.ai?AI_TAG:''}${KC_NQ[q.id]?kcNeed(c,KC_NQ[q.id]):''}${q.ai?'':`<b>${esc(q.key)}</b>`}${a.conf!=null?`<span class="pill ${a.conf<.75?'a':'gr'}">AI ${Math.round(a.conf*100)}%</span>`:''}<p class="qt">${esc(qTxt(q.q))}</p></div><div class="qr">
    ${q.opts&&q.id==='q17'?`<select data-pick="${q.id}" ${locked?'disabled':''}>${opts(q.opts,a.pick,'請選擇')}</select>`:''}
    <textarea data-ans="${q.id}" aria-label="${esc(q.key)}" ${ref?'data-ref="1" class="ref"':''} ${locked?'disabled':''} placeholder="記下回答">${esc(a.text||ref)}</textarea>${ref?`<div class="refn"><span>履歷寫的，電話中確認</span><button type="button" class="s" data-a="refok" data-q="${q.id}">確認無誤</button></div>`:''}${a.was!=null&&!locked?`<button type="button" class="s refu" data-a="answas" data-q="${q.id}">還原我原本填的</button>`:''}${q.id==='q11'&&!locked?`<div class="locrow"><b class="small">居住地區（必選）</b>${liveSel(locOf(c),{cid:c.id,id:'f-geoans'})}${liveNote(c)}</div>`:''}${a.conf!=null?`<label><input type="checkbox" data-ok="${q.id}" ${a.ok?'checked':''} ${locked?'disabled':''}> 已核對</label>`:''}</div></div>`};
-  return `${locked&&!isHR()?'':`<section class="card recb"><h2>錄音與逐字稿</h2><div id="tpc" data-kid="${c.id}">${c.callAppt?.conn?tplCall(c):''}</div>${audCard(c)}${locked||!isHR()?'':`<div class="zd">${aiBox()}</div>`}</section>`}
+  return `${locked&&!isHR()?'':`<section class="card recb" id="recb" data-kid="${c.id}"><h2>錄音與逐字稿</h2>${audCard(c)}${locked||!isHR()?'':`<div class="zd">${aiBox()}</div>`}</section>`}
   <section class="card"><h2>電訪題目</h2>${qs.map(one).join('')}</section>${qBar(c)}${kcPanel(c)}${kcSend(c)}`}
 /* 電訪初判：存在 c.call.judge（c.call.rec 是錄音檔名，不要混用） */
 const judgeBox=c=>{const j=c.call.judge||{};return `<div class="aibox" style="margin-top:14px">
@@ -1453,7 +1453,7 @@ const hoOpen=c=>!!c.handoff&&!c.handoff.ack&&['invite','phone'].includes(c.stage
 const callHr=c=>{const a=c.callAppt,h=c.handoff;return a?(h&&h.to===c.owner&&h.t>(a.t||0)?c.owner:a.hr):c.stage==='phone'?c.owner:''};
 const ro=c=>{if(!c||!isHR())return false;const h=callHr(c);return !!h&&h!==me.id};
 const roMsg=c=>`這是 ${UN(callHr(c))} 的電訪，你只能看`;
-const RO_A=new Set(['callres','misscopy','setcb','clrcb','called','noans','savesum','toMgr','sendmgr','aifill','aisum','gensum','kcai','kcfill','recai','handoff','setlater','reject','delcand','offer','to-phone','to-onboard','done','setstart','laterback','rcset','rcdone','liveuse','rcai','refok','answas','tplsend']);
+const RO_A=new Set(['callres','misscopy','setcb','clrcb','called','noans','savesum','toMgr','sendmgr','aifill','aisum','gensum','kcai','kcfill','recai','handoff','setlater','reject','delcand','offer','to-phone','to-onboard','done','setstart','laterback','rcset','rcdone','liveuse','rcai','refok','answas']);
 /* 改約、改派、取消是訊息班的工作，訊息班仍可做 */
 const RO_B=new Set(['editappt','rebook','apcancel','book']);
 const roAct=(c,a)=>ro(c)&&(RO_A.has(a)||RO_B.has(a)&&!isMsg()||a==='resumeadd'&&!!c.resumeText);
@@ -1711,10 +1711,8 @@ const NO_SLOT='（請先選時段）';
 function chatOpen(k,t){const u=/^https?:\/\//i.test(k.chatUrl||'')?k.chatUrl:'';navigator.clipboard.writeText(t).then(()=>toast(u?'已複製，在 104 對話貼上後自己按傳送':'已複製。系統沒有他的 104 對話連結，請到 104 找到他再貼上'),()=>toast('無法自動複製，請用「看內容」手動選取'));
   if(u&&!window.open(u+'#atsfill='+encodeURIComponent(t),'_blank'))toast('瀏覽器擋住了新分頁，請允許彈出視窗')}
 const tplSee=t=>`<details class="tpls"><summary class="small">看內容</summary><p>${esc(t)}</p></details>`;
-/* 電訪頁：打完傳感謝，沒接通就問方便的時間 */
-const TPL_K={thanks:[3,'電訪後感謝'],miss:[4,'未接通']};
-function tplCall(c){const a=c.callAppt,k='thanks';if(c.stage!=='phone'||!(a?.conn||a?.done||c.review))return '';const at=c.sentMsg?.[k],t=tplFill(tplBy(TPL_K[k][0]),c.name);
-  return `<div class="row tplc"><b class="small">${TPL_K[k][1]}訊息</b><button class="s ${at?'':'p'}" data-a="tplsend" data-t="${k}" data-id="${c.id}">複製並開 104 對話</button>${at?`<span class="pill gr">${fmt(at)} 已複製</span>`:''}${tplSee(t)}</div>`}
+/* 電訪頁：沒接通就傳訊息問方便的時間；打完就結束，不傳感謝 */
+const TPL_K={miss:[4,'未接通']};
 /* 電訪沒接、訊息送出後：回到訊息班「待確認」等對方回覆。主管補問中或已面試的人只記未接，不搬動 */
 function missSent(c){log(c,'撥打電話：未接，已在 104 傳訊息');c.callback=null;
   if(c.review||!['phone','invite'].includes(c.stage)){toast('已記錄未接');return}
@@ -2738,9 +2736,9 @@ function callBox(c){const a=c.callAppt,n=(c.phone||'').replace(/[^\d+]/g,'');
   ${askLive?'':`<div class="locrow"><b class="small">居住地區</b>${liveSel(locOf(c),{cid:c.id})}${liveNote(c,1)}</div>`}
   ${a?.info?`<div class="cbn">${esc(a.info.summary)}</div>`:''}
   ${resFull(c)}${chatOnly(c,1)}${pastBox(c)}</section>`}
-/* 沒有「已接通」按鈕：開始填回答、上傳錄音或用逐字稿，就代表已接通。回撥提醒跟著清掉，感謝訊息出現。只更新這幾處，不重畫整頁，避免打字中斷 */
+/* 沒有「已接通」按鈕：開始填回答、上傳錄音或用逐字稿，就代表已接通。回撥提醒跟著清掉。只更新這幾處，不重畫整頁，避免打字中斷 */
 function connMark(c){const a=c?.callAppt;if(!a||a.conn||a.done||c.stage!=='phone'||c.review)return;a.conn=Date.now();a.confirmed=true;c.status='已接通';c.callback=null;log(c,'撥打電話：接通');
-  const s=document.getElementById('cst'),t=document.getElementById('tpc');if(t?.dataset.kid!==c.id)return;t.innerHTML=tplCall(c);if(s){s.textContent='已接通';s.className='pill gr'}phOpt(c);
+  const s=document.getElementById('cst');if(document.getElementById('recb')?.dataset.kid!==c.id)return;if(s){s.textContent='已接通';s.className='pill gr'}phOpt(c);
   document.querySelector('.cbx [data-a=clrcb]')?.remove();const cb=document.getElementById('f-cb');if(cb)cb.value=''}
 /* 送出區：初判、缺項；備註在送出的視窗填。推薦點、疑慮點與 AI 初判只給主管看 */
 function kcSend(c){if(!isHR()||rvLocked(c)||c.review)return '';
@@ -3434,7 +3432,6 @@ ACT_PARTS.push(({b,c})=>({
 /* 一鍵複製訊息：感謝、未接通、婉拒 */
 ACT_PARTS.push(({b})=>{const k=b.dataset.id?byId(b.dataset.id):null;return {
    misscopy(){const k=byId(b.dataset.id);if(k)chatOpen(k,val('f-miss'))},
-   tplsend(){const m=TPL_K[b.dataset.t];if(!k||!m)return;chatOpen(k,tplFill(tplBy(m[0]),k.name));k.sentMsg=Object.assign({},k.sentMsg,{[b.dataset.t]:Date.now()});log(k,`已複製「${m[1]}」訊息`);save();render()},
    tellsend(){if(k)chatOpen(k,tellTxt(k))},
    askchat(){if(k?.review?.state==='followup')chatOpen(k,askTxt(k))},
    askreply(){if(k?.review?.state!=='followup')return toast('這則補問已經回覆了');const t=(document.querySelector(`[data-askr="${k.id}"]`)?.value||'').trim();if(!t)return toast('請先填對方的回覆');

@@ -5,7 +5,7 @@ const hoOpen=c=>!!c.handoff&&!c.handoff.ack&&['invite','phone'].includes(c.stage
 const callHr=c=>{const a=c.callAppt,h=c.handoff;return a?(h&&h.to===c.owner&&h.t>(a.t||0)?c.owner:a.hr):c.stage==='phone'?c.owner:''};
 const ro=c=>{if(!c||!isHR())return false;const h=callHr(c);return !!h&&h!==me.id};
 const roMsg=c=>`這是 ${UN(callHr(c))} 的電訪，你只能看`;
-const RO_A=new Set(['callres','misscopy','setcb','clrcb','called','noans','savesum','toMgr','sendmgr','aifill','aisum','gensum','kcai','kcfill','recai','handoff','setlater','reject','delcand','offer','to-phone','to-onboard','done','setstart','laterback','rcset','rcdone','liveuse','rcai','refok','answas','tplsend']);
+const RO_A=new Set(['callres','misscopy','setcb','clrcb','called','noans','savesum','toMgr','sendmgr','aifill','aisum','gensum','kcai','kcfill','recai','handoff','setlater','reject','delcand','offer','to-phone','to-onboard','done','setstart','laterback','rcset','rcdone','liveuse','rcai','refok','answas']);
 /* 改約、改派、取消是訊息班的工作，訊息班仍可做 */
 const RO_B=new Set(['editappt','rebook','apcancel','book']);
 const roAct=(c,a)=>ro(c)&&(RO_A.has(a)||RO_B.has(a)&&!isMsg()||a==='resumeadd'&&!!c.resumeText);

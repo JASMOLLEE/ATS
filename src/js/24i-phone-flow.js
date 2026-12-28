@@ -48,9 +48,9 @@ function callBox(c){const a=c.callAppt,n=(c.phone||'').replace(/[^\d+]/g,'');
   ${askLive?'':`<div class="locrow"><b class="small">居住地區</b>${liveSel(locOf(c),{cid:c.id})}${liveNote(c,1)}</div>`}
   ${a?.info?`<div class="cbn">${esc(a.info.summary)}</div>`:''}
   ${resFull(c)}${chatOnly(c,1)}${pastBox(c)}</section>`}
-/* 沒有「已接通」按鈕：開始填回答、上傳錄音或用逐字稿，就代表已接通。回撥提醒跟著清掉，感謝訊息出現。只更新這幾處，不重畫整頁，避免打字中斷 */
+/* 沒有「已接通」按鈕：開始填回答、上傳錄音或用逐字稿，就代表已接通。回撥提醒跟著清掉。只更新這幾處，不重畫整頁，避免打字中斷 */
 function connMark(c){const a=c?.callAppt;if(!a||a.conn||a.done||c.stage!=='phone'||c.review)return;a.conn=Date.now();a.confirmed=true;c.status='已接通';c.callback=null;log(c,'撥打電話：接通');
-  const s=document.getElementById('cst'),t=document.getElementById('tpc');if(t?.dataset.kid!==c.id)return;t.innerHTML=tplCall(c);if(s){s.textContent='已接通';s.className='pill gr'}phOpt(c);
+  const s=document.getElementById('cst');if(document.getElementById('recb')?.dataset.kid!==c.id)return;if(s){s.textContent='已接通';s.className='pill gr'}phOpt(c);
   document.querySelector('.cbx [data-a=clrcb]')?.remove();const cb=document.getElementById('f-cb');if(cb)cb.value=''}
 /* 送出區：初判、缺項；備註在送出的視窗填。推薦點、疑慮點與 AI 初判只給主管看 */
 function kcSend(c){if(!isHR()||rvLocked(c)||c.review)return '';
