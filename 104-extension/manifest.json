@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "特力屋 ATS｜104 帶入與填訊息",
+  "version": "2.0.0",
+  "description": "在特力屋 ATS 按「從 104 拉取」就自動開 104、讀完交回系統；傳訊息時自動填好，由你自己按傳送。",
+  "minimum_chrome_version": "111",
+  "permissions": ["scripting", "storage"],
+  "host_permissions": ["https://vip.104.com.tw/*", "https://pda.104.com.tw/*", "https://ats.jerry940917.workers.dev/*", "http://localhost/*"],
+  "background": { "service_worker": "bg.js" },
+  "content_scripts": [
+    { "matches": ["https://ats.jerry940917.workers.dev/*", "http://localhost/*"], "js": ["ats.js"], "run_at": "document_idle" },
+    { "matches": ["https://vip.104.com.tw/*", "https://pda.104.com.tw/*"], "js": ["p104.js"], "run_at": "document_idle" }
+  ]
+}

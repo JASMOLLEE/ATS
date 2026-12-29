@@ -12,6 +12,7 @@ ACT_PARTS.push(({e,b,a,c})=>({
      if(k){k.recontact=parseDate(d);k.recontactNote=note;k.status='暫緩聯絡';log(k,'暫緩聯絡，預計 '+d+' 再聯絡')}
      else{k=mk({id:uid('c'),name,source:'104 主動邀約',via:'104 訊息邀約',owner:me.id});k.recontact=parseDate(d);k.recontactNote=note;k.status='暫緩聯絡';k.timeline.unshift({t:Date.now(),by:me.name,text:'建檔：暫緩聯絡，預計 '+d+' 再聯絡'});S.cands.unshift(k)}
      save();toast('已設定，到期會出現在首頁待辦');hlp={msg:'',name:'',res:null,err:'',busy:false,slots:[]};render()},
+   xpull(){xPull()},
    impkeep(){impKeep.add(b.dataset.n);render()},
    /* 看完訊息一鍵登記：時間用日曆上選的那一格（先帶入對方同意的） */
    impone(){const x=window.__amMode?window.__amx:impData()?.list?.[window.__impIx],t=(window.__impSel||[])[0];if(!x)return;if(!t)return toast('請先在日曆選時段');if(whoMiss().length)return toast(whoAsk(t));const hr=whoOf(t);const e0=impFind(x),er=bookErr(e0?.stage==='invite'?e0:null,t,hr);if(er)return toast(er);
@@ -44,6 +45,7 @@ ACT_PARTS.push(({e,b,a,c})=>({
    impwho(){(window.__impHr=window.__impHr||{})[+b.dataset.t]=b.dataset.u;impPaint();document.querySelector(`[data-a=impwho][data-t="${b.dataset.t}"][data-u="${b.dataset.u}"]`)?.focus()},
    impfill(){const t=val('f-chat');if(!t.trim())return toast('沒有內容');if(t.includes(NO_SLOT))return toast('請先在日曆選時段');if(whoStop())return;const x=window.__amMode?window.__amx:impData()?.list?.[+b.dataset.i];
      const cp=()=>navigator.clipboard.writeText(t).then(()=>true,()=>false);
+     if(x&&xOn()){const amx=!!window.__amMode,ix=+b.dataset.i,cat=(!amx&&impK[ix]===3)||(amx?window.__amcl:(impCls.res?.[ix]||{})).cat===3?3:2,dcat=cat===3?val('f-dcat'):'';if(cat===3&&!dcat)return toast('請先選原因分類');return xFill(x,{cat,dcat,md:cat===3?'':window.__impMode||'tpl',key:'imp'+ix,sel:(window.__impSel||[]).slice(),hrs:Object.fromEntries((window.__impSel||[]).map(t=>[t,whoOf(t)]))},t)}
      if(x&&x.url){cp().then(ok=>{toast(ok?'訊息已複製，在 104 輸入框貼上後確認並自己按傳送':'請自行複製上方訊息');});if(!window.open(x.url+'#atsfill='+encodeURIComponent(t),'_blank'))toast('瀏覽器擋住了新分頁，請允許彈出視窗')}
      else if(window.opener&&!window.opener.closed){['https://vip.104.com.tw','https://pda.104.com.tw','https://www.104.com.tw'].forEach(o=>window.opener.postMessage({ats:'fill',name:x?.name||'',text:t},o));toast('已填入 104 輸入框，請確認後自己按傳送')}
      else cp().then(()=>toast('已複製，請到 104 貼上'),()=>toast('請手動複製'))},
