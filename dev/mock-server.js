@@ -27,7 +27,9 @@ function chatPage(d) {
 <script>t.value=decodeURIComponent((location.hash.match(/atsfill=([^&]*)/)||[])[1]||'');s.onclick=()=>{if(!t.value.trim())return;const p=document.createElement('p'),x=document.createElement('span');p.className='me';x.textContent=t.value;p.append(x);log.append(p);t.value=''}</script>`;
 }
 let DB = {};
-function reset(o) { DB = make(Date.now(), o); DB.files = seedFiles(DB); DB.resume = new Map() }
+function reset(o) { DB = make(Date.now(), o); DB.files = seedFiles(DB); DB.resume = new Map(); DB.sessions = seedSessions(Date.now()) }
+// 假的登入紀錄（比照 login-log.sql）：前三天每個帳號各一次，最後一天的沒按登出
+function seedSessions(now) { const L = []; profiles.filter(p => p.active !== false).forEach((p, i) => [3, 2, 1].forEach(d => { const a = now - d * 864e5 + i * 6e5, iso = t => new Date(t).toISOString(); L.push({ id: L.length + 1, uid: p.id, login_at: iso(a), last_at: iso(a + 3 * 36e5), logout_at: d === 1 ? null : iso(a + 3 * 36e5) }) })); return L }
 reset();
 const TABLES = ['candidates', 'duty', 'outreach', 'offers', 'msgs', 'app_kv'];
 
@@ -117,7 +119,13 @@ const srv = http.createServer(async (req, res) => {
       if (req.method === 'GET' && rest === 'dev-list') return send(res, 200, [...DB.files.keys()]);
     }
     const rp = p.match(/^\/rest\/v1\/rpc\/(\w+)$/);
+    if (p === '/rest/v1/login_sessions') { const x = userOf(req.headers.authorization); return send(res, 200, x && ['mgr', 'adm'].includes(x.role) ? [...DB.sessions].sort((a, b) => a.login_at < b.login_at ? 1 : -1) : []) }
     if (rp) {
+      if (/^session_(start|ping|end)$/.test(rp[1])) {
+        const x = userOf(req.headers.authorization), b = await body(req) || {}, now = new Date().toISOString(); if (!x) return send(res, 401, { message: 'not allowed' })
+        if (rp[1] === 'session_start') { const id = DB.sessions.length + 1; DB.sessions.push({ id, uid: x.id, login_at: now, last_at: now, logout_at: null }); return send(res, 200, id) }
+        const s = DB.sessions.find(r => r.id === b.p && r.uid === x.id && !r.logout_at); if (s) { s.last_at = now; if (rp[1] === 'session_end') s.logout_at = now } return send(res, 200, null)
+      }
       if (rp[1] === 'login_roster') return send(res, 200, profiles.filter(x => x.active).map(({ name, role, email }) => ({ name, role, email })));
       if (rp[1] === 'expired_audio') return send(res, 200, [...DB.files].filter(([, f]) => expired(f)).map(([k]) => k));
       return send(res, 200, null);   // snap_if_due 等：本機不做

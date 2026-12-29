@@ -5,7 +5,7 @@ ACT_PARTS.push(({e,b,a,c})=>({
    mgtag(){const k=byId(b.dataset.id);if(!k||!k.later)return;modal('標籤｜'+k.name,`<label>標籤<input name="tag" value="${esc(k.later.tag||'')}" placeholder="例：2 月可上班"></label>`,f=>{k.later.tag=f.tag.trim();save();render()},'儲存')},
    invtplsave(){const v=document.getElementById('f-invtpl').value;try{localStorage.setItem('tlw-invtpl',v)}catch(e){}toast('已儲存，請重新拖一次書籤');render()},
    invtplreset(){try{localStorage.removeItem('tlw-invtpl')}catch(e){}render()},
-   atab(){view.at=b.dataset.v;if(b.dataset.v==='users')acctList=null;if(b.dataset.v==='ai')usageList=null;render()},
+   atab(){view.at=b.dataset.v;if(b.dataset.v==='logins')ssRows=null;if(b.dataset.v==='users')acctList=null;if(b.dataset.v==='ai')usageList=null;render()},
    dtab(){view.dt=b.dataset.v;render()},
    drange(){view.dr=+b.dataset.v;render()},
    cfgtab(){view.cfg=b.dataset.v;save();render()},

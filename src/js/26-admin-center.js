@@ -2,9 +2,10 @@
 let acctList=null,usageList=null,usageErr='';
 async function loadAccts(){try{const [p,r]=await Promise.all([sb.from('profiles').select('id,name,role,base,active,created_at').order('created_at'),sb.rpc('login_roster')]);if(p.error)throw p.error;const em={};(r.data||[]).forEach(x=>em[x.name]=x.email);acctList=p.data.map(u=>({...u,email:em[u.name]||''}))}catch(e){acctList=[];toast('讀取帳號失敗：'+(e.message||e))}render()}
 async function loadUsage(){try{const {data,error}=await sb.from('ai_usage').select('at,uid,action,model,in_tokens,out_tokens,ok').order('at',{ascending:false}).limit(5000);if(error)throw error;usageList=data;usageErr=''}catch(e){usageList=[];usageErr=e.message||String(e)}render()}
-const AH=[['log','異動紀錄'],['snap','版本還原'],['bk','備份'],['users','帳號'],['ai','AI 用量與設定']];
+const AH=[['log','異動紀錄'],['snap','版本還原'],['bk','備份'],['users','帳號'],['logins','登入紀錄'],['ai','AI 用量與設定']];
 function adminPage(){const tab=view.at||'log';let pane;
   if(tab==='log')pane=logBody();else if(tab==='snap')pane=snapBody();else if(tab==='bk')pane=bkBody();
+  else if(tab==='logins')pane=loginPane();
   else if(tab==='users'){if(acctList===null)loadAccts();const RN={hr:'HR',mgr:'主管',dir:'總監',adm:'管理員'};
     pane=dsec('帳號','共 '+(acctList||[]).length+' 個',dtbl(['姓名','Email','角色','預設班別','狀態'],(acctList||[]).map(u=>[`<b>${esc(u.name)}</b>`,esc(u.email||'—'),RN[u.role]||u.role,u.role==='hr'?(u.base==='msg'?'訊息班':'電話班'):'—',u.active?'<span class="pill gr">啟用</span>':'<span class="pill">停用</span>']),'讀取中…',false))
      +`<p class="small mute">新增或停用帳號：Supabase → Authentication 新增使用者，再到 Table Editor 的 profiles 資料表新增一列（id 填該使用者的 UUID，name、role、base）。停用帳號把 active 改成 false。</p>`}

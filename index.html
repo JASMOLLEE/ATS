@@ -834,6 +834,26 @@ document.addEventListener('focusout',()=>setTimeout(()=>{if(rtRender&&!document.
 document.addEventListener('close',e=>{if(e.target.id!=='dlg')return;const q=rtQ;rtQ=[];setTimeout(()=>{q.forEach(([t,p])=>applyRemote(t,p));if(rtRender){rtRender=false;render()}},0)},true);
 
 let me=null,authMsg='';
+/* ---------- 登入紀錄：每次使用一列（登入、最後使用、登出）。時間由資料庫蓋（login-log.sql），前端改不了；寫不進去不影響登入 ---------- */
+const SS_KEY='ats_sess',SS_IDLE=30*60e3;/* 超過 30 分鐘沒動靜，回來算新的一次 */
+let ssRows=null,ssErr='',ssBusy=false;
+const ssGet=()=>{try{return JSON.parse(localStorage.getItem(SS_KEY))}catch(e){return null}};
+const ssSet=v=>{try{v?localStorage.setItem(SS_KEY,JSON.stringify(v)):localStorage.removeItem(SS_KEY)}catch(e){}};
+async function ssStart(uid,fresh){const s=ssGet();if(!fresh&&s&&s.uid===uid&&Date.now()-s.at<SS_IDLE)return ssPing();
+  try{const {data,error}=await sb.rpc('session_start');if(!error&&data)ssSet({id:data,uid,at:Date.now()})}catch(e){}}
+async function ssPing(){const s=ssGet();if(!s||!me||s.uid!==me.id)return;if(Date.now()-s.at>=SS_IDLE)return ssStart(me.id,true);
+  ssSet({...s,at:Date.now()});try{await sb.rpc('session_ping',{p:s.id})}catch(e){}}
+async function ssEnd(){const s=ssGet();ssSet(null);if(s)try{await sb.rpc('session_end',{p:s.id})}catch(e){}}
+setInterval(()=>{if(me&&document.visibilityState==='visible')ssPing()},5*60e3);
+document.addEventListener('visibilitychange',()=>{if(me&&document.visibilityState==='visible')ssPing()});
+addEventListener('hashchange',()=>{ssRows=null});
+async function ssLoad(){if(ssBusy)return;ssBusy=true;try{const {data,error}=await sb.from('login_sessions').select('uid,login_at,last_at,logout_at').order('login_at',{ascending:false}).limit(1000);if(error)throw error;ssRows=data;ssErr=''}catch(e){ssRows=[];ssErr=e.message||String(e)}ssBusy=false;render()}
+document.addEventListener('change',e=>{if(e.target.id==='f-lgu'){view.lgu=e.target.value;render()}});
+function loginPane(){if(ssRows===null)ssLoad();const t=x=>fmt(+new Date(x)),who=view.lgu||'',L=(ssRows||[]).filter(r=>!who||r.uid===who);
+  const out=r=>r.logout_at?t(r.logout_at):Date.now()-new Date(r.last_at)<10*60e3?'<span class="pill gr">使用中</span>':`<span class="mute">未按登出，最後使用 ${t(r.last_at)}</span>`;
+  return (ssErr?`<div class="banner">讀不到登入紀錄：${esc(ssErr)}。請在 Supabase SQL Editor 執行 <b>login-log.sql</b>。</div>`:'')
+    +`<div class="row" style="margin:0 0 10px"><label class="small mute" for="f-lgu">帳號</label><select id="f-lgu"><option value="">全部帳號</option>${USERS.map(u=>`<option value="${u.id}" ${who===u.id?'selected':''}>${esc(u.name)}</option>`).join('')}</select><span class="sp"></span><button class="s" data-a="lgref">重新整理</button></div>`
+    +dtbl(['帳號','角色','登入','登出'],L.slice(0,200).map(r=>{const u=USERS.find(x=>x.id===r.uid);return [`<b>${esc(u?.name||'（未知）')}</b>`,u?ROLE_N[u.role]||u.role:'—',t(r.login_at),out(r)]}),ssRows===null?'讀取中…':'還沒有紀錄',false)}
 /* ---------- 本機 AI 後端（server/server.js）：金鑰只在後端 ---------- */
 let AI_URL='';try{AI_URL=localStorage.getItem('tlw-ats-ai')||''}catch(e){}
 const AI_CANDS=AI_URL?[AI_URL]:[location.origin,'http://localhost:8787'];
@@ -857,13 +877,13 @@ async function boot(){
   const TO=(p,ms)=>Promise.race([p,new Promise((_,j)=>setTimeout(()=>j(new Error('連線逾時')),ms))]);let data={session:null};try{data=(await TO(sb.auth.getSession(),8000)).data}catch(e){authMsg='連不上 Supabase（'+(e.message||e)+'）。請確認專案沒有被暫停（Supabase 後台 Restore project）、網址與 anon key 正確。';try{await sb.auth.signOut({scope:'local'})}catch(_){}}
   if(data.session)await enter(data.session.user);else{try{const r=await TO(sb.rpc('login_roster'),8000);if(!r.error&&Array.isArray(r.data))loginList=r.data;else if(r.error&&!authMsg)authMsg='讀不到名單：'+r.error.message+'。請在 Supabase 執行 schema.sql / admin.sql / seed_users.sql。'}catch(e){if(!authMsg)authMsg='連不上 Supabase（'+(e.message||e)+'）。請確認專案沒有被暫停、網址與 anon key 正確。'}if(!loginList.length)await loadRoster();render()}
   sb.auth.onAuthStateChange((ev,s)=>{if(ev==='SIGNED_OUT'){me=null;loaded=false;render();loadRoster().then(ok=>{if(ok&&!me)render()})}});}
-async function enter(user){
+async function enter(user,fresh){
   try{document.getElementById('app').innerHTML='<p style="padding:24px">載入資料中…</p>';await loadAll()}
   catch(e){authMsg='讀取資料失敗：'+(e.message||e)+'。請確認已在 Supabase 執行 schema.sql。';await sb.auth.signOut();me=null;await loadRoster();render();return}
   const p=USERS.find(u=>u.id===user.id);
   if(!p){authMsg=`帳號 ${user.email} 還沒有設定角色，請管理者在 Supabase 的 profiles 表新增這個人。`;loaded=false;await sb.auth.signOut();me=null;await loadRoster();render();return}
   me={...p};if(me.role==='hr'){let s='';try{s=localStorage.getItem(SKEY)||''}catch(e){}me.shift=s||me.base}
-  authMsg='';aiCheck().then(()=>{if(/^(phone|cand|card)/.test(location.hash.slice(1)))render()});if(me.role!=='dir'){if(applyOffers())save();if(audStamp())save();if(migQ())save();if(trSweep())save();if(!synced.app_kv.size)push(true)}view.ch=defCh();listen();audPurge();if(!location.hash)location.hash=land();render()}
+  authMsg='';ssStart(me.id,fresh);aiCheck().then(()=>{if(/^(phone|cand|card)/.test(location.hash.slice(1)))render()});if(me.role!=='dir'){if(applyOffers())save();if(audStamp())save();if(migQ())save();if(trSweep())save();if(!synced.app_kv.size)push(true)}view.ch=defCh();listen();audPurge();if(!location.hash)location.hash=land();render()}
 const byId=id=>S.cands.find(c=>c.id===id);
 const log=(c,text,by)=>{c.timeline.unshift({t:Date.now(),by:by||me?.name||'系統',text})};
 const toast=m=>{const de=document.getElementById('dlgerr');if(de&&document.getElementById('dlg').open)de.textContent=m;const t=document.getElementById('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),2400)};
@@ -1066,7 +1086,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){const d=document.qu
 const navGroups=pend=>{const P=['人選',[['find','找人'],['list','候選人'],['hist','歷史人選庫',tellWait().length]]],roster=['roster','排班'],calls=['calls','電訪行事曆'];
   if(isMsg())return [['',[['home','首頁']]],['邀約與約時間',[['import','104 一鍵帶入'],calls,['sent','發送登記'],roster,['ask','補問',askWait().length]]],P,['招募方向',[['region','各地招募']],1],['紀錄與成效',[['perf','我的招募成效'],['analysis','錄取分析'],['trash','刪除紀錄']],1],['設定',[['script','題庫與腳本'],['rubric','評分標準'],['tools','功能設定']],1]];
   if(isHR())return [['',[['home','首頁']]],['電訪',[['phone','電訪頁'],calls,roster]],P,['招募方向',[['region','各地招募']],1],['紀錄與成效',[['perf','我的招募成效'],['analysis','錄取分析'],['trash','刪除紀錄']],1],['設定',[['script','題庫與腳本'],['rubric','評分標準'],['tools','功能設定']],1]];
-  return [['審核與面談',[['pending','待審核',pend],['confirm','待確認',cfmList().length],['result','面談結果',resWait().length]]],['電訪',[['calls','電訪行事曆'],['review','已完成電訪'],roster]],P,['招募方向',[['region','各地招募'],['msgs','訊息']],1],['紀錄',[['analysis','錄取分析'],['log','操作紀錄'],['trash','刪除紀錄']],1],['設定',[['rubric','評分標準']],1]]};
+  return [['審核與面談',[['pending','待審核',pend],['confirm','待確認',cfmList().length],['result','面談結果',resWait().length]]],['電訪',[['calls','電訪行事曆'],['review','已完成電訪'],roster]],P,['招募方向',[['region','各地招募'],['msgs','訊息']],1],['紀錄',[['analysis','錄取分析'],['log','操作紀錄'],['logins','登入紀錄'],['trash','刪除紀錄']],1],['設定',[['rubric','評分標準']],1]]};
 /* 每組可收合，收合狀態記在這台電腦（view.ngc）；目前頁面所在的組一律展開 */
 const navGrp=(t,L,active)=>{const A=L.map(([h,l,n])=>`<a href="#${h}" class="${active===h?'on':''}" ${active===h?'aria-current="page"':''}>${l}${n?`<b>${n}</b>`:''}</a>`).join('');if(!t)return `<div class="ng">${A}</div>`;
   const n=L.reduce((a,x)=>a+(+x[2]||0),0),op=!(view.ngc||[]).includes(t)||L.some(x=>x[0]===active);return `<details class="ng" data-ng="${t}" ${op?'open':''}><summary>${t}${n?`<b>${n}</b>`:''}</summary>${A}</details>`};
@@ -2904,9 +2924,10 @@ function rgMini(){const st=twStats(),need=Object.values(st).reduce((a,x)=>a+x.ne
 let acctList=null,usageList=null,usageErr='';
 async function loadAccts(){try{const [p,r]=await Promise.all([sb.from('profiles').select('id,name,role,base,active,created_at').order('created_at'),sb.rpc('login_roster')]);if(p.error)throw p.error;const em={};(r.data||[]).forEach(x=>em[x.name]=x.email);acctList=p.data.map(u=>({...u,email:em[u.name]||''}))}catch(e){acctList=[];toast('讀取帳號失敗：'+(e.message||e))}render()}
 async function loadUsage(){try{const {data,error}=await sb.from('ai_usage').select('at,uid,action,model,in_tokens,out_tokens,ok').order('at',{ascending:false}).limit(5000);if(error)throw error;usageList=data;usageErr=''}catch(e){usageList=[];usageErr=e.message||String(e)}render()}
-const AH=[['log','異動紀錄'],['snap','版本還原'],['bk','備份'],['users','帳號'],['ai','AI 用量與設定']];
+const AH=[['log','異動紀錄'],['snap','版本還原'],['bk','備份'],['users','帳號'],['logins','登入紀錄'],['ai','AI 用量與設定']];
 function adminPage(){const tab=view.at||'log';let pane;
   if(tab==='log')pane=logBody();else if(tab==='snap')pane=snapBody();else if(tab==='bk')pane=bkBody();
+  else if(tab==='logins')pane=loginPane();
   else if(tab==='users'){if(acctList===null)loadAccts();const RN={hr:'HR',mgr:'主管',dir:'總監',adm:'管理員'};
     pane=dsec('帳號','共 '+(acctList||[]).length+' 個',dtbl(['姓名','Email','角色','預設班別','狀態'],(acctList||[]).map(u=>[`<b>${esc(u.name)}</b>`,esc(u.email||'—'),RN[u.role]||u.role,u.role==='hr'?(u.base==='msg'?'訊息班':'電話班'):'—',u.active?'<span class="pill gr">啟用</span>':'<span class="pill">停用</span>']),'讀取中…',false))
      +`<p class="small mute">新增或停用帳號：Supabase → Authentication 新增使用者，再到 Table Editor 的 profiles 資料表新增一列（id 填該使用者的 UUID，name、role、base）。停用帳號把 active 改成 false。</p>`}
@@ -3110,7 +3131,7 @@ function render(){if(/^#offer=/.test(location.hash))return;const app=document.ge
   if(!me){app.innerHTML=login();return}
   if(CHK){app.innerHTML=chkPage();return}
   let h=location.hash.slice(1)||'home';{const m=/^(?:result-(todo|soon|done)|calendar)$/.exec(h);if(m){if(m[1])view.rst=m[1];h='result';history.replaceState(null,'','#result')}}/* 舊的面試行事曆網址也導到面談結果 */if(h==='mlog'){h='hist';history.replaceState(null,'','#hist')}/* 「不通過」已併入歷史人選庫 */const route=h.split('-')[0];
-  const allow=isAdm()?['admin']:isDir()?['dash']:isMgr()?['pending','confirm','result','review','calls','list','cand','card','msgs','roster','log',...(isAdm()?['admin']:[])]:isMsg()?['home','helper','calls','sent','roster','list','cand']:isMgr()?['review','list','cand']:['home','list','calls','roster','phone','cand'];
+  const allow=isAdm()?['admin']:isDir()?['dash']:isMgr()?['pending','confirm','result','review','calls','list','cand','card','msgs','roster','log','logins',...(isAdm()?['admin']:[])]:isMsg()?['home','helper','calls','sent','roster','list','cand']:isMgr()?['review','list','cand']:['home','list','calls','roster','phone','cand'];
   if(isMsg())allow.push('ask');allow.push('region','find','analysis');if(isHR()||isMgr())allow.push('hist','trash','confirm','rubric');if(isHR())allow.push('perf');if(isHR())allow.push('import','tools','script');
   if(!allow.includes(route)){h=land();history.replaceState(null,'','#'+h)}
   let html;
@@ -3138,6 +3159,7 @@ function render(){if(/^#offer=/.test(location.hash))return;const app=document.ge
   else if(h==='dash'&&isDir())html=dash();
   else if(h==='pending'&&isMgr())html=pendingPage();
   else if(h==='log'&&isMgr())html=logPage();
+  else if(h==='logins'&&isMgr())html=shell('logins',`<div class="hdr"><h1>登入紀錄</h1></div><section class="card">${loginPane()}</section>`);
   else if(h==='admin'&&isAdm())html=adminPage();
   else if(h==='msgs'&&isMgr())html=msgsPage();
   else if(h==='rubric'&&(isMgr()||isHR()))html=rubricPage();
@@ -3276,8 +3298,9 @@ ACT_PARTS.push(({e,b,a,c})=>({
    snaprestore(){const id=b.dataset.id;modal('還原到此版本','<p>候選人、排班、發送登記與設定都會回到那個時間的狀態，之後的修改會消失。<br>還原前會先自動存一份目前資料，可再還原回來。</p>',()=>{snapRestore(id)},'確定還原')},
    async dologin(){const who=document.getElementById('f-who'),email=(who&&who.value)||val('f-acct').trim(),pw=val('f-pw'),er=document.getElementById('lerr');if(!sb){er.textContent='連線元件沒有載入，請重新整理';return}if(!email||!pw){er.textContent=who?'請輸入通關碼':'請輸入 Email 與密碼';return}
      b.disabled=true;er.textContent='';const {data,error}=await sb.auth.signInWithPassword({email,password:pw});b.disabled=false;
-     if(error){er.textContent=/invalid/i.test(error.message)?(who&&who.value?'通關碼錯誤':'Email 或密碼錯誤'):'登入失敗：'+error.message;return}try{localStorage.setItem('ats_last',email)}catch(e){}await enter(data.user)},
-   async logout(){audStop();closeSheet();try{rtCh?.unsubscribe?.();}catch(e){}callAll=false;if(loaded&&dirty())await doPush();try{await sb.auth.signOut()}catch(e){}me=null;loaded=false;USERS=[];S=emptyState();for(const t in synced)synced[t].clear();history.replaceState(null,'',location.pathname);render()},
+     if(error){er.textContent=/invalid/i.test(error.message)?(who&&who.value?'通關碼錯誤':'Email 或密碼錯誤'):'登入失敗：'+error.message;return}try{localStorage.setItem('ats_last',email)}catch(e){}await enter(data.user,true)},
+   lgref(){ssRows=null;render()},
+   async logout(){audStop();closeSheet();try{rtCh?.unsubscribe?.();}catch(e){}callAll=false;if(loaded&&dirty())await doPush();await ssEnd();try{await sb.auth.signOut()}catch(e){}me=null;loaded=false;USERS=[];S=emptyState();for(const t in synced)synced[t].clear();history.replaceState(null,'',location.pathname);render()},
    backup(){openRestore()},
    export(){exportCsv()},
    setcb(){const v=val('f-cb');if(!v)return toast('請選擇時間');c.callback=+new Date(v);log(c,'設定回撥 '+fmt(c.callback));save();render()},
@@ -3291,7 +3314,7 @@ ACT_PARTS.push(({e,b,a,c})=>({
    mgtag(){const k=byId(b.dataset.id);if(!k||!k.later)return;modal('標籤｜'+k.name,`<label>標籤<input name="tag" value="${esc(k.later.tag||'')}" placeholder="例：2 月可上班"></label>`,f=>{k.later.tag=f.tag.trim();save();render()},'儲存')},
    invtplsave(){const v=document.getElementById('f-invtpl').value;try{localStorage.setItem('tlw-invtpl',v)}catch(e){}toast('已儲存，請重新拖一次書籤');render()},
    invtplreset(){try{localStorage.removeItem('tlw-invtpl')}catch(e){}render()},
-   atab(){view.at=b.dataset.v;if(b.dataset.v==='users')acctList=null;if(b.dataset.v==='ai')usageList=null;render()},
+   atab(){view.at=b.dataset.v;if(b.dataset.v==='logins')ssRows=null;if(b.dataset.v==='users')acctList=null;if(b.dataset.v==='ai')usageList=null;render()},
    dtab(){view.dt=b.dataset.v;render()},
    drange(){view.dr=+b.dataset.v;render()},
    cfgtab(){view.cfg=b.dataset.v;save();render()},
