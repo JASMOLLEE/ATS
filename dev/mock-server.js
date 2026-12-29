@@ -126,6 +126,12 @@ const srv = http.createServer(async (req, res) => {
         if (rp[1] === 'session_start') { const id = DB.sessions.length + 1; DB.sessions.push({ id, uid: x.id, login_at: now, last_at: now, logout_at: null }); return send(res, 200, id) }
         const s = DB.sessions.find(r => r.id === b.p && r.uid === x.id && !r.logout_at); if (s) { s.last_at = now; if (rp[1] === 'session_end') s.logout_at = now } return send(res, 200, null)
       }
+      if (rp[1] === 'set_store_hc') {   // 比照 store-accounts.sql：只改自己門市那一間
+        const x = userOf(req.headers.authorization) || {}, b = await body(req) || {}, bad = m => send(res, 400, { message: m });
+        if (x.role !== 'hr' || !x.store) return bad('這個帳號沒有設定門市'); if (!['cur', 'target', 'note'].includes(b.k)) return bad('不能改這個欄位');
+        const r = DB.app_kv.find(q => q.id === 'storeHC'), row = r && r.data.rows.find(q => q.code === x.store); if (!row) return bad('找不到門市');
+        row[b.k] = b.k === 'note' ? b.v : +b.v; broadcast('app_kv', 'UPDATE', { id: 'storeHC', data: r.data }); return send(res, 200, r.data);
+      }
       if (rp[1] === 'login_roster') return send(res, 200, profiles.filter(x => x.active).map(({ name, role, email }) => ({ name, role, email })));
       if (rp[1] === 'expired_audio') return send(res, 200, [...DB.files].filter(([, f]) => expired(f)).map(([k]) => k));
       return send(res, 200, null);   // snap_if_due 等：本機不做
@@ -134,7 +140,7 @@ const srv = http.createServer(async (req, res) => {
     if (m) {
       const t = m[1], sub = subOf(req.headers.authorization);
       if (!sub) return send(res, 401, { message: 'no jwt' });
-      if (t === 'profiles') return send(res, 200, profiles.map(({ id, name, role, base, active, created_at }) => ({ id, name, role, base, active, created_at })));
+      if (t === 'profiles') return send(res, 200, profiles.map(({ email, ...x }) => x));
       if (!TABLES.includes(t)) return send(res, req.method === 'GET' ? 200 : 201, req.method === 'GET' ? [] : null);   // snapshots、ai_usage 等：本機回空
       const rows = DB[t];
       if (req.method === 'GET') {
@@ -148,7 +154,9 @@ const srv = http.createServer(async (req, res) => {
       }
       if (req.method === 'POST') {
         const inc = await body(req) || [];
+        const hr = (profiles.find(q => q.id === sub) || {}).role === 'hr';
         for (const x of inc) {
+          if (t === 'app_kv' && hr && ['storeHC', 'regions'].includes(x.id)) continue;   // 比照 store-accounts.sql：實習生不能直接改編制
           const i = rows.findIndex(r => r.id === x.id), type = i >= 0 ? 'UPDATE' : 'INSERT';
           if (i >= 0) rows[i] = { id: x.id, data: x.data }; else rows.push({ id: x.id, data: x.data });
           broadcast(t, type, { id: x.id, data: x.data });

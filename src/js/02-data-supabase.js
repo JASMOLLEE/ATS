@@ -15,8 +15,8 @@ const synced={};for(const t in COLL)synced[t]=new Map();
 const snap=(t,x)=>JSON.stringify(COLL[t].wrap?COLL[t].wrap(x):x);
 async function fetchAll(t){const out=[];for(let from=0;;from+=1000){const {data,error}=await sb.from(t).select('id,data').order('id').range(from,from+999);if(error)throw error;out.push(...data);if(data.length<1000)break}return out}
 async function loadAll(){
-  const [P,...R]=await Promise.all([sb.from('profiles').select('id,name,role,base,active'),...Object.keys(COLL).map(fetchAll)]);
-  if(P.error)throw P.error;USERS=P.data.filter(u=>u.active).map(u=>({...u,shift:u.base}));
+  const [P,...R]=await Promise.all([sb.from('profiles').select('*'),...Object.keys(COLL).map(fetchAll)]);
+  if(P.error)throw P.error;setUsers(P.data);
   const fresh=emptyState();S.cands=[];S.trash=[];S.impq=[];S.duty=[];S.outreach=[];S.offers=[];S.msgs=[];KV.forEach(k=>S[k]=fresh[k]);
   Object.keys(COLL).forEach((t,i)=>{synced[t].clear();const C=COLL[t];const items=R[i].map(r=>C.unwrap?C.unwrap(r.id,r.data):r.data);
     if(t==='app_kv'){C.set(items);items.forEach(x=>synced[t].set(x.id,JSON.stringify(x.v)))}
@@ -41,7 +41,7 @@ addEventListener('beforeunload',e=>{if(loaded&&dirty()){doPush();e.preventDefaul
 let rtCh=null,rtRender=false;
 function listen(){rtCh?.unsubscribe?.();rtCh=sb.channel('ats');
   Object.keys(COLL).forEach(t=>rtCh.on('postgres_changes',{event:'*',schema:'public',table:t},p=>applyRemote(t,p)));
-  rtCh.on('postgres_changes',{event:'*',schema:'public',table:'profiles'},()=>sb.from('profiles').select('id,name,role,base,active').then(({data})=>{if(data){USERS=data.filter(u=>u.active).map(u=>({...u,shift:u.base}));laterRender()}}));
+  rtCh.on('postgres_changes',{event:'*',schema:'public',table:'profiles'},()=>sb.from('profiles').select('*').then(({data})=>{if(data){setUsers(data);laterRender()}}));
   rtCh.subscribe()}
 let rtQ=[];
 function applyRemote(t,p){if(document.getElementById('dlg')?.open){rtQ.push([t,p]);return}const C=COLL[t];const id=(p.new&&p.new.id)||(p.old&&p.old.id);if(!id)return;

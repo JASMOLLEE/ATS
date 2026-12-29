@@ -9,7 +9,10 @@ const SL=Object.fromEntries(STAGES);
 const FLOW=STAGES.slice(0,5).map(s=>s[0]);
 {const m=location.hash.match(/^#imp=(.+)$/);if(m){try{sessionStorage.setItem('tlw-imp',m[1])}catch(e){}history.replaceState(null,'',location.pathname+'#import')}}
 let USERS=[],loginList=[];
-const UN=id=>USERS.find(u=>u.id===id)?.name||(id?'（已停用）':'待認領');
+/* 停用的帳號：登入名單與下拉不出現，舊紀錄仍看得到是誰做的 */
+let OFFU=[];
+const setUsers=L=>{USERS=L.filter(u=>u.active).map(u=>({...u,shift:u.base}));OFFU=L.filter(u=>!u.active)};
+const UN=id=>{const u=USERS.find(u=>u.id===id);if(u)return u.name;const o=OFFU.find(u=>u.id===id);return o?o.name+'（已停用）':id?'（已停用）':'待認領'};
 const STORE='特力屋管家招募', JOB='特力屋管家';
 const SHIFTS=[['早班',9,13],['午班',13,17],['晚班',17,22]];
 const WK='一二三四五六日';

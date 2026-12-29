@@ -493,6 +493,9 @@ table.imt td:last-child{width:1%;white-space:nowrap}
 .cbx li.off{color:#767676;cursor:not-allowed;text-decoration:line-through}
 /* 功能設定：104 帶入範圍 */
 .imprange fieldset{border:0;padding:0;margin:0 0 14px;min-width:0}.imprange .ck{display:flex;align-items:center;gap:10px;min-height:40px;margin:0;cursor:pointer}.imprange .ck input{width:20px;height:20px;min-height:0;flex:none;margin:0;accent-color:var(--red)}.imprange .fld{display:block;max-width:360px;margin:10px 0}.imprange .fld input,.imprange .fld select{display:block;margin-top:4px}
+/* 各地招募：我的門市、各店招募狀況 */
+.hcm{margin-bottom:14px}.hcf{display:flex;flex-wrap:wrap;gap:12px;margin-top:10px;align-items:flex-start}.hcf>label{display:grid;gap:4px}.hcf input{width:96px}.hcf .hcn{flex:1 1 260px}.hcn textarea{width:100%;box-sizing:border-box}.rgst li{flex-wrap:wrap}.rgst .hcn{flex:1 0 100%;margin:4px 0 0}
+.login .cbx{width:100%!important}
 </style>
 </head>
 <body>
@@ -568,7 +571,10 @@ const SL=Object.fromEntries(STAGES);
 const FLOW=STAGES.slice(0,5).map(s=>s[0]);
 {const m=location.hash.match(/^#imp=(.+)$/);if(m){try{sessionStorage.setItem('tlw-imp',m[1])}catch(e){}history.replaceState(null,'',location.pathname+'#import')}}
 let USERS=[],loginList=[];
-const UN=id=>USERS.find(u=>u.id===id)?.name||(id?'（已停用）':'待認領');
+/* 停用的帳號：登入名單與下拉不出現，舊紀錄仍看得到是誰做的 */
+let OFFU=[];
+const setUsers=L=>{USERS=L.filter(u=>u.active).map(u=>({...u,shift:u.base}));OFFU=L.filter(u=>!u.active)};
+const UN=id=>{const u=USERS.find(u=>u.id===id);if(u)return u.name;const o=OFFU.find(u=>u.id===id);return o?o.name+'（已停用）':id?'（已停用）':'待認領'};
 const STORE='特力屋管家招募', JOB='特力屋管家';
 const SHIFTS=[['早班',9,13],['午班',13,17],['晚班',17,22]];
 const WK='一二三四五六日';
@@ -798,8 +804,8 @@ const synced={};for(const t in COLL)synced[t]=new Map();
 const snap=(t,x)=>JSON.stringify(COLL[t].wrap?COLL[t].wrap(x):x);
 async function fetchAll(t){const out=[];for(let from=0;;from+=1000){const {data,error}=await sb.from(t).select('id,data').order('id').range(from,from+999);if(error)throw error;out.push(...data);if(data.length<1000)break}return out}
 async function loadAll(){
-  const [P,...R]=await Promise.all([sb.from('profiles').select('id,name,role,base,active'),...Object.keys(COLL).map(fetchAll)]);
-  if(P.error)throw P.error;USERS=P.data.filter(u=>u.active).map(u=>({...u,shift:u.base}));
+  const [P,...R]=await Promise.all([sb.from('profiles').select('*'),...Object.keys(COLL).map(fetchAll)]);
+  if(P.error)throw P.error;setUsers(P.data);
   const fresh=emptyState();S.cands=[];S.trash=[];S.impq=[];S.duty=[];S.outreach=[];S.offers=[];S.msgs=[];KV.forEach(k=>S[k]=fresh[k]);
   Object.keys(COLL).forEach((t,i)=>{synced[t].clear();const C=COLL[t];const items=R[i].map(r=>C.unwrap?C.unwrap(r.id,r.data):r.data);
     if(t==='app_kv'){C.set(items);items.forEach(x=>synced[t].set(x.id,JSON.stringify(x.v)))}
@@ -824,7 +830,7 @@ addEventListener('beforeunload',e=>{if(loaded&&dirty()){doPush();e.preventDefaul
 let rtCh=null,rtRender=false;
 function listen(){rtCh?.unsubscribe?.();rtCh=sb.channel('ats');
   Object.keys(COLL).forEach(t=>rtCh.on('postgres_changes',{event:'*',schema:'public',table:t},p=>applyRemote(t,p)));
-  rtCh.on('postgres_changes',{event:'*',schema:'public',table:'profiles'},()=>sb.from('profiles').select('id,name,role,base,active').then(({data})=>{if(data){USERS=data.filter(u=>u.active).map(u=>({...u,shift:u.base}));laterRender()}}));
+  rtCh.on('postgres_changes',{event:'*',schema:'public',table:'profiles'},()=>sb.from('profiles').select('*').then(({data})=>{if(data){setUsers(data);laterRender()}}));
   rtCh.subscribe()}
 let rtQ=[];
 function applyRemote(t,p){if(document.getElementById('dlg')?.open){rtQ.push([t,p]);return}const C=COLL[t];const id=(p.new&&p.new.id)||(p.old&&p.old.id);if(!id)return;
@@ -1092,10 +1098,10 @@ const sideMenu=active=>`<details class="sm"><summary class="${setGrps().some(g=>
 document.addEventListener('click',e=>{const d=document.querySelector('.sm[open]');if(d&&(!d.contains(e.target)||e.target.closest('.smp')))d.open=false});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){const d=document.querySelector('.sm[open]');if(d){d.open=false;d.querySelector('summary').focus()}}});
 /* 選單依使用場景分組，組內照工作先後排；第三格為 1 的組平常用不到，桌機收進左下角設定選單。手機「更多」用同一份 */
-const navGroups=pend=>{const P=['人選',[['find','找人'],['list','候選人'],['hist','歷史人選庫',tellWait().length]]],roster=['roster','排班'],calls=['calls','電訪行事曆'];
-  if(isMsg())return [['',[['home','首頁']]],['邀約與約時間',[['import','104 一鍵帶入'],calls,['sent','發送登記'],roster,...(ASK_ON?[['ask','補問',askWait().length]]:[])]],P,['招募方向',[['region','各地招募']],1],['紀錄與成效',[['perf','我的招募成效'],['analysis','錄取分析'],['trash','刪除紀錄']],1],['設定',[['script','題庫與腳本'],['rubric','評分標準'],['tools','功能設定']],1]];
-  if(isHR())return [['',[['home','首頁']]],['電訪',[['phone','電訪頁'],calls,roster]],P,['招募方向',[['region','各地招募']],1],['紀錄與成效',[['perf','我的招募成效'],['analysis','錄取分析'],['trash','刪除紀錄']],1],['設定',[['script','題庫與腳本'],['rubric','評分標準'],['tools','功能設定']],1]];
-  return [['審核與面談',[['pending','待審核',pend],['confirm','待確認',cfmList().length],['result','面談結果',resWait().length]]],['電訪',[['calls','電訪行事曆'],['review','已完成電訪'],roster]],P,['招募方向',[['region','各地招募'],['msgs','訊息']],1],['紀錄',[['analysis','錄取分析'],['log','操作紀錄'],['logins','登入紀錄'],['trash','刪除紀錄']],1],['設定',[['rubric','評分標準']],1]]};
+const navGroups=pend=>{const P=['人選',[['find','找人'],['list','候選人'],['hist','歷史人選庫',tellWait().length]]],roster=['roster','排班'],calls=['calls','電訪行事曆'],RG=['',[['region','各地招募']]];/* 各地招募放左側最下面 */
+  if(isMsg())return [['',[['home','首頁']]],['邀約與約時間',[['import','104 一鍵帶入'],calls,['sent','發送登記'],roster,...(ASK_ON?[['ask','補問',askWait().length]]:[])]],P,RG,['紀錄與成效',[['perf','我的招募成效'],['analysis','錄取分析'],['trash','刪除紀錄']],1],['設定',[['script','題庫與腳本'],['rubric','評分標準'],['tools','功能設定']],1]];
+  if(isHR())return [['',[['home','首頁']]],['電訪',[['phone','電訪頁'],calls,roster]],P,RG,['紀錄與成效',[['perf','我的招募成效'],['analysis','錄取分析'],['trash','刪除紀錄']],1],['設定',[['script','題庫與腳本'],['rubric','評分標準'],['tools','功能設定']],1]];
+  return [['審核與面談',[['pending','待審核',pend],['confirm','待確認',cfmList().length],['result','面談結果',resWait().length]]],['電訪',[['calls','電訪行事曆'],['review','已完成電訪'],roster]],P,RG,['招募方向',[['msgs','訊息']],1],['紀錄',[['analysis','錄取分析'],['log','操作紀錄'],['logins','登入紀錄'],['trash','刪除紀錄']],1],['設定',[['rubric','評分標準']],1]]};
 /* 每組可收合，收合狀態記在這台電腦（view.ngc）；目前頁面所在的組一律展開 */
 const navGrp=(t,L,active)=>{const A=L.map(([h,l,n])=>`<a href="#${h}" class="${active===h?'on':''}" ${active===h?'aria-current="page"':''}>${l}${n?`<b>${n}</b>`:''}</a>`).join('');if(!t)return `<div class="ng">${A}</div>`;
   const n=L.reduce((a,x)=>a+(+x[2]||0),0),op=!(view.ngc||[]).includes(t)||L.some(x=>x[0]===active);return `<details class="ng" data-ng="${t}" ${op?'open':''}><summary>${t}${n?`<b>${n}</b>`:''}</summary>${A}</details>`};
@@ -1135,14 +1141,14 @@ function enhance(){const app=document.getElementById('app');
   app.querySelectorAll('main table').forEach(t=>{if(t.closest('.pc')||t.classList.contains('keep'))return;const H=[...t.querySelectorAll('thead th')].map(x=>x.textContent.trim());if(!H.length)return;const few=H.length<=3;t.classList.add(few?'keep':'rt');if(few)return;
     t.querySelectorAll('tbody tr').forEach(r=>[...r.children].forEach((d,i)=>{if(d.colSpan>1){d.classList.add('full');return}d.dataset.l=H[i]||'';const x=d.textContent.trim();if((!x||x==='—')&&!d.querySelector('input,select,button'))d.classList.add('nil')}))})}
 /* ---------- 可打字的下拉：select 畫好後換成輸入框＋清單，選了再回寫 select 並觸發 change ---------- */
-/* 選項 5 個以上（含彈出視窗裡的）自動套用；CBX 是一定要套用的。不套用：手機頁籤、看板「移到」、登入頁，或加 data-nocb。option 加 data-zero＝平常不列、打字才找得到 */
-const CBX=['f-lc','f-ls','f-scope','f-ch','f-type','f-src','f-fst','f-ftag','f-fany','f-lwho','f-rgsel'],CB_NO='.msel,.kmv,.cbs,[data-nocb],[multiple],#f-who',CB_MIN=5;
+/* 選項 5 個以上（含彈出視窗裡的）自動套用；CBX 是一定要套用的。不套用：手機頁籤、看板「移到」，或加 data-nocb。option 加 data-zero＝平常不列、打字才找得到 */
+const CBX=['f-lc','f-ls','f-scope','f-ch','f-type','f-src','f-fst','f-ftag','f-fany','f-lwho','f-rgsel'],CB_NO='.msel,.kmv,.cbs,[data-nocb],[multiple]',CB_MIN=5;
 const cbTxt=o=>o.textContent.replace(/（[^）]*）$/,'').trim();
 let cbN=0,cbMute=false;
 /* 第一個選項是「全部…」「請選…」時當成提示字，其他情況顯示選到的文字 */
 const cbHint=s=>s.options[0]&&(CBX.includes(s.id)||s.options[0].value===''),cbCur=s=>{const i=s.selectedIndex;return i<0||i===0&&cbHint(s)?'':CBX.includes(s.id)?cbTxt(s.options[i]):s.options[i].textContent.trim()};
-const cbWant=s=>CBX.includes(s.id)||s.dataset.gst!==undefined||s.options.length>=CB_MIN;
-function cbInit(){document.querySelectorAll('#app select,#dlg select').forEach(s=>{if(s.matches(CB_NO)||!me||s.style.display==='none'||!cbWant(s))return;
+const cbWant=s=>CBX.includes(s.id)||s.id==='f-who'||s.dataset.gst!==undefined||s.options.length>=CB_MIN;
+function cbInit(){document.querySelectorAll('#app select,#dlg select').forEach(s=>{if(s.matches(CB_NO)||s.style.display==='none'||!cbWant(s))return;
   if(!s.id)s.id='cb'+(++cbN);const own=CBX.includes(s.id),O=[...s.options],lab=s.getAttribute('aria-label')||s.closest('label')?.firstChild?.textContent.trim()||(O[0]?cbTxt(O[0]):'選單'),w=document.createElement('span');w.className='cbx';
   if(own){const len=Math.max(...O.filter(o=>!('zero' in o.dataset)).map(o=>[...cbTxt(o)].reduce((a,c)=>a+(c<'\u2000'?.6:1),0)));w.style.width=Math.min(230,Math.max(120,len*16+50))+'px'}
   else{const r=s.offsetWidth,p=s.parentElement.clientWidth,st=getComputedStyle(s);if(st.flexGrow>0)w.style.flex=st.flex;else w.style.width=!r||r>p*.85||s.closest('.geo')?'100%':Math.max(120,r+14)+'px'}
@@ -1173,10 +1179,16 @@ document.addEventListener('click',e=>{const o=e.target.closest?.('.cbx [data-i]'
 document.addEventListener('keydown',e=>{const i=cbOf(e);if(!i||e.isComposing||e.keyCode===229)return;const u=cbUl(i),L=[...u.querySelectorAll('[data-i]:not([hidden])')],k=L.findIndex(x=>x.classList.contains('on'));
   if(/^Arrow(Up|Down)$/.test(e.key)){e.preventDefault();if(u.hidden)return cbShow(i,'');if(L.length)cbOn(i,L[e.key==='ArrowDown'?(k+1)%L.length:(k<1?L.length:k)-1])}
   else if(e.key==='Enter'){e.preventDefault();if(!u.hidden&&L[k])cbSet(i,+L[k].dataset.i);else if(!i.value.trim()&&cbHint(cbSel(i)))cbSet(i,0)}
+  /* 登入頁打完店名直接按 Tab 去輸入通關碼 */
+  else if(e.key==='Tab'&&i.dataset.cb==='f-who'&&!u.hidden&&i.value.trim()&&L[k])cbSet(i,+L[k].dataset.i);
   else if(e.key==='Escape'&&!u.hidden){e.preventDefault();e.stopPropagation();cbHide(i);i.select()}});
 /* 只重畫一部分、或開彈出視窗時也會自動套用 */
 {let q=0;new MutationObserver(()=>{if(q)return;q=1;queueMicrotask(()=>{q=0;cbInit()})}).observe(document.body,{childList:true,subtree:true})}
 /* ---------- login ---------- */
+/* 門市帳號的名字就是店名，附上縣市與行政區，打「台中」「內湖」都找得到；門市在前，主管等其他帳號在後 */
+function loginOpts(){let last='';try{last=localStorage.getItem('ats_last')||''}catch(e){}
+  const at=r=>r.role==='hr'?ST_ALL.findIndex(s=>s.name===r.name):-1,L=loginList.map(r=>({r,i:at(r)})).sort((a,b)=>(a.i<0)-(b.i<0)||a.i-b.i);
+  return '<option value="">輸入門市或姓名搜尋</option>'+L.map(({r,i})=>`<option value="${esc(r.email)}"${r.email===last?' selected':''}>${esc(r.name)}（${i<0?ROLE_N[r.role]||r.role:tw2(ST_ALL[i].county)+ST_ALL[i].dist}）</option>`).join('')}
 function login(){const need=!cfg.url||!cfg.key;
   return `<div class="login"><section class="art"><div class="logo" style="font-size:28px">${logoHtml()}</div>
  <div><h1>門市招募，<br>從 104 到報到一條線。</h1><p style="max-width:34em;opacity:.95">一個門市、一套流程：實習生 分電話班與訊息班協作，主管只看重點摘要做決定。</p>
@@ -1186,7 +1198,7 @@ function login(){const need=!cfg.url||!cfg.key;
  ${need?`<p class="mute small" style="margin:0">第一次使用：填入 Supabase 專案網址與 anon（publishable）key，只會存在這台瀏覽器。也可以直接寫進檔案開頭的 SUPABASE_URL／SUPABASE_ANON_KEY。</p>
  <label>專案網址<input id="f-url" placeholder="https://xxxx.supabase.co" value="${esc(cfg.url)}"></label><label>anon key<input id="f-key" value="${esc(cfg.key)}"></label>
  <p id="lerr" role="alert" style="color:var(--ald);margin:0;font-weight:700"></p><button class="p" data-a="savecfg" style="min-height:44px">儲存並繼續</button>`
- :`${loginList.length?`<label>我是<select id="f-who">${loginList.map(r=>`<option value="${esc(r.email)}"${r.email===(localStorage.getItem('ats_last')||'')?' selected':''}>${esc(r.name)}（${ROLE_N[r.role]||r.role}）</option>`).join('')}</select></label>`:''}
+ :`${loginList.length?`<label>門市或姓名<select id="f-who">${loginOpts()}</select></label>`:''}
  ${loginList.length?'':'<label>Email<input id="f-acct" type="email" autocomplete="username"></label>'/* 名單讀不到時才用 Email，不然會沒辦法登入 */}<label>${loginList.length?'團隊通關碼':'密碼'}<input id="f-pw" type="password" autocomplete="current-password"></label>
  <p id="lerr" role="alert" style="color:var(--ald);margin:0;font-weight:700">${esc(authMsg||(window.supabase?'':'無法載入連線元件'))}</p>
  <button class="p" data-a="dologin" style="min-height:44px">登入</button>
@@ -2889,7 +2901,7 @@ function rgMap(st,sel){let [x0,y0,w,h]=TW_VB,sh='',tx='',dt='';const bx=sel&&cnt
 /* 縣市底下的門市清單：目標、現職、缺額，以及目前標在這間門市的候選人數 */
 function rgStores(n,ed){const hc=hcRows(),L=ST_ALL.filter(s=>s.county===n);if(!L.length)return '<p class="small mute" style="margin:0">這個縣市目前沒有門市</p>';const act=S.cands.filter(c=>!['reject','later','onboard'].includes(c.stage));
   const R=L.map(s=>{const h=hc.find(x=>x.name===s.name),k=act.filter(c=>workOf(c).store===s.name).length,g=h?Math.max(0,h.target-h.cur):0;return {s,h,k,g}}).sort((a,b)=>ed?0:b.g-a.g),f=(h,k,l)=>`<label>${l}<input type="number" min="0" inputmode="numeric" data-hc="${k}" data-c="${h.code}" value="${h[k]}" aria-label="${esc(h.name)}${l}人數"></label>`;
-  return `<div class="rgst"><div class="rgh"><b>門市 ${L.length} 間</b><span class="small mute">${R.some(x=>x.g)?R.filter(x=>x.g).length+' 間有缺':'都滿編'}</span></div><ul>${R.map(({s,h,k,g})=>`<li><span><b>${s.name}</b>${g?` <span class="pill r">缺 ${g}</span>`:''}${k?` <span class="pill o">候選 ${k}</span>`:''}<br><span class="small mute">${s.dist}｜${s.type}</span></span>${h?ed?`<span class="rghc">${f(h,'cur','現職')}${f(h,'target','目標')}</span>`:`<span class="small">${h.cur}／${h.target} 人</span>`:'<span class="small mute">未列編制</span>'}</li>`).join('')}</ul></div>`}
+  return `<div class="rgst"><div class="rgh"><b>門市 ${L.length} 間</b><span class="small mute">${R.some(x=>x.g)?R.filter(x=>x.g).length+' 間有缺':'都滿編'}</span></div><ul>${R.map(({s,h,k,g})=>`<li><span><b>${s.name}</b>${g?` <span class="pill r">缺 ${g}</span>`:''}${k?` <span class="pill o">候選 ${k}</span>`:''}<br><span class="small mute">${s.dist}｜${s.type}</span></span>${h?ed?`<span class="rghc">${f(h,'cur','現職')}${f(h,'target','目標')}</span>`:`<span class="small">${h.cur}／${h.target} 人</span>`:'<span class="small mute">未列編制</span>'}${h?hcNote(h,ed):''}</li>`).join('')}</ul></div>`}
 /* 目前放大的縣市。不存檔：每次進頁面都先看全台小地圖 */
 let rgSel='',rgVB=null;
 /* 地圖拖曳平移、縮放：只改 viewBox。rgVB 記住目前看的範圍，重畫後不會跳回去 */
@@ -2921,12 +2933,24 @@ function rgGo(n){const o=document.querySelector('.twsvg'),card=o?.closest('.dcar
   if(home){addEventListener('hashchange',()=>requestAnimationFrame(play),{once:true});rgKeep=true;location.hash='region'}else{render();play()}}
 let rgKeep=false;
 addEventListener('hashchange',()=>{if(!rgKeep)rgVB=null;if(!rgKeep&&rgSel){rgSel='';if(/^#(region|dash)/.test(location.hash))render()}rgKeep=false});
+/* 門市帳號（profiles.store＝店號）只能改自己這間。寫入走 set_store_hc，資料庫只改那一間，也擋掉別間（store-accounts.sql） */
+const myStore=()=>isHR()&&me.store?hcRows().find(x=>x.code===me.store):null;
+const hcCan=code=>isMgr()||!!me?.store&&isHR()&&me.store===code;
+const hcNote=(h,ed)=>ed?`<label class="hcn">招募狀況<textarea rows="2" maxlength="300" data-hc="note" data-c="${h.code}" placeholder="例：缺晚班、下月有人離職">${esc(h.note||'')}</textarea></label>`:h.note?`<p class="small hcn" style="white-space:pre-line">${esc(h.note)}</p>`:'';
+function rgMine(){const h=myStore();if(!h)return '';const g=Math.max(0,h.target-h.cur),f=(k,l)=>`<label>${l}<input type="number" min="0" max="999" inputmode="numeric" data-hc="${k}" data-c="${h.code}" value="${h[k]}"></label>`;
+  return `<section class="card hcm" aria-label="我的門市"><div class="row"><h2>${esc(h.name)}</h2>${g?`<span class="pill r">缺 ${g}</span>`:'<span class="pill gr">滿編</span>'}<span class="sp"></span><span class="small mute">只能改自己的門市</span></div><div class="hcf">${f('cur','現職')}${f('target','目標')}${hcNote(h,true)}</div></section>`}
+async function hcSet(code,k,v){if(!hcCan(code)){toast('只能改自己的門市');return render()}
+  const val=k==='note'?String(v).trim().slice(0,300):Math.min(999,Math.max(0,Math.round(+v)||0));
+  if(isMgr()){const H0=S.storeHC&&S.storeHC.rows?S.storeHC:(S.storeHC=JSON.parse(JSON.stringify(DEF_STOREHC)));H0.rows=hcRows().map(x=>({...x}));const r=H0.rows.find(x=>x.code===code);if(r){r[k]=val;save();rgRe()}return}
+  setSync('saving');const {data,error}=await sb.rpc('set_store_hc',{k,v:String(val)});
+  if(error||!data){setSync('err',error?.message);toast('沒有存到：'+(error?.message||'請重新整理再試'));return render()}
+  S.storeHC=data;synced.app_kv.set('storeHC',JSON.stringify(data));setSync('ok');toast('已更新');rgRe()}
 function regionView(){const st=twStats(),ed=isMgr(),all=Object.values(st),need=all.reduce((a,x)=>a+x.need,0),hired=all.reduce((a,x)=>a+x.hired,0),sel=rgSel,focusN=all.filter(x=>x.focus).length;
   const o=n=>`<option value="${n}" ${sel===n?'selected':''}>${tw2(n)}${st[n].need?`（缺 ${st[n].need}）`:''}</option>`,pick=`<select id="f-rgsel" aria-label="選縣市"><option value="">${sel?'看全台':'選縣市'}</option>${RG_GROUPS.map(([t,L])=>`<optgroup label="${t}">${L.map(o).join('')}</optgroup>`).join('')}</select>`;
   const chip=L=>`<div class="rgch">${L.map(n=>`<button class="s" data-a="rgsel" data-n="${n}">${tw2(n)}${st[n].need?` <b>缺 ${st[n].need}</b>`:''}</button>`).join('')}</div>`,N=RG_GROUPS.flatMap(x=>x[1]),foc=N.filter(n=>st[n].focus),top=N.filter(n=>st[n].need>0).sort((a,b)=>st[b].need-st[a].need).slice(0,6);
   const g=sel&&st[sel],pan=g?`<div class="rgh"><h2>${tw2(sel)}</h2>${pick}</div><p class="small mute" style="margin:0 0 10px">缺 <b>${g.need}</b>｜已錄取 <b>${g.hired}</b>${g.focus?' <span class="pill o">重點地區</span>':''}</p>${ed?rgFields(sel,g,true):`<p style="margin:0;white-space:pre-line">${g.note?esc(g.note):'<span class="mute">主管還沒寫這個地區的狀況</span>'}</p>`}${rgStores(sel,ed)}`
     :`<h2>${ed?'點地圖上的縣市來編輯':'點地圖上的縣市看細節'}</h2><p class="small mute" style="margin:4px 0 12px">${ed?'點進去可改缺額、重點、狀況，以及每間門市的現職與目標。':'點進去可看缺額、主管寫的狀況，以及每間門市的人數。'}</p>${pick}${foc.length?`<h3>重點地區</h3>${chip(foc)}`:''}${top.length?`<h3>缺最多</h3>${chip(top)}`:''}<h3>各區</h3><ul class="rgsum">${RG_GROUPS.map(([t,L])=>`<li><b>${t}</b><span class="small">缺 ${L.reduce((a,n)=>a+st[n].need,0)}｜已錄取 ${L.reduce((a,n)=>a+st[n].hired,0)}</span></li>`).join('')}</ul>`;
-  return `<div class="hdr"><h1>各地招募概況</h1><span class="sp"></span><span class="small mute">全台缺額 <b>${need}</b>｜已錄取 <b>${hired}</b>｜重點地區 <b>${focusN}</b></span></div>
+  return `<div class="hdr"><h1>各地招募概況</h1><span class="sp"></span><span class="small mute">全台缺額 <b>${need}</b>｜已錄取 <b>${hired}</b>｜重點地區 <b>${focusN}</b></span></div>${rgMine()}
   <div class="rgwrap ${sel?'big':''}"><div class="rgright"><div class="dcard" style="margin:0"><div class="row rgtop"><b>${g?tw2(sel)+'門市':'全台門市'}</b><span class="sp"></span>${sel?'':'<span class="small mute">點縣市放大看店名</span>'}<button class="s" data-a="rgz" data-v=".7" aria-label="放大地圖" title="放大">＋</button><button class="s" data-a="rgz" data-v="1.43" aria-label="縮小地圖" title="縮小">－</button><button class="s" data-a="rgz" data-v="0">置中</button>${sel?'<button class="s" data-a="rgall">看全台</button>':''}</div>${rgMap(st,sel)}<div class="rglg"><span><i style="background:#EC6C00"></i>重點著重</span><span><i style="background:#F6B779"></i>有缺額</span><span><i style="background:#EDE7DC"></i>無缺額</span><span><i class="dot" style="background:#C4000F"></i>門市有缺</span><span><i class="dot" style="background:#1F5D50"></i>門市滿編</span></div></div></div><section class="card rgpan" aria-label="${g?sel+'招募內容':'縣市總覽'}">${pan}</section></div>${hcView(ed)}`}
 document.addEventListener('change',e=>{if(e.target.id==='f-rgsel')rgGo(e.target.value)});
 function hcView(ed){const hc=S.storeHC&&S.storeHC.rows?S.storeHC:DEF_STOREHC,R=hcRows(),AR=['北區','中區','南區'],sum=L=>[L.reduce((a,x)=>a+x.target,0),L.reduce((a,x)=>a+x.cur,0)];
@@ -2947,14 +2971,14 @@ function rgMini(){const st=twStats(),need=Object.values(st).reduce((a,x)=>a+x.ne
   <b>優先找什麼類型</b><ul class="todo" style="margin-top:6px">${PRIO_TA.map(([t,p,d])=>`<li><b>${t}</b> <span class="pill ${p==='主力'?'o':p==='優先'?'a':''}">${p}</span><span class="small mute">${d}</span></li>`).join('')}</ul></div></div></section>`}
 /* ---------- 管理員中心 ---------- */
 let acctList=null,usageList=null,usageErr='';
-async function loadAccts(){try{const [p,r]=await Promise.all([sb.from('profiles').select('id,name,role,base,active,created_at').order('created_at'),sb.rpc('login_roster')]);if(p.error)throw p.error;const em={};(r.data||[]).forEach(x=>em[x.name]=x.email);acctList=p.data.map(u=>({...u,email:em[u.name]||''}))}catch(e){acctList=[];toast('讀取帳號失敗：'+(e.message||e))}render()}
+async function loadAccts(){try{const [p,r]=await Promise.all([sb.from('profiles').select('*').order('created_at'),sb.rpc('login_roster')]);if(p.error)throw p.error;const em={};(r.data||[]).forEach(x=>em[x.name]=x.email);acctList=p.data.map(u=>({...u,email:em[u.name]||''}))}catch(e){acctList=[];toast('讀取帳號失敗：'+(e.message||e))}render()}
 async function loadUsage(){try{const {data,error}=await sb.from('ai_usage').select('at,uid,action,model,in_tokens,out_tokens,ok').order('at',{ascending:false}).limit(5000);if(error)throw error;usageList=data;usageErr=''}catch(e){usageList=[];usageErr=e.message||String(e)}render()}
 const AH=[['log','異動紀錄'],['snap','版本還原'],['bk','備份'],['users','帳號'],['logins','登入紀錄'],['ai','AI 用量與設定']];
 function adminPage(){const tab=view.at||'log';let pane;
   if(tab==='log')pane=logBody();else if(tab==='snap')pane=snapBody();else if(tab==='bk')pane=bkBody();
   else if(tab==='logins')pane=loginPane();
   else if(tab==='users'){if(acctList===null)loadAccts();const RN={hr:'HR',mgr:'主管',dir:'總監',adm:'管理員'};
-    pane=dsec('帳號','共 '+(acctList||[]).length+' 個',dtbl(['姓名','Email','角色','預設班別','狀態'],(acctList||[]).map(u=>[`<b>${esc(u.name)}</b>`,esc(u.email||'—'),RN[u.role]||u.role,u.role==='hr'?(u.base==='msg'?'訊息班':'電話班'):'—',u.active?'<span class="pill gr">啟用</span>':'<span class="pill">停用</span>']),'讀取中…',false))
+    pane=dsec('帳號','共 '+(acctList||[]).length+' 個',dtbl(['姓名','Email','角色','門市','預設班別','狀態'],(acctList||[]).map(u=>[`<b>${esc(u.name)}</b>`,esc(u.email||'—'),RN[u.role]||u.role,u.store?esc(hcRows().find(x=>x.code===u.store)?.name||u.store):'—',u.role==='hr'?(u.base==='msg'?'訊息班':'電話班'):'—',u.active?'<span class="pill gr">啟用</span>':'<span class="pill">停用</span>']),'讀取中…',false))
      +`<p class="small mute">新增或停用帳號：Supabase → Authentication 新增使用者，再到 Table Editor 的 profiles 資料表新增一列（id 填該使用者的 UUID，name、role、base）。停用帳號把 active 改成 false。</p>`}
   else{if(usageList===null)loadUsage();const U=usageList||[],now=Date.now(),inD=d=>U.filter(x=>+new Date(x.at)>=now-d*D),sum=(L,k)=>L.reduce((a,x)=>a+(x[k]||0),0),nm={};USERS.forEach(u=>nm[u.id]=u.name);
     const byA=tally(U.map(x=>x.action)),byU=tally(U.map(x=>nm[x.uid]||'（未知）')),AN={fill:'AI 填答',summary:'AI 摘要',reply:'AI 回覆建議',classify:'104 訊息分類',screen:'履歷預審',rcard:'履歷圖卡',interview:'面試題建議',rejects:'退件分析',weekly:'每週週報',card:'制式化圖卡'};
@@ -3321,11 +3345,11 @@ ACT_PARTS.push(({e,b,a,c})=>({
    snaprefresh(){snapList=null;render()},
    snapnew(){modal('建立還原點','<label>名稱<input name="label" placeholder="例：週五下班前" value="手動還原點"></label>',f=>{snapSave(f.label||'手動還原點').then(()=>{toast('已建立還原點');snapList=null;render()}).catch(e=>toast('建立失敗：'+(e.message||e)))},'建立')},
    snaprestore(){const id=b.dataset.id;modal('還原到此版本','<p>候選人、排班、發送登記與設定都會回到那個時間的狀態，之後的修改會消失。<br>還原前會先自動存一份目前資料，可再還原回來。</p>',()=>{snapRestore(id)},'確定還原')},
-   async dologin(){const who=document.getElementById('f-who'),email=(who&&who.value)||val('f-acct').trim(),pw=val('f-pw'),er=document.getElementById('lerr');if(!sb){er.textContent='連線元件沒有載入，請重新整理';return}if(!email||!pw){er.textContent=who?'請輸入通關碼':'請輸入 Email 與密碼';return}
+   async dologin(){const who=document.getElementById('f-who'),email=(who&&who.value)||val('f-acct').trim(),pw=val('f-pw'),er=document.getElementById('lerr');if(!sb){er.textContent='連線元件沒有載入，請重新整理';return}if(!email||!pw){er.textContent=who?(email?'請輸入通關碼':'請先選門市或姓名'):'請輸入 Email 與密碼';return}
      b.disabled=true;er.textContent='';const {data,error}=await sb.auth.signInWithPassword({email,password:pw});b.disabled=false;
      if(error){er.textContent=/invalid/i.test(error.message)?(who&&who.value?'通關碼錯誤':'Email 或密碼錯誤'):'登入失敗：'+error.message;return}try{localStorage.setItem('ats_last',email)}catch(e){}await enter(data.user,true)},
    lgref(){ssRows=null;render()},
-   async logout(){audStop();closeSheet();try{rtCh?.unsubscribe?.();}catch(e){}callAll=false;if(loaded&&dirty())await doPush();await ssEnd();try{await sb.auth.signOut()}catch(e){}me=null;loaded=false;USERS=[];S=emptyState();for(const t in synced)synced[t].clear();history.replaceState(null,'',location.pathname);render()},
+   async logout(){audStop();closeSheet();try{rtCh?.unsubscribe?.();}catch(e){}callAll=false;if(loaded&&dirty())await doPush();await ssEnd();try{await sb.auth.signOut()}catch(e){}me=null;loaded=false;setUsers([]);S=emptyState();for(const t in synced)synced[t].clear();history.replaceState(null,'',location.pathname);render()},
    backup(){openRestore()},
    export(){exportCsv()},
    setcb(){const v=val('f-cb');if(!v)return toast('請選擇時間');c.callback=+new Date(v);log(c,'設定回撥 '+fmt(c.callback));save();render()},
@@ -3518,7 +3542,7 @@ document.addEventListener('change',e=>{const t=e.target;const c=cur();
   if(t.dataset.doc!==undefined&&c){const d=DOCS[+t.dataset.doc];c.onboard.docs[d]=t.checked;log(c,(t.checked?'勾選文件：':'取消文件：')+d);save();render();return}
   if(t.id==='f-cid'){document.getElementById('newc').style.display=t.value==='new'?'grid':'none';return}
   if(t.id==='f-phsel'){if(t.value)location.hash='#phone-'+t.value;return}
-  if(t.dataset.hc){const H0=S.storeHC&&S.storeHC.rows?S.storeHC:(S.storeHC=JSON.parse(JSON.stringify(DEF_STOREHC)));H0.rows=hcRows().map(x=>({...x}));const r=H0.rows.find(x=>x.code===t.dataset.c);if(r){r[t.dataset.hc]=Math.max(0,+t.value||0);save();rgRe()}return}
+  if(t.dataset.hc){hcSet(t.dataset.c,t.dataset.hc,t.value);return}
   if(t.dataset.rg){const n=t.dataset.n,es=S.regions||(S.regions={}),g=es[n]||(es[n]={need:hcNeed()[n]||0,focus:false,note:''});if(t.dataset.rg==='need'){g.need=Math.max(0,+t.value||0);g.manual=true}else if(t.dataset.rg==='focus')g.focus=t.checked;else g.note=t.value.trim();save();rgRe();return}
   if(t.id==='f-bd'){const bt=document.getElementById('f-bt');if(bt){bt.innerHTML=timeOpts(t.value,openSlots(0,val('f-cid')),0,val('f-cid'));bt.dispatchEvent(new Event('change',{bubbles:true}))}return}
   if(t.id==='f-bt'){const el=document.getElementById('bkduty2'),sh=document.getElementById('f-bthr');if(el&&t.value){const ts=+new Date(t.value);el.innerHTML=dutyTip(ts);if(sh)sh.innerHTML=dutyOpts(ts,sh.value,val('f-cid'))}return}

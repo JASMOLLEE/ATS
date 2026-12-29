@@ -1,12 +1,12 @@
 /* ---------- 可打字的下拉：select 畫好後換成輸入框＋清單，選了再回寫 select 並觸發 change ---------- */
-/* 選項 5 個以上（含彈出視窗裡的）自動套用；CBX 是一定要套用的。不套用：手機頁籤、看板「移到」、登入頁，或加 data-nocb。option 加 data-zero＝平常不列、打字才找得到 */
-const CBX=['f-lc','f-ls','f-scope','f-ch','f-type','f-src','f-fst','f-ftag','f-fany','f-lwho','f-rgsel'],CB_NO='.msel,.kmv,.cbs,[data-nocb],[multiple],#f-who',CB_MIN=5;
+/* 選項 5 個以上（含彈出視窗裡的）自動套用；CBX 是一定要套用的。不套用：手機頁籤、看板「移到」，或加 data-nocb。option 加 data-zero＝平常不列、打字才找得到 */
+const CBX=['f-lc','f-ls','f-scope','f-ch','f-type','f-src','f-fst','f-ftag','f-fany','f-lwho','f-rgsel'],CB_NO='.msel,.kmv,.cbs,[data-nocb],[multiple]',CB_MIN=5;
 const cbTxt=o=>o.textContent.replace(/（[^）]*）$/,'').trim();
 let cbN=0,cbMute=false;
 /* 第一個選項是「全部…」「請選…」時當成提示字，其他情況顯示選到的文字 */
 const cbHint=s=>s.options[0]&&(CBX.includes(s.id)||s.options[0].value===''),cbCur=s=>{const i=s.selectedIndex;return i<0||i===0&&cbHint(s)?'':CBX.includes(s.id)?cbTxt(s.options[i]):s.options[i].textContent.trim()};
-const cbWant=s=>CBX.includes(s.id)||s.dataset.gst!==undefined||s.options.length>=CB_MIN;
-function cbInit(){document.querySelectorAll('#app select,#dlg select').forEach(s=>{if(s.matches(CB_NO)||!me||s.style.display==='none'||!cbWant(s))return;
+const cbWant=s=>CBX.includes(s.id)||s.id==='f-who'||s.dataset.gst!==undefined||s.options.length>=CB_MIN;
+function cbInit(){document.querySelectorAll('#app select,#dlg select').forEach(s=>{if(s.matches(CB_NO)||s.style.display==='none'||!cbWant(s))return;
   if(!s.id)s.id='cb'+(++cbN);const own=CBX.includes(s.id),O=[...s.options],lab=s.getAttribute('aria-label')||s.closest('label')?.firstChild?.textContent.trim()||(O[0]?cbTxt(O[0]):'選單'),w=document.createElement('span');w.className='cbx';
   if(own){const len=Math.max(...O.filter(o=>!('zero' in o.dataset)).map(o=>[...cbTxt(o)].reduce((a,c)=>a+(c<'\u2000'?.6:1),0)));w.style.width=Math.min(230,Math.max(120,len*16+50))+'px'}
   else{const r=s.offsetWidth,p=s.parentElement.clientWidth,st=getComputedStyle(s);if(st.flexGrow>0)w.style.flex=st.flex;else w.style.width=!r||r>p*.85||s.closest('.geo')?'100%':Math.max(120,r+14)+'px'}
@@ -37,6 +37,8 @@ document.addEventListener('click',e=>{const o=e.target.closest?.('.cbx [data-i]'
 document.addEventListener('keydown',e=>{const i=cbOf(e);if(!i||e.isComposing||e.keyCode===229)return;const u=cbUl(i),L=[...u.querySelectorAll('[data-i]:not([hidden])')],k=L.findIndex(x=>x.classList.contains('on'));
   if(/^Arrow(Up|Down)$/.test(e.key)){e.preventDefault();if(u.hidden)return cbShow(i,'');if(L.length)cbOn(i,L[e.key==='ArrowDown'?(k+1)%L.length:(k<1?L.length:k)-1])}
   else if(e.key==='Enter'){e.preventDefault();if(!u.hidden&&L[k])cbSet(i,+L[k].dataset.i);else if(!i.value.trim()&&cbHint(cbSel(i)))cbSet(i,0)}
+  /* 登入頁打完店名直接按 Tab 去輸入通關碼 */
+  else if(e.key==='Tab'&&i.dataset.cb==='f-who'&&!u.hidden&&i.value.trim()&&L[k])cbSet(i,+L[k].dataset.i);
   else if(e.key==='Escape'&&!u.hidden){e.preventDefault();e.stopPropagation();cbHide(i);i.select()}});
 /* 只重畫一部分、或開彈出視窗時也會自動套用 */
 {let q=0;new MutationObserver(()=>{if(q)return;q=1;queueMicrotask(()=>{q=0;cbInit()})}).observe(document.body,{childList:true,subtree:true})}

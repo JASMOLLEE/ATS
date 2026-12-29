@@ -14,6 +14,10 @@ const profiles = [
   { id: P.p2, name: '李小華', role: 'hr', base: 'phone', email: 'phone2@dev.local' },
   { id: P.m1, name: '陳小芳', role: 'hr', base: 'msg', email: 'msg1@dev.local' },
   { id: P.m2, name: 'karen', role: 'hr', base: 'msg', email: 'msg2@dev.local' },
+  // 門市 HR 帳號：store 是店號，各地招募只能改自己這間
+  { id: '00000000-0000-4000-8000-000000000051', name: '內湖店', role: 'hr', base: 'phone', store: '1A07', email: '1a07@dev.local' },
+  { id: '00000000-0000-4000-8000-000000000052', name: '士林店', role: 'hr', base: 'phone', store: '1A09', email: '1a09@dev.local' },
+  { id: '00000000-0000-4000-8000-000000000053', name: '台南店', role: 'hr', base: 'phone', store: '1A06', email: '1a06@dev.local' },
   { id: P.dir, name: '測試總監', role: 'dir', base: 'phone', email: 'dir@dev.local' },
   { id: P.adm, name: '測試管理員', role: 'adm', base: 'phone', email: 'admin@dev.local' },
 ].map(p => ({ ...p, active: true, created_at: new Date().toISOString() }));
@@ -26,6 +30,9 @@ function backupKv(now, n, scenario = 'ok') {
   const list = [e(1, '陳小芳', 'hr', 'excel'), e(5, '王小明', 'hr', 'excel'), e(6, '測試主管', 'mgr', 'excel'), e(8, '測試管理員', 'adm', 'excel'), ...full].sort((a, b) => b.at - a.at);
   return [{ id: 'bklog', data: { at: list[0].at, list } }];
 }
+
+// 門市編制：直接用 src 的預設值，跟畫面同一份
+const storeHC = () => JSON.parse(JSON.stringify(new Function(require('fs').readFileSync(require('path').join(__dirname, '../src/js/01b-store-hc.js'), 'utf8') + ';return DEF_STOREHC')()));
 
 function make(now = Date.now(), opt = {}) {
   const H = 3600e3, D = 24 * H;
@@ -212,6 +219,6 @@ function make(now = Date.now(), opt = {}) {
     outreach.push({ id: 'odev' + i + 'a', d: k, u: P.m1, n: 18 + (i * 5) % 11, kind: 'invite', note: '' });
     outreach.push({ id: 'odev' + i + 'b', d: k, u: P.m1, n: 12 + (i * 7) % 9, kind: i % 2 ? 'reply' : 'invite', note: '' });
   }
-  return { profiles, candidates: cands.map(c => ({ id: c.id, data: c })), duty: duty.map(x => ({ id: `${x.u}|${x.d}|${x.s}${x.g ? '|' + x.g : ''}`, data: x })), outreach: outreach.map(x => ({ id: x.id, data: x })), offers: [], msgs: [], app_kv: [...backupKv(now, cands.length, opt.backup), { id: 'goal', data: { text: '可以搜尋的方向：\n居家修繕、房仲、保險、飯店\n\n地點：內湖、南崁、新竹', by: '測試主管', at: now - D } }] };
+  return { profiles, candidates: cands.map(c => ({ id: c.id, data: c })), duty: duty.map(x => ({ id: `${x.u}|${x.d}|${x.s}${x.g ? '|' + x.g : ''}`, data: x })), outreach: outreach.map(x => ({ id: x.id, data: x })), offers: [], msgs: [], app_kv: [{ id: 'storeHC', data: storeHC() }, ...backupKv(now, cands.length, opt.backup), { id: 'goal', data: { text: '可以搜尋的方向：\n居家修繕、房仲、保險、飯店\n\n地點：內湖、南崁、新竹', by: '測試主管', at: now - D } }] };
 }
 module.exports = { make, profiles, PW };
