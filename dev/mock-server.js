@@ -57,8 +57,7 @@ const srv = http.createServer(async (req, res) => {
   try {
     if (p === '/' || p === '/index.html') { res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' }); return res.end(build({ dev: true, port: PORT })) }
     if (/^\/vendor\/pdf\/(cmaps\/)?[\w.-]+$/.test(p)) {   // 讀履歷 PDF 的工具；正式站由 cloudflare/build.js 複製
-      const q = p.slice(12), f = require('path').join(__dirname, '../node_modules/pdfjs-dist', q.startsWith('cmaps/') ? q : 'legacy/build/' + q);
-      if (!require('fs').existsSync(f)) return send(res, 404, { error: '請先執行 npm install' });
+      const q = p.slice(12), f = require('path').join(__dirname, '../vendor/pdf', q); if (!require('fs').existsSync(f)) return send(res, 404, {});
       res.writeHead(200, { 'content-type': q.endsWith('.mjs') ? 'text/javascript' : 'application/octet-stream' }); return res.end(require('fs').readFileSync(f));
     }
     if (p === '/api/ai/status') return send(res, 200, { ok: true, configured: true, provider: '本機模擬', model: '不是真的 AI', stt: false });

@@ -24,11 +24,7 @@ if (U || K) {
   fs.writeFileSync(f, h);
 }
 // 讀履歷 PDF 的工具：用到時才下載，不放進 index.html
-const pd = path.dirname(require.resolve('pdfjs-dist/package.json')), vd = path.join(out, 'vendor/pdf');
-fs.mkdirSync(vd, { recursive: true });
-for (const f of ['pdf.min.mjs', 'pdf.worker.min.mjs', 'pdf.renderer.min.mjs']) fs.copyFileSync(path.join(pd, 'legacy/build', f), path.join(vd, f));
-fs.copyFileSync(path.join(pd, 'LICENSE'), path.join(vd, 'LICENSE'));
-fs.cpSync(path.join(pd, 'cmaps'), path.join(vd, 'cmaps'), { recursive: true });
+fs.cpSync(path.join(root, 'vendor'), path.join(out, 'vendor'), { recursive: true });
 console.log('資料庫：' + (U || '預設（原本的正式站）'));
 fs.writeFileSync(path.join(out, '_headers'), '/*\n' + Object.entries(H).map(([k, v]) => `  ${k}: ${v}\n`).join(''));
 console.log('已準備 public/（index.html、_headers）');
