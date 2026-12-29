@@ -3,6 +3,7 @@ ACT_PARTS.push(({e,b,a,c})=>({
    laterback(){const p=c.prevStage&&c.prevStage!=='later'?c.prevStage:'invite';setStage(c,p);c.status='已聯絡，續追';log(c,'後續聯絡完成，回到「'+SL[p]+'」');save();render()},
    mglater(){const k=byId(b.dataset.id);if(!k||!k.later)return;k.later.mgr=b.dataset.v;log(k,'主管決定：'+(b.dataset.v==='keep'?'保留後續追蹤':'不再追蹤'));save();render()},
    mgtag(){const k=byId(b.dataset.id);if(!k||!k.later)return;modal('標籤｜'+k.name,`<label>標籤<input name="tag" value="${esc(k.later.tag||'')}" placeholder="例：2 月可上班"></label>`,f=>{k.later.tag=f.tag.trim();save();render()},'儲存')},
+   impdays(){S.impcfg={at:Date.now(),days:+document.getElementById('f-impdays').value};save();toast('已儲存');render()},
    invtplsave(){const v=document.getElementById('f-invtpl').value;try{localStorage.setItem('tlw-invtpl',v)}catch(e){}toast('已儲存，請重新拖一次書籤');render()},
    invtplreset(){try{localStorage.removeItem('tlw-invtpl')}catch(e){}render()},
    atab(){view.at=b.dataset.v;if(b.dataset.v==='logins')ssRows=null;if(b.dataset.v==='users')acctList=null;if(b.dataset.v==='ai')usageList=null;render()},
