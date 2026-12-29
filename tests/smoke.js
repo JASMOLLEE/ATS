@@ -20,13 +20,21 @@ const NOISE=/\/api\/ai\/|ERR_CONNECTION_REFUSED|Failed to load resource/;
       await p.fill('#f-pw','ats2026');await p.click('[data-a=dologin]');await p.waitForTimeout(1500);return p};
     const done=(name,ok,note)=>{if(!ok)bad++;console.log((ok?'PASS ':'FAIL ')+name+(note?' '+note:''))};
     const walk=async(who,phone)=>{const p=await login(who,phone),wide=[];
-      const hashes=await p.evaluate(()=>[...new Set([...document.querySelectorAll('.side a[href^="#"],main a[href^="#"]')].map(a=>a.getAttribute('href')))].slice(0,20));
+      const seen=await p.evaluate(()=>[...new Set([...document.querySelectorAll('.side a[href^="#"],main a[href^="#"]')].map(a=>a.getAttribute('href')))].slice(0,20));
+      /* 精簡選單收起來的頁面，網址還能開，一樣要逛過 */
+      const hid=(({'王小明':'region perf analysis','陳小芳':'import sent region perf analysis','測試主管':'calls review roster region msgs analysis log logins'})[who]||'').split(' ').filter(Boolean).map(x=>'#'+x),hashes=[...new Set([...seen,...hid])];
       for(const h of hashes){await p.evaluate(h=>{location.hash=h},h);await p.waitForTimeout(250);if(await p.evaluate(()=>document.scrollingElement.scrollWidth>innerWidth+1))wide.push(h)}
       if(who==='測試總監'){await p.evaluate(()=>{location.hash='dash'});await p.waitForTimeout(250)}
       const body=await p.evaluate(()=>document.body.innerText.length);const nav=!phone||/總監|管理員/.test(who)||await p.locator('.mtab').isVisible();
       done(who+(phone?'（手機）':''),(hashes.length>=3||(/總監|管理員/.test(who)&&body>200))&&!p.errs.length&&!wide.length&&nav,'頁數 '+hashes.length+(p.errs.length?' '+JSON.stringify(p.errs.slice(0,3)):'')+(wide.length?' 橫向溢出 '+wide.join(' '):'')+(nav?'':' 沒有底部選單'));
       await p.close()};
     await Promise.all(['王小明','陳小芳','測試主管','測試總監','測試管理員'].flatMap(w=>[walk(w,false),walk(w,true)]));
+    // 精簡選單：每個角色主選單只列這些；門市帳號多一個各地招募；收起來的頁面用網址仍開得到
+    for(const [who,want,keep] of [['王小明','home,phone,calls,roster,list','region'],['陳小芳','home,calls,roster,list','import'],['測試主管','pending,confirm,result,list','analysis'],['內湖店','home,phone,calls,roster,list,region','perf']]){
+      const p=await login(who,false),got=await p.evaluate(()=>[...document.querySelectorAll('.side nav a')].map(a=>a.getAttribute('href').slice(1)).join());
+      const set=await p.evaluate(()=>[...document.querySelectorAll('.smp a')].map(a=>a.getAttribute('href').slice(1)));
+      await p.evaluate(h=>{location.hash=h},keep);await p.waitForTimeout(300);const at=await p.evaluate(()=>location.hash.slice(1));
+      done('精簡選單：'+who,got===want&&['find','hist','trash','rubric'].every(x=>set.includes(x))&&at===keep&&!p.errs.length,JSON.stringify([got,set.join(),at,p.errs]));await p.close()}
     // 錄音
     const n=16000,wav=Buffer.alloc(44+n*2);wav.write('RIFF',0);wav.writeUInt32LE(36+n*2,4);wav.write('WAVEfmt ',8);wav.writeUInt32LE(16,16);wav.writeUInt16LE(1,20);wav.writeUInt16LE(1,22);wav.writeUInt32LE(8000,24);wav.writeUInt32LE(16000,28);wav.writeUInt16LE(2,32);wav.writeUInt16LE(16,34);wav.write('data',36);wav.writeUInt32LE(n*2,40);
     const hr=await login('王小明',true);await hr.evaluate(()=>{location.hash='phone'});await hr.waitForSelector('input[data-aud]',{state:'attached'});
