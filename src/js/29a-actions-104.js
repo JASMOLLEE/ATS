@@ -61,11 +61,11 @@ ACT_PARTS.push(({e,b,a,c})=>({
      try{sessionStorage.removeItem('tlw-imp')}catch(e){}save();toast(`已登記 ${ix.length} 位訊息婉拒`);location.hash='list'},
    async aicheck(){await aiCheck();render();toast(aiInfo.ok?'已連到 AI 後端':'還是連不到，請確認後端已啟動')},
    async aifill(){const tr=val('f-tr').trim();if(!tr)return toast('請先貼上或選擇逐字稿');connMark(c);readAnswers(c);const qs=script(c),un=t=>String(t||'').split(c.name).join('');b.disabled=true;toast('AI 處理中…');
-     try{const r=await aiCall('/api/ai/fill',{transcript:tr,questions:qs.map(q=>({id:q.id,q:q.key+'：'+q.q.split('\n')[0],opts:q.id==='q17'?q.opts:undefined,has:un(pcAns(c,q.id)),ref:un(rcRef(c,q.id))}))});readAnswers(c);let n=0;
+     try{const r=await aiCall('/api/ai/fill',{transcript:tr,questions:qs.map(q=>({id:q.id,q:q.key+'：'+q.q.split('\n')[0],opts:q.id==='q17'?q.opts:undefined,has:un((a=>a?[a.pick,aiAns(c,a)].filter(Boolean).join('｜'):'')(c.call.answers[q.id]))}))});readAnswers(c);let n=0;
        for(const id in r.answers){const x=r.answers[id],a=c.call.answers[id]||(c.call.answers[id]={text:'',pick:''});if(x.text){if(a.text&&a.text!==x.text&&a.conf==null)a.was=a.text;/* 自己填的留一份，可以還原 */a.text=x.text}if(x.pick)a.pick=x.pick;a.conf=x.conf;a.ok=false;n++}
        log(c,`AI 依逐字稿填入 ${n} 題（${aiInfo.provider||''}）`,'AI');save();render();toast(`AI 已填入 ${n} 題，標黃的請核對；接著整理圖卡`);kcTr[c.id]=tr;c.call.tr=tr;save();delete c.call.rec;await aiJob('kc'+c.id,async()=>{let er='';try{await recRun(c.id)}catch(e){er=e.message}if(n||recOf(c))await kcAI(c.id);toast(er?'電訪紀錄沒有整理成功：'+er:'電訪紀錄與圖卡已整理在下方，請逐項確認後送主管')})}
      catch(e){b.disabled=false;toast('AI 失敗：'+e.message)}},
-   async aisum(){readAnswers(c);const A=c.call.answers;const answers=script(c).map(q=>({key:q.key,text:A[q.id]?.text||'',pick:A[q.id]?.pick||''})).filter(a=>a.text||a.pick);if(!answers.length)return toast('還沒有填任何題目');b.disabled=true;toast('AI 處理中…');
+   async aisum(){readAnswers(c);const A=c.call.answers;const answers=script(c).map(q=>({key:q.key,text:aiAns(c,A[q.id]),pick:A[q.id]?.pick||''})).filter(a=>a.text||a.pick);if(!answers.length)return toast('還沒有填任何題目');b.disabled=true;toast('AI 處理中…');
      try{const r=await aiCall('/api/ai/summary',{answers});const keep=c.summary;c.summary={points:r.points,fit:r.fit,rec:r.rec,comment:r.comment,todo:r.todo,at:Date.now()};
        if(c.callAppt&&!c.callAppt.done){c.callAppt.done=true;c.callAppt.doneAt=Date.now()}autoReview(c);log(c,`AI 整理重點摘要（${r.rec}）`,'AI');save();render();toast('已整理，請確認初判與匹配度後送主管')}
      catch(e){b.disabled=false;toast('AI 失敗：'+e.message)}},

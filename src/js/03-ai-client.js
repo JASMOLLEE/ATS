@@ -5,7 +5,11 @@ let aiInfo={ok:false};
 /* 金鑰要到哪裡設定 */
 const aiEnvAt=()=>'Cloudflare → Workers → 這個網站 → Settings → Variables and Secrets';
 async function aiCheck(){for(const u of AI_CANDS){try{const r=await fetch(u+'/api/ai/status');if(r.ok){const j=await r.json();if(j&&j.ok){AI_URL=u;aiInfo=j;return}}}catch(e){}}aiInfo={ok:false}}
-async function aiCall(path,body){const {data}=await sb.auth.getSession();const tok=data.session?.access_token;if(!tok)throw new Error('登入已過期，請重新登入');
+/* 履歷不交給 AI（使用者 2026-12-29 指定）：送出前比對系統裡每份履歷，出現履歷原句就不送。伺服器另有一道 resumeBlock */
+const rzNm=t=>String(t||'').replace(/[\s，。、！？；：「」『』（）,.!?;:"'()～~…—｜|\\-]/g,''),rzLnM=new WeakMap();
+const rzLn=c=>{const m=rzLnM.get(c);if(m&&m.t===c.resumeText)return m.L;const L=[...new Set(String(c.resumeText).split(/\n|。/).filter(x=>!/特力|管家|招募/.test(x)).map(rzNm).filter(x=>x.length>=20))];rzLnM.set(c,{t:c.resumeText,L});return L};
+const rzFound=b=>{const s=[],w=v=>typeof v==='string'?s.push(v):v&&typeof v==='object'&&Object.values(v).forEach(w);w(b);const t=rzNm(s.join('\n'));return t.length>=20&&S.cands.some(c=>{if(!c.resumeText)return false;const h=rzLn(c).filter(x=>t.includes(x));return h.length>1||h.some(x=>x.length>=40)})};
+async function aiCall(path,body){if(/\/(rcard|screen)$/.test(path)||rzFound(body))throw new Error('已擋下：內容含有履歷，履歷不能交給 AI，沒有送出');const {data}=await sb.auth.getSession();const tok=data.session?.access_token;if(!tok)throw new Error('登入已過期，請重新登入');
   let r;try{r=await fetch(AI_URL+path,{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+tok},body:JSON.stringify(body)})}catch(e){throw new Error('連不到本機 AI 後端（'+AI_URL+'）')}
   const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||('AI 後端回 '+r.status));return j}
 

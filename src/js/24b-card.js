@@ -52,13 +52,13 @@ function kcPts(c,ed){const d=kcOf(c),busy=aiBusy.has('kc'+c.id),on=aiInfo.ok&&ai
   <div class="fcp2"><div class="g"><h4>推薦點</h4>${ed?kcTa(c,'pros',d.pros.join('\n'),5,'一行一點'):ul(d.pros,'pp')}</div><div class="w"><h4>疑慮點</h4>${ed?kcTa(c,'cons',d.cons.join('\n'),5,'一行一點'):ul(d.cons,'pq')}</div></div>
   ${ed||d.memo?'<h4>備註</h4>':''}${ed?kcTa(c,'memo',d.memo,3,'選填'):d.memo?`<p style="margin:0;white-space:pre-wrap">${esc(d.memo)}</p>`:''}</div>`}
 /* 電訪頁最後一段：送出前核對，實習生判斷後送主管 */
-function kcPanel(c){if(!isHR()||rvLocked(c))return '';const has=kcHas(c),on=rcAi(),b1=rcBusy.has(c.id),b2=aiBusy.has('kc'+c.id),ed=view.kcEd===c.id,rc=c.ai?.rc;
-  return `<section class="card" id="kcp" data-kid="${c.id}"><div class="row"><h2>核對圖卡</h2>${b1?'<span class="small mute">AI 讀履歷中…</span>':b2?'<span class="small mute">AI 整理中…</span>':rc?AI_TAG:''}<span class="sp"></span>${rcCan(c)&&!rc?`<button class="s p" data-a="rcai" data-id="${c.id}" ${b1?'disabled':''}>用履歷產生</button>`:''}${has?`<button class="s" data-a="kcfill" data-id="${c.id}" ${b2||!on?'disabled':''}>依電訪更新</button>`:''}<button class="s" data-a="kced" data-id="${c.id}">${ed?'完成編輯':'編輯'}</button></div>
+function kcPanel(c){if(!isHR()||rvLocked(c))return '';const has=kcHas(c),on=rcAi(),b2=aiBusy.has('kc'+c.id),ed=view.kcEd===c.id;
+  return `<section class="card" id="kcp" data-kid="${c.id}"><div class="row"><h2>核對圖卡</h2>${b2?'<span class="small mute">AI 整理中…</span>':''}<span class="sp"></span>${has?`<button class="s" data-a="kcfill" data-id="${c.id}" ${b2||!on?'disabled':''}>依電訪更新</button>`:''}<button class="s" data-a="kced" data-id="${c.id}">${ed?'完成編輯':'編輯'}</button></div>
   ${kcBody(c,ed)}${recOf(c)?`<details class="zd"><summary><b>電訪紀錄</b></summary>${recView(c)}</details>`:''}</section>`}
 function kcRefresh(c){const sw=(id,h)=>{const p=document.getElementById(id);if(!p||p.dataset.kid!==c.id||p.contains(document.activeElement)||!h)return;
   const o=[...p.querySelectorAll('details[open]>summary')].map(x=>x.textContent.slice(0,4));p.outerHTML=h;document.getElementById(id).querySelectorAll('details>summary').forEach(x=>{if(o.includes(x.textContent.slice(0,4)))x.parentNode.open=true})};
   sw('kcp',kcPanel(c));sw('kcs',kcSend(c))}
-/* AI：依回答、逐字稿、履歷整理圖卡。只補沒有人改過的欄位；only='pc' 只重想推薦點與疑慮點 */
+/* AI：依回答、逐字稿整理圖卡，不看履歷。只補沒有人改過的欄位；only='pc' 只重想推薦點與疑慮點 */
 const kcTr={};
 /* 電訪紀錄：逐字稿太長就分段給 AI，再依主題合併。存在 c.call.rec */
 const recOf=c=>c.call?.rec&&c.call.rec.items?.length?c.call.rec:null;
@@ -69,11 +69,11 @@ async function recRun(id){const c=byId(id),t=String(c?.call?.tr||kcTr[id]||'').s
 function recView(c){const r=recOf(c);if(!r)return '';const K=[...new Set(r.items.map(x=>x.k))];
   return `<div class="recv">${isHR()?`<div class="row">${AI_TAG}</div>`:''}${K.map(k=>`<h4>${esc(k)}</h4><ul>${r.items.filter(x=>x.k===k).map(x=>`<li>${esc(x.t)}</li>`).join('')}</ul>`).join('')}</div>`}
 async function kcAI(id,o={}){const c=byId(id);if(!c)return;const un=t=>String(t||'').split(c.name).join(''),A=c.call?.answers||{},rec=recOf(c);
-  const answers=script(c).map(q=>({key:q.ai?q.q:q.key,text:un(A[q.id]?.text),pick:A[q.id]?.pick||''})).filter(x=>x.text||x.pick),d=kcOf(c);
+  const answers=script(c).map(q=>({key:q.ai?q.q:q.key,text:un(aiAns(c,A[q.id])),pick:A[q.id]?.pick||''})).filter(x=>x.text||x.pick),d=kcOf(c);
   /* 圖卡只依電訪得出：AI 整理的電訪紀錄＋電訪人員填的回答 */
-  const src=(rec?rec.items.map(x=>({k:x.k,t:x.t,s:x.s})):[]).concat(answers.length?answers.map(x=>({k:x.key,t:[x.pick,x.text].filter(Boolean).join('｜')})):rec?[]:(c.summary?.points||[]).map(x=>({k:'電訪重點',t:x}))).slice(0,120);
+  const src=(rec?rec.items.map(x=>({k:x.k,t:x.t,s:x.s})):[]).concat(answers.length?answers.map(x=>({k:x.key,t:[x.pick,x.text].filter(Boolean).join('｜')})):rec?[]:(c.summary?.points||[]).map(x=>({k:'電訪重點',t:rzOut(c,x)}))).slice(0,120);
   if(!src.length)throw new Error('還沒有電訪回答或逐字稿');
-  const r=await aiCall('/api/ai/card',{std:rb().pt,facts:src.map(x=>({k:x.k,t:un(x.t)})),...(o.only==='pc'?{card:KC_CRIT.map(([k,t])=>({項目:t,判斷:KC_M[d.m[k]][0],內容:un(d.v[k])}))}:{})});
+  const r=await aiCall('/api/ai/card',{std:rb().pt,facts:src.map(x=>({k:x.k,t:un(x.t)})),...(o.only==='pc'?{card:KC_CRIT.map(([k,t])=>({項目:t,判斷:KC_M[d.m[k]][0],內容:un(rzOut(c,d.v[k]))}))}:{})});
   const k=byId(id);if(!k)return;const q=k.kc||(k.kc={}),ed=q.ed||(q.ed={});
   if(o.only!=='pc'){q.v={...q.v};q.m={...q.m};KC_CRIT.concat(KC_INFO).forEach(([x])=>{if(!ed[x]&&r.v[x])q.v[x]=r.v[x];if(!ed['m_'+x]&&r.m[x]&&(r.v[x]||!d.v[x]))q.m[x]=r.m[x]})}
   if(o.only!=='pc'&&r.r)q.r=Object.fromEntries(Object.entries(r.r).map(([x,L])=>[x,L.map(i=>src[i]).filter(Boolean).map(y=>({t:y.t,s:y.s||''}))]));

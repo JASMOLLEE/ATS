@@ -13,5 +13,5 @@ ACT_PARTS.push(({b,c})=>({
    wkcopy(){navigator.clipboard.writeText(document.getElementById('wktext')?.textContent||'').then(()=>toast('已複製'),()=>toast('無法自動複製，請手動選取'))},
    rzsave(){const o=impRaw(),v=val('f-rzwho');if(!o||!v)return toast('請選擇這份履歷是誰的');let k=byId(v);
      if(v==='new'){const nm=val('f-rzname').trim();if(!nm)return toast('請輸入姓名');k=mk({id:uid('c'),name:nm,source:'104 主動邀約',owner:me.id});S.cands.unshift(k)}
-     if(!k)return;k.resume=o.url||k.resume;k.resumeText=o.text||k.resumeText;k.resumePrint=o.pr?1:0;log(k,'104 書籤：存入履歷');try{sessionStorage.removeItem('tlw-imp')}catch(e){}save();resAuto(k.id);rcIn(k.id);toast('已存入 '+k.name+' 的履歷');location.hash='cand-'+k.id},
+     if(!k)return;k.resume=o.url||k.resume;k.resumeText=o.text||k.resumeText;k.resumePrint=o.pr?1:0;log(k,'104 書籤：存入履歷');try{sessionStorage.removeItem('tlw-imp')}catch(e){}save();resAuto(k.id);toast('已存入 '+k.name+' 的履歷');location.hash='cand-'+k.id},
 }));

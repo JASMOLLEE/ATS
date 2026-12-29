@@ -12,6 +12,7 @@
     "test:flow": "node tests/flow.js",
     "test:bookmark": "node tests/bookmark.js",
     "test:resume": "node tests/resume.js",
+    "test:ai": "node tests/ai-guard.js",
     "test:ext": "node tests/ext.js"
   },
   "dependencies": {

@@ -8,7 +8,7 @@ function loadEnv(f){try{for(const l of fs.readFileSync(f,'utf8').split(/\r?\n/))
 loadEnv(path.join(DIR,'.env'));
 const E=process.env;
 const PORT=+E.PORT||8787,HOST=E.HOST||'127.0.0.1';
-const {PROVIDER,CFG,aiFill,aiSummary,aiReply,aiClassify,EXTRA,authed,transcribe,sttOn}=require('./ai-core');
+const {PROVIDER,CFG,aiFill,aiSummary,aiReply,aiClassify,EXTRA,resumeBlock,authed,transcribe,sttOn}=require('./ai-core');
 const SB_URL=(E.SUPABASE_URL||'');
 const ORIGINS=(E.ALLOW_ORIGIN||'').split(',').map(s=>s.trim()).filter(Boolean);
 const HTML=path.resolve(DIR,E.HTML_FILE||'../index.html');
@@ -27,7 +27,7 @@ const srv=http.createServer(async(r,res)=>{cors(r,res);const p=new URL(r.url,'ht
       if(!await authed(r))return send(res,401,{error:'請先登入'});
       if(r.method!=='POST')return send(res,405,{error:'POST only'});
       if(p==='/api/ai/transcribe'){const ch=[];let n=0;for await(const x of r){n+=x.length;if(n>5e6)return send(res,413,{error:'音檔片段太大'});ch.push(x)}const buf=Buffer.concat(ch);if(!buf.length)return send(res,400,{error:'沒有收到音檔'});return send(res,200,{text:await transcribe(buf)})}
-      const b=await readBody(r);
+      const b=await readBody(r);{const z=resumeBlock(p.slice(8),b);if(z)return send(res,403,{error:z})}
       if(p==='/api/ai/fill'){if(!b.transcript||!Array.isArray(b.questions))return send(res,400,{error:'缺少 transcript 或 questions'});return send(res,200,await aiFill(b))}
       if(p==='/api/ai/reply'){if(!b.message)return send(res,400,{error:'缺少 message'});return send(res,200,await aiReply(b))}
       if(p==='/api/ai/classify'){if(!Array.isArray(b.items))return send(res,400,{error:'缺少 items'});return send(res,200,await aiClassify(b))}

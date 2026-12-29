@@ -5,10 +5,10 @@ const hoOpen=c=>!!c.handoff&&!c.handoff.ack&&['invite','phone'].includes(c.stage
 const callHr=c=>{const a=c.callAppt,h=c.handoff;return a?(h&&h.to===c.owner&&h.t>(a.t||0)?c.owner:a.hr):c.stage==='phone'?c.owner:''};
 const ro=c=>{if(!c||!isHR())return false;const h=callHr(c);return !!h&&h!==me.id};
 const roMsg=c=>`這是 ${UN(callHr(c))} 的電訪，你只能看`;
-const RO_A=new Set(['callres','misscopy','setcb','clrcb','called','noans','savesum','toMgr','sendmgr','aifill','aisum','gensum','kcai','kcfill','recai','handoff','setlater','reject','delcand','offer','to-phone','to-onboard','done','setstart','laterback','rcset','rcdone','liveuse','rcai','refok','answas']);
+const RO_A=new Set(['callres','misscopy','setcb','clrcb','called','noans','savesum','toMgr','sendmgr','aifill','aisum','gensum','kcai','kcfill','recai','handoff','setlater','reject','delcand','offer','to-phone','to-onboard','done','setstart','laterback','rcset','rcdone','liveuse','refok','answas']);
 /* 改約、改派、取消是訊息班的工作，訊息班仍可做 */
 const RO_B=new Set(['editappt','rebook','apcancel','book']);
-const roAct=(c,a)=>ro(c)&&(RO_A.has(a)||RO_B.has(a)&&!isMsg()||a==='resumeadd'&&!!c.resumeText);
+const roAct=(c,a)=>ro(c)&&(RO_A.has(a)||RO_B.has(a)&&!isMsg()||(a==='resumeadd'||a==='resup')&&!!c.resumeText);
 const RO_F='[data-f],[data-fd],[data-pick],[data-ans],[data-judge],[data-ok],[data-doc],[data-kc],[data-gcid],[data-lpk],#f-status,#f-pts,#f-fit,#f-rec,#f-cmt,#f-todo,#f-reply,#f-start';
 const roBar=c=>ro(c)?`<div class="banner" id="robar" style="margin-bottom:12px"><div class="row"><span><b>${esc(UN(callHr(c)))} 的電訪，你只能看。</b>要修改請由負責的人處理，或先接手。</span><span class="sp"></span>${!rvLocked(c)&&c.stage==='phone'?`<button class="s" data-a="takecall" data-id="${c.id}">改由我接手</button>`:''}</div></div>`:'';
 /* 畫面畫好後，把別人的電訪欄位鎖住、收掉會改內容的按鈕 */

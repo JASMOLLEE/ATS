@@ -42,7 +42,7 @@ const session = u => ({ access_token: jwt(u), token_type: 'bearer', expires_in: 
   user: { id: u.id, aud: 'authenticated', role: 'authenticated', email: u.email, app_metadata: {}, user_metadata: {}, created_at: u.created_at } });
 
 const send = (res, code, obj) => { res.writeHead(code, { 'content-type': 'application/json', 'access-control-allow-origin': '*' }); res.end(obj === undefined ? '' : JSON.stringify(obj)) };
-const body = req => new Promise(r => { let s = ''; req.on('data', d => s += d); req.on('end', () => { try { r(s ? JSON.parse(s) : null) } catch (e) { r(null) } }) });
+const body = req => req._b ||= new Promise(r => { let s = ''; req.on('data', d => s += d); req.on('end', () => { try { r(s ? JSON.parse(s) : null) } catch (e) { r(null) } }) });
 
 const clients = new Set();
 const enc = (c, o) => c.v2 ? JSON.stringify([o.join_ref ?? null, o.ref ?? null, o.topic, o.event, o.payload]) : JSON.stringify(o);
@@ -62,6 +62,7 @@ const srv = http.createServer(async (req, res) => {
       res.writeHead(200, { 'content-type': q.endsWith('.mjs') ? 'text/javascript' : 'application/octet-stream' }); return res.end(require('fs').readFileSync(f));
     }
     if (p === '/api/ai/status') return send(res, 200, { ok: true, configured: true, provider: '本機模擬', model: '不是真的 AI', stt: false });
+    if (p.startsWith('/api/ai/') && req.method === 'POST') { const b = await body(req) || {}, z = require('../server/ai-core').resumeBlock(p.slice(8), b); if (z) return send(res, 403, { error: z }); }   // 和正式的一樣：履歷不收
     if (p === '/api/ai/classify' && req.method === 'POST') {   // 簡易規則假裝 AI，讓畫面可以測；真的 AI 請看 server/server.js
       const b = await body(req) || {};
       return send(res, 200, { items: (b.items || []).map(x => {
@@ -71,15 +72,12 @@ const srv = http.createServer(async (req, res) => {
         return { i: x.i, cat: no ? 3 : yes ? 4 : 2, reason: '（本機模擬）', prefer: '', agreed: '', human: false, humanNote: '', reply: no ? '您好，謝謝您撥空回覆，祝您工作順心，也希望未來有機會再與您交流！' : '' };
       }) });
     }
-    if (/^\/api\/ai\/(screen|interview|rejects|weekly)$/.test(p) && req.method === 'POST') {   // 固定樣板，只為了測畫面
+    if (/^\/api\/ai\/(interview|rejects|weekly)$/.test(p) && req.method === 'POST') {   // 固定樣板，只為了測畫面
       const b = await body(req) || {}, k = p.slice(8), M = '（本機模擬）';
-      if (k === 'screen') { const hit = (String(b.resume).match(/[^\n]*(?:業務|銷售|門市)[^\n]*/) || [''])[0].trim().slice(0, 40), C = [['exp', '面對客人、銷售或商品介紹經驗', 40, hit ? 'yes' : 'ask', hit], ['mode', '外勤到府、業績制或輪班經驗', 25, 'yes', M + '到府'], ['diy', '居家修繕、裝修、施工或相關商品背景', 20, 'ask', ''], ['care', '處理客人問題或客訴的具體例子', 15, 'ask', '']].map(([k, t, w, m, e]) => ({ k, t, w, m, e }));
-      return send(res, 200, { crit: C, score: Math.round(C.reduce((a, x) => a + x.w * (x.m === 'yes' ? 1 : .5), 0)), match: [M + '有客戶接觸經驗'], confirm: [M + '能否接受外勤到府'], reason: M + '背景相近，部分條件待確認', questions: [1, 2, 3].map(i => ({ q: `${M}依履歷追問第 ${i} 題？`, why: '履歷沒寫清楚' })) }) }
       if (k === 'interview') return send(res, 200, { questions: [1, 2, 3, 4].map(i => ({ q: `${M}面試追問第 ${i} 題？`, why: '電訪提到但不具體' })) });
       if (k === 'rejects') return send(res, 200, { n: b.items.length, themes: [{ title: M + '工作條件未確認', advice: '先問清楚外勤與輪班', fail: b.items.filter(x => x.kind !== 'ask').length, ask: b.items.filter(x => x.kind === 'ask').length }], checklist: [M + '外勤、輪班是否確認', M + '期望薪資是否填寫'] });
       return send(res, 200, { text: `${M}本期新增邀約 ${b.stats.本期.新增邀約} 人。`, odd: [] });
     }
-    if (p === '/api/ai/rcard' && req.method === 'POST') { const b = await body(req) || {}, L = String(b.resume).split('\n').map(x => x.trim()).filter(Boolean), g = r => L.find(x => r.test(x)) || ''; return send(res, 200, { v: { work: g(/\d\s*年/), exp: g(/業務|銷售|門市|專櫃/), mode: g(/到府|外勤|業績|輪班/), area: g(/希望地點/), diy: g(/修繕|水電|五金|系統櫃/) }, live: (m => m ? { county: m[1], dist: m[2] || '' } : null)(String(b.resume).match(/(?:目前住在|現居於)\s*([^\s，。]{2}[市縣])([^\s，。]{1,3}[區鄉鎮市])?/)), ta: g(/五金|家飾|系統櫃|修繕/) ? '3 居家產業' : g(/門市|專櫃/) ? '1 門市服務' : g(/業務|銷售/) ? '2 業務' : '' }) }
     if (p === '/api/ai/fill' && req.method === 'POST') {   // 逐字稿每一行含題目短標籤就填進去，例：「交通工具：有機車」
       const b = await body(req) || {}, answers = {};
       for (const q of b.questions || []) { const k = String(q.q).split('：')[0], l = String(b.transcript || '').split('\n').find(x => x.startsWith(k)); if (l) answers[q.id] = { text: l.replace(/^[^：:]*[：:]/, '').trim(), pick: q.opts && q.opts.includes('有') ? '有' : '', conf: .9 } }

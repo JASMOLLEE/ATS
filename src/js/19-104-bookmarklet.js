@@ -220,15 +220,15 @@ function resumePick(o){const hit=S.cands.filter(c=>(o.id104&&c.id104===o.id104)|
   <div style="white-space:pre-wrap;max-height:320px;overflow:auto;background:#faf7f2;border-radius:8px;padding:8px 12px" class="small">${esc(((o.head||'').slice(-120)+'\n…\n'+(o.text||'')))}</div><div class="acts" style="margin-top:12px"><button class="p" data-a="rzsave">存入履歷</button></div></section>`)}
 const impFind=x=>S.cands.find(c=>(x.id104&&c.id104===x.id104)||c.name===x.name);
 function importPage(tools){if(!tools){const o=impRaw();if(o&&o.m==='resume')return resumePick(o);impBackfill();const a=impqSync(),b=nrSweep();if(a||b)save()}const d=impData();
-  const setup=`<section class="card"><h2>一次設定：把「帶入特力屋ATS」加進書籤列</h2><ol style="margin:6px 0 0;padding-left:20px;line-height:1.9"><li>按 Ctrl+Shift+B（Mac 是 ⌘+Shift+B）顯示書籤列。</li><li>把下面橘色按鈕用滑鼠<b>拖到書籤列</b>。</li><li>到 104 的聊天頁、搜尋結果頁或單一履歷頁，<b>點一下書籤</b>。會跳出視窗說明這一頁能帶入什麼，按「開始」才會動作；頁面不對時會告訴你，不會讀取資料。聊天頁抓不到履歷的人，打開他的履歷頁再點一次。</li><li>書籤更新後，請刪掉舊書籤再拖一次。</li></ol>
+  const setup=`<section class="card"><h2>備用：把「帶入特力屋ATS」加進書籤列</h2><p class="small mute" style="margin:4px 0 0">平常用「上傳履歷」就好，要一次讀很多 104 對話時才需要。</p><ol style="margin:6px 0 0;padding-left:20px;line-height:1.9"><li>按 Ctrl+Shift+B（Mac 是 ⌘+Shift+B）顯示書籤列。</li><li>把下面橘色按鈕用滑鼠<b>拖到書籤列</b>。</li><li>到 104 的聊天頁、搜尋結果頁或單一履歷頁，<b>點一下書籤</b>。會跳出視窗說明這一頁能帶入什麼，按「開始」才會動作；頁面不對時會告訴你，不會讀取資料。聊天頁抓不到履歷的人，打開他的履歷頁再點一次。</li><li>書籤更新後，請刪掉舊書籤再拖一次。</li></ol>
    <p style="margin:12px 0 4px"><a class="btn p" id="bm" href="${esc(bmHref())}" style="display:inline-block;padding:10px 18px;background:#EC6C00;color:#fff;border-radius:8px;text-decoration:none;font-weight:700" onclick="alert('請用拖曳的，把這個按鈕拖到書籤列。');return false">＋ 帶入特力屋ATS</a></p></section>`;
-  const setup2=`<section class="card"><h2>詢問意願：一鍵填入聯絡內容</h2><ol style="margin:6px 0 0;padding-left:20px;line-height:1.9"><li>把下面按鈕拖到書籤列（同上，只做一次）。</li><li>在 104 對人選按「邀約」→「詢問意願」，視窗開啟後<b>點一下書籤</b>，聯絡內容會自動填好（姓名取自收件者）。</li><li>確認內容後，由你自己按 104 的「確認」送出。</li></ol>
+  const setup2=`<section class="card"><h2>備用：詢問意願，一鍵填入聯絡內容</h2><ol style="margin:6px 0 0;padding-left:20px;line-height:1.9"><li>把下面按鈕拖到書籤列（同上，只做一次）。</li><li>在 104 對人選按「邀約」→「詢問意願」，視窗開啟後<b>點一下書籤</b>，聯絡內容會自動填好（姓名取自收件者）。</li><li>確認內容後，由你自己按 104 的「確認」送出。</li></ol>
    <p style="margin:12px 0 4px"><a class="btn p" href="${esc(bm2Href())}" style="display:inline-block;padding:10px 18px;background:#EC6C00;color:#fff;border-radius:8px;text-decoration:none;font-weight:700" onclick="alert('請用拖曳的，把這個按鈕拖到書籤列。');return false">＋ 填入邀約訊息</a></p>
    <label class="small mute">邀約訊息範本（{姓名} 會換成收件者；改完按儲存後，需重新拖一次書籤）<textarea id="f-invtpl" rows="9">${esc(invTpl())}</textarea></label><div class="acts"><button data-a="invtplsave">儲存範本</button><button data-a="invtplreset">還原預設</button></div></section>`;
   const setup0=`<section class="card imprange"><h2>104 帶入範圍</h2><fieldset aria-label="抓哪些職缺">${impJobList().map(j=>`<label class="ck"><input type="checkbox" name="impjob" value="${esc(j)}" ${impJobs().includes(j)?'checked':''}> ${esc(j)}</label>`).join('')}<input id="f-impjob" aria-label="新增職缺" placeholder="新增職缺，例：士林店"></fieldset><select id="f-impdays" aria-label="抓最近幾天">${[...Array(14)].map((_,i)=>`<option value="${i+1}" ${impDays()===i+1?'selected':''}>最近 ${i+1} 天</option>`).join('')}</select><div class="acts"><button data-a="impdays">儲存</button></div></section>`;
   if(tools)return shell('tools',`<div class="hdr"><h1>功能設定</h1></div>${setup0}${setup}${setup2}`);
   const nt=d&&d.m==='resp'?impNote(d):'',nb=nt?`<div class="banner" style="margin-bottom:12px">${nt}</div>`:'';
-  if(!d||!d.list?.length)return shell('import',`<div class="hdr"><h1>104 一鍵帶入</h1><span class="sp"></span>${xBtn()}</div>${xBar()}${nb}${impBFBar()}${amLists()}`);
+  if(!d||!d.list?.length)return shell('import',`<div class="hdr"><h1>104 一鍵帶入</h1><span class="sp"></span>${xBtn()}<button class="p" data-a="newcand">上傳履歷</button></div>${xBar()}${nb}${impBFBar()}${amLists()}`);
   const sig=d.m==='resp'?d.list.map(x=>x.name+'|'+impText(x,impFind(x)).length).join(';'):'';
   if(d.m==='resp'&&impCls.sig!==sig){const res={};d.list.forEach((x,i)=>{const o=impCC.get(ccKey(x));if(o)res[i]={...o,i}});const all=Object.keys(res).length===d.list.length;impCls={sig,busy:!all,res,err:''};if(!all)setTimeout(()=>impRunCls(d,sig),0)}
   if(d.m==='resp')return impResp(d,nb);
@@ -246,7 +246,7 @@ function impResp(d,nb){
   impK=cats.map(k=>k.c);if(!impCls.busy)impAuto(d,impK);const G={4:[],2:[],3:[]};
   d.list.forEach((x,i)=>{const K=cats[i];G[K.c].push(amRow(x.name,x.snippet||x.progress,K.c,`data-i="${i}"`))});
   const er=impCls.busy?'<p class="small" style="margin:0 0 12px"><b>AI 正在判讀訊息…</b></p>':impCls.err?`<p class="small" style="margin:0 0 12px"><span style="color:#E60012">${impCls.bad&&impCls.bad.length<d.list.length?impCls.bad.length+' 位 AI 沒判讀成功（'+esc(impCls.bad.join('、'))+'），先用簡易規則。':'AI 分類失敗（'+esc(impCls.err)+'），已改用簡易規則。'}</span> <button type="button" data-a="impreclass">重新用 AI 分類</button></p>`:'';
-  return shell('import',`<div class="hdr"><h1>104 一鍵帶入</h1><span class="sp"></span>${xBtn()}<button data-a="impclear">清除清單</button></div>${xBar()}${nb}${impBFBar()}${amLists(G,new Set(cats.map(k=>k.e?.id).filter(Boolean)),er)}`)}
+  return shell('import',`<div class="hdr"><h1>104 一鍵帶入</h1><span class="sp"></span>${xBtn()}<button class="p" data-a="newcand">上傳履歷</button><button data-a="impclear">清除清單</button></div>${xBar()}${nb}${impBFBar()}${amLists(G,new Set(cats.map(k=>k.e?.id).filter(Boolean)),er)}`)}
 /* 同意時間、待確認的人自動建檔，出現在看板「邀約」；不接受電訪的不建。清單裡仍要由人回覆。
    別人帶入的先等 2 分鐘再補建，免得兩台電腦同時建出兩筆 */
 function impAuto(d,K){const T=d.list.filter((x,i)=>K[i]!==3&&x.name&&!impFind(x)&&d.list.filter(y=>y.name===x.name).length===1&&(impRaw()||!S.impq.some(q=>q.iq.name===x.name&&q.del.at>Date.now()-12e4)));
@@ -299,7 +299,7 @@ function impProfile(e,x){if(!e.ta&&x.aiTa&&TAS.includes(x.aiTa)){e.ta=x.aiTa;e.t
   /* 履歷上有手機號碼就帶入，電話班不用再自己找 */
   if(!String(e.phone||'').replace(/\D/g,'')){const t=String(x.resumeText||'').match(/(?:^|\D)(09\d{2})[-\s]?(\d{3})[-\s]?(\d{3})(?!\d)/);if(t)e.phone=t[1]+'-'+t[2]+'-'+t[3]}
   /* 履歷以 104 列印版為準：列印版會取代先前從履歷頁抓的；已有列印版就不會被履歷頁的內容蓋掉 */
-  if(x.resumeText&&(x.pr?x.resumeText!==e.resumeText:!(e.resumePrint&&e.resumeText)&&x.resumeText.length>(e.resumeText||'').length)){e.resumeText=x.resumeText;e.resumePrint=x.pr?1:0;rcIn(e.id)}}
+  if(x.resumeText&&(x.pr?x.resumeText!==e.resumeText:!(e.resumePrint&&e.resumeText)&&x.resumeText.length>(e.resumeText||'').length)){e.resumeText=x.resumeText;e.resumePrint=x.pr?1:0}}
 function impMake(x,d,decl){const e=impMake0(x,d,decl);if(e&&x.ck){e.chatAt=x.ck[1];e.chatRow=x.ck[0]}return e}
 function impMake0(x,d,decl){let e=impFind(x);const by=me.name;
   if(d.m==='accept'){if(!e)return null;const ca=e.callAppt;if(x.state==='接受'){if(ca&&ca.confirmed===false){ca.confirmed=true;if(e.status==='電訪暫定')e.status='已約電訪';log(e,'104：對方已接受邀約，電訪時間確認 '+fmt(ca.at))}else if(!ca){e.intent='yes';if(e.status!=='已約電訪')e.status='有意願，待約電訪';log(e,'104：對方已接受邀約，待登記電訪')}}else{log(e,'104：對方拒絕邀約');if(ca&&ca.confirmed===false)e.status='對方拒絕，請聯絡改時間'}return e}

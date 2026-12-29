@@ -1,29 +1,29 @@
 /* ---------- 電訪頁流程：聯絡資訊與備註 → 錄音與逐字稿 → 電訪題目（履歷有的先帶入當參考）→ 核對圖卡、送主管 ---------- */
-/* 履歷圖卡存在 c.ai.rc = {at,n,v:{圖卡欄位:文字}}。只當參考：沒有在電話中確認，就不算提到、不計分 */
+/* 履歷有寫的，依 104 履歷固定的欄位名稱與字詞，在這台電腦上抓原句（不交給 AI）。只當參考：沒有在電話中確認，就不算提到、不計分 */
 const RC_Q={q2:'work',q3:'exp',q22:'mode',q20:'heart',q8:'drive',q6:'field',q10:'diy',q7:'car',q11:'area',q12:'payNow',q13:'payWant',q14:'start'};
-const rcV=(c,k)=>c.ai?.rc?.v?.[k]||'';
+const RC_W={exp:/業務|銷售|門市|專櫃|櫃姐|導購|店員|客服|接待|服務人員|房仲/,mode:/外勤|到府|跑外|輪班|排班|早晚班|業績/,heart:/客訴|主動(協助|關心|幫)|滿意度|回頭客/,field:/外勤|到府|跑外|搬運|搬貨|體力/,drive:/業績|達標|達成率|獎金/,diy:/修繕|水電|裝潢|裝修|木工|油漆|五金|組裝|系統櫃|室內設計|施工|自己(動手|裝)/};
+function rzCard(text){const R=rzRows(text),v={},cut=s=>s.length>80?s.slice(0,79)+'…':s,lab=(...K)=>{for(const k of K){const x=R.find(([h,l])=>h==='l'&&l.startsWith(k)&&/^[\s:：　]/.test(l.slice(k.length)));if(x){const t=x[1].slice(k.length).replace(/^[\s:：　]+/,'').trim();if(t)return cut(t)}}return ''};
+  /* 希望條件、推薦人不是他做過的事，不拿來當經驗 */
+  let h='';const own=[],job=[];for(const [k,l] of R){if(k==='h'){h=l;continue}if(/^(求職條件|推薦人|履歷使用規範|教育背景|語文能力|附件)$/.test(h)||/^(希望|工作性質|上班時段|可上班日|最高學歷|居住地|聯絡|E-mail)/.test(l))continue;(h==='工作經歷'?job:own).push(l)}
+  const S1=job.concat(own).flatMap(l=>l.split(/(?<=[。；])/)).map(x=>x.replace(/^工作內容[\s　]*/,'').replace(/^\d+[.、]\s*/,'').trim()).filter(x=>x.length>=4);
+  for(const k in RC_W){const x=S1.find(s=>RC_W[k].test(s));if(x)v[k]=cut(x)}
+  const w=job.filter(l=>/\d\s*(年|個月)/.test(l)).slice(0,2).join('；')||lab('最近工作')||job[0];if(w)v.work=cut(w);
+  const pay=job.find(l=>/(月薪|薪資|底薪|時薪)[^\n]*\d/.test(l));
+  Object.entries({car:lab('自備車輛'),area:lab('希望地點'),payWant:lab('希望待遇'),start:lab('可上班日'),payNow:pay&&cut(pay)}).forEach(([k,t])=>{if(t)v[k]=t});return v}
+const rcM=new WeakMap(),rcOf=c=>{const t=String(c.resumeText||''),m=rcM.get(c);if(m&&m.t===t)return m.v;const v=t.trim()?rzCard(t):{};rcM.set(c,{t,v});return v};
+const rcV=(c,k)=>rcOf(c)[k]||'';
 const rcRef=(c,q)=>rcV(c,RC_Q[q]);
 const rcAi=()=>aiInfo.ok&&aiInfo.configured!==false;
-const rcCan=c=>isHR()&&!ro(c)&&!rvLocked(c)&&rcAi()&&String(c.resumeText||'').trim().length>=30;
-const rcBusy=new Set(),rcTried=new Set();
-async function rcRun(id){const c=byId(id);if(!c||rcBusy.has(id))return;rcBusy.add(id);
-  try{const t=c.resumeText,r=await aiCall('/api/ai/rcard',{resume:t.split(c.name).join('')}),k=byId(id);if(!k)return;
-    k.ai=Object.assign({},k.ai,{rc:{at:Date.now(),n:t.length,v:r.v||{},live:r.live||null}});if(TAS.includes(r.ta)&&(!k.ta||k.taAi)){k.ta=r.ta;k.taAi=1}log(k,'AI 依履歷整理圖卡','AI');save()}
-  finally{rcBusy.delete(id)}}
-/* 負責的人打開電訪頁就自動做一次；履歷更新過會重做。正在打字時先不重畫 */
-function rcAuto(c){const rc=c.ai?.rc,key=c.id+(c.resumeText||'').length;if(callHr(c)!==me.id||!rcCan(c)||rc&&rc.n===c.resumeText.length||rcTried.has(key))return;
-  rcTried.add(key);rcRun(c.id).catch(e=>console.warn('rcard',e.message)).finally(laterRender);}
-/* 履歷一進系統就排隊讀，一次兩份。讀過同一份的不重讀；關掉網頁沒讀到的，負責的人打開電訪頁時會補讀 */
-const rcQ=[];let rcN=0;
-function rcIn(id){if(!rcQ.includes(id))rcQ.push(id);setTimeout(rcPump,300)}
-function rcPump(){if(!rcAi())return;while(rcN<2&&rcQ.length){const c=byId(rcQ.shift()),key=c&&c.id+(c.resumeText||'').length;if(!c||!rcCan(c)||c.ai?.rc?.n===c.resumeText.length||rcTried.has(key))continue;
-  rcTried.add(key);rcN++;rcRun(c.id).catch(e=>console.warn('rcard',e.message)).finally(()=>{rcN--;laterRender();rcPump()})}}
-/* TA 族群：AI 依履歷先填（c.taAi=1），送主管的視窗裡由人確認，沒選不能送 */
-const taField=c=>`<label>TA 族群（請確認）<select name="ta" id="f-sta">${opts(TAS,c.ta,'請選擇')}</select>${c.ta&&c.taAi?'<span class="small mute">AI 依履歷先填的，不對請改。</span>':''}</label>`;
+/* 送 AI 的電訪回答：從履歷帶入再確認的不送原句，只說「和履歷一樣」 */
+const RZ_SAME='和履歷寫的一樣，電話中已確認';
+const rzOut=(c,t)=>{const s=rzNm(t);if(!s)return t||'';const hit=Object.values(rcOf(c)).concat(Object.values(c.ai?.rc?.v||{})).map(rzNm).filter(Boolean).some(r=>{if(r.length<=8)return r.length>3&&s.includes(r);for(let i=0;i+8<=r.length;i++)if(s.includes(r.slice(i,i+8)))return true;return false});return hit?RZ_SAME:t};
+const aiAns=(c,a)=>a?.conf!=null?a.text||'':rzOut(c,a?.text);/* 有 conf 的是依逐字稿寫的，不是履歷 */
+/* TA 族群：由人選；104 對話分類時 AI 可能先填（c.taAi=1），送主管的視窗裡由人確認，沒選不能送 */
+const taField=c=>`<label>TA 族群（請確認）<select name="ta" id="f-sta">${opts(TAS,c.ta,'請選擇')}</select>${c.ta&&c.taAi?'<span class="small mute">系統先填的，不對請改。</span>':''}</label>`;
 const taSave=(c,v)=>{if(!TAS.includes(v)){toast('請先選 TA 族群');return false}const was=c.ta;c.ta=v;delete c.taAi;if(was!==v)log(c,'TA 族群：'+(was||'未分類')+' → '+v);return true};
 const resUrlBtn=c=>{const u=resumeUrl(c);return /^https?:\/\//i.test(u)?`<a class="btn s" href="${esc(u)}" target="_blank" rel="noopener noreferrer">開 104</a>`:''};
-/* 履歷一律由 104 書籤抓；沒抓到只說明怎麼抓 */
-const resBtn=c=>resCan()&&(resHas(c)||c.resumeText)?`<button class="s" data-a="pdfres" data-id="${c.id}">下載履歷</button>`:'<span class="pill r" title="在 104 打開他的履歷，按一次書籤就會抓進來">還沒抓到履歷</span>';
+/* 沒有履歷就直接在這裡上傳 104 下載的 PDF */
+const resBtn=c=>resCan()&&(resHas(c)||c.resumeText)?`<button class="s" data-a="pdfres" data-id="${c.id}">下載履歷</button>`:isHR()?`<button class="s p" data-a="resup" data-id="${c.id}">上傳履歷</button>`:'<span class="pill r">還沒有履歷</span>';
 const resLine=c=>`<div class="row resl">${resBtn(c)}${resUrlBtn(c)}</div>`;
 /* 最上面：打電話要用的都在這裡 */
 /* 只放 104 履歷頁；沒有履歷連結就不放，不拿聊天頁頂替 */

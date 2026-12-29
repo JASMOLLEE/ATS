@@ -12,6 +12,7 @@
 
 ## 二、絕對不要做
 - 不要提交或印出任何金鑰、`.env`、`server/.env`、真實應徵者資料、Excel／CSV 備份檔。`.gitignore` 已擋，不要用 `git add -f` 繞過。
+- **履歷一律不交給 AI**（專案擁有者 2026-12-29 指定）：履歷只用程式規則在使用者電腦上擷取（`rzParse`、`rzCard`）。不可新增會把履歷內容送給模型的端點或欄位；伺服器 `resumeBlock`、網頁 `aiCall` 兩道擋下不可移除，改 AI 相關程式後要跑 `npm run test:ai`。
 - 不要連正式 Supabase 或正式 AI；本機一律用 `npm run dev` 的假資料。要新情境就改 `dev/seed.js`。
 - 前端只可用 anon／publishable key，絕不可用 service_role。AI 金鑰只放環境變數（`server/.env`、Cloudflare Secret）。
 - 不要改、不要提交 `index.html`（自動產生的成品，合併後由 CI 重建）。
