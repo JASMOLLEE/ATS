@@ -46,15 +46,23 @@ function allFree(){const out=[],now=Date.now(),t0=dayStart(now);for(let d=0;d<10
 /* 對方最新的話像婉拒：歸在「不接受電訪」。舊資料裡人工移回待確認的（notDecl）不算 */
 const amDecl=c=>!c.notDecl&&!!c.lastReply&&impDecl(c.lastReply.text);
 const amPick=c=>c.sentSlotsAt&&c.offeredSlots?.length&&c.lastReply?inferSlot(c.lastReply.text,c.offeredSlots)?.t||0:0;
-const amRow=(name,say,k,at)=>`<tr><td><b>${esc(name)}</b></td><td>${esc(String(say||'—').slice(0,120))}</td><td><div class="row" style="gap:6px;flex-wrap:wrap"><button type="button" class="s ${k?'p':''}" data-a="impfull" ${at}>${k===4?'看訊息並登記':k?'看訊息並回覆':'看訊息'}</button></div></td></tr>`;
+/* 我方回覆後對方超過 NR_D 天沒回：移出清單，紀錄進歷史人選庫「可再聯絡」，不刪資料（2026-12-29 使用者指定 7 天）。
+   noReply.said＝當時對方說到哪裡，104 帶入時沒有新訊息就不再抓 */
+const NR_D=7;
+const nrWait=c=>{const n=Math.floor((Date.now()-c.sentSlotsAt)/D);return n?`已回覆 ${n} 天`:'今天回覆的'};
+function nrSweep(){const now=Date.now();let n=0;for(const c of S.cands){if(c.stage!=='invite'||c.intent!=='yes'||c.callAppt||!c.sentSlotsAt||c.lastReply||c.callback>now||now-c.sentSlotsAt<NR_D*D)continue;
+  const h=(c.msgHist||[]).slice(-1)[0];c.noReply={at:now,said:h?impKey({full:h.text}):''};c.prevStage='invite';c.stage='reject';c.rejAt=now;c.status='已結案';c.offeredSlots=[];c.offeredHr={};c.pendSlots=[];
+  c.reject={reason:'無法聯繫',note:`我方回覆後滿 ${NR_D} 天沒有回覆`,cat:'',hrCat:''};log(c,`滿 ${NR_D} 天沒回，自動移到歷史人選庫（可再聯絡）`);n++}return n}
+const amRow=(name,say,k,at,wait)=>`<tr><td><b>${esc(name)}</b></td><td>${esc(String(say||'—').slice(0,120))}${wait?`<div class="small mute">${wait}</div>`:''}</td><td><div class="row" style="gap:6px;flex-wrap:wrap"><button type="button" class="s ${k?'p':''}" data-a="impfull" ${at}>${k===4?'看訊息並登記':k?'看訊息並回覆':'看訊息'}</button></div></td></tr>`;
 /* 三類放同一份清單：同意時間在最前面、待確認、不接受電訪。G＝這次書籤抓到的列；我們回過而對方還沒回的，也在待確認，排在最下面 */
 function amLists(G,skip,top=''){const act=S.cands.filter(c=>c.intent==='yes'&&c.stage==='invite'&&!c.callAppt&&!c.amSkip&&!skip?.has(c.id)).sort((a,b)=>(a.lastReply?.at||0)-(b.lastReply?.at||0)),W=act.filter(c=>c.sentSlotsAt&&!c.lastReply),dl=S.cands.filter(c=>c.stage==='reject'&&c.reject?.reason==='訊息婉拒').sort((a,b)=>(b.firstReply||0)-(a.firstReply||0));
   const R={4:[...(G?.[4]||[])],2:[...(G?.[2]||[])],3:[...(G?.[3]||[])]},at=c=>`data-am="${c.id}"`,say=c=>c.reject?.note||c.lastReply?.text;
   act.forEach(c=>{if(c.sentSlotsAt&&!c.lastReply)return;if(amDecl(c))return R[3].push(amRow(c.name,say(c),3,at(c)));const k=amPick(c)?4:2;R[k].push(amRow(c.name,say(c),k,at(c)))});
-  W.sort((a,b)=>a.sentSlotsAt-b.sentSlotsAt).forEach(c=>R[2].push(amRow(c.name,chatLastTheirs((c.msgHist||[]).slice(-1)[0]?.text),0,at(c))));
+  W.sort((a,b)=>a.sentSlotsAt-b.sentSlotsAt).forEach(c=>R[2].push(amRow(c.name,chatLastTheirs((c.msgHist||[]).slice(-1)[0]?.text),0,at(c),nrWait(c))));
   dl.forEach(c=>{if(!c.reject.replied&&!c.endSeen&&!skip?.has(c.id))R[3].push(amRow(c.name,say(c),3,at(c)))});
   const KT={4:'同意時間',2:'待確認',3:'不接受電訪'},body=[4,2,3].filter(k=>R[k].length).map(k=>`<tr class="grp"><td colspan="3"><b>${KT[k]}（${R[k].length}）</b></td></tr>${R[k].join('')}`).join('');
-  return `<section class="card" style="margin-bottom:16px">${top}${body?`<div class="tw"><table class="stack imt"><thead><tr><th>姓名</th><th>對方說</th><th></th></tr></thead><tbody>${body}</tbody></table></div>`:'<p class="small mute" style="margin:0">沒有要回的人。到 104「聯絡」頁點書籤，會自動讀取對話並由 AI 分類。</p>'}</section>`}
+  const hint=W.length?`<p class="small mute" style="margin:0 0 8px">我方回覆後滿 ${NR_D} 天沒回，會從清單移除（紀錄保留在歷史人選庫「可再聯絡」，有新訊息才會再抓）。</p>`:'';
+  return `<section class="card" style="margin-bottom:16px">${top}${hint}${body?`<div class="tw"><table class="stack imt"><thead><tr><th>姓名</th><th>對方說</th><th></th></tr></thead><tbody>${body}</tbody></table></div>`:'<p class="small mute" style="margin:0">沒有要回的人。到 104「聯絡」頁點書籤，會自動讀取對話並由 AI 分類。</p>'}</section>`}
 
 /* ---------- 實習生首頁（只留今日電訪與待辦） ---------- */
 

@@ -47,6 +47,10 @@ function make(now = Date.now(), opt = {}) {
     // 和陳大文同一支電話：看「可能重複」；兩人分別 9 天、4 天沒動作
     C('林美玲', { owner: P.m1, status: '已傳邀約', phone: '0910137211', contactAt: now - 4 * D, createdAt: now - 4 * D }),
     C('黃志豪', { owner: P.m1, intent: 'yes', status: '有意願，待約電訪', firstReply: now - 2 * H, replyTime: true, lastReply: { text: '平日晚上六點後都可以', at: now - 2 * H }, respKind: '有意願' }),
+    C('測試等一天', { owner: P.m1, intent: 'yes', status: '已回覆，待對方回覆', sentSlotsAt: now - 1 * D, firstReply: now - 2 * D, msgHist: [{ at: now - 1 * D, text: '對方：平日早上可以聯絡\n我方：好的，確認後再回覆您' }] }),
+    C('測試等三天', { owner: P.m1, intent: 'yes', status: '已回覆，待對方回覆', sentSlotsAt: now - 3 * D, firstReply: now - 4 * D, msgHist: [{ at: now - 3 * D, text: '對方：平日早上可以聯絡\n我方：好的，確認後再回覆您' }] }),
+    C('測試等六天', { owner: P.m1, intent: 'yes', status: '已回覆，待對方回覆', sentSlotsAt: now - 6 * D, firstReply: now - 7 * D, msgHist: [{ at: now - 6 * D, text: '對方：平日早上可以聯絡\n我方：好的，確認後再回覆您' }] }),
+    C('測試超過七天', { owner: P.m1, intent: 'yes', status: '已回覆，待對方回覆', sentSlotsAt: now - 9 * D, firstReply: now - 10 * D, msgHist: [{ at: now - 9 * D, text: '對方：平日早上可以聯絡\n我方：好的，確認後再回覆您' }] }),
     C('吳佩珊', { owner: P.m1, intent: 'yes', status: '有意願，待約電訪', sentSlotsAt: now - 5 * H, offeredSlots: [at(1, 14, 0)], pendSlots: [at(1, 14, 0)], firstReply: now - 6 * H, respKind: '有意願' }),
     C('蔡宗翰', { owner: P.m1, intent: 'yes', status: '有意願，待約電訪', firstReply: now - 30 * 60e3, respKind: '有意願' }),
     // 電訪階段

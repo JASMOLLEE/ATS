@@ -152,7 +152,8 @@ const impKey=x=>{const L=thLines(x.full||x.thread);return L.length?L.slice(-2).j
 const impSeen=(e,x)=>{const k=impKey(x);if(!k||e.endSeen===k)return true;return (e.msgHist||[]).some(h=>{const L=thLines(h.text);return L.length?L.join('｜').endsWith(k):String(h.text).includes(k)})};
 /* 對方婉拒、我們也回過了：看最後一則是不是我方，再看對方最後一則是不是婉拒 */
 const declDone=x=>/^我方：/.test(String(x.full||'').trim().split('\n').pop())&&(NO_PG.test(x.progress||'')||impDecl(chatLastTheirs(x.full)));
-const impEnded=(x,e)=>{if(impKeep.has(x.name))return '';const dd=declDone(x);if(e&&dd&&(e.stage==='reject'||e.stage==='invite'&&!e.callAppt&&!e.notDecl))return '婉拒且已回覆';if(e)return e.stage==='reject'||e.stage==='later'&&!(e.recontact&&e.recontact<=Date.now())?(impSeen(e,x)?'系統已結束':''):'';
+const impEnded=(x,e)=>{if(impKeep.has(x.name))return '';const dd=declDone(x);if(e&&dd&&(e.stage==='reject'||e.stage==='invite'&&!e.callAppt&&!e.notDecl))return '婉拒且已回覆';if(e?.noReply&&e.stage==='reject')return impKey(x)&&impKey(x)!==e.noReply.said?'':'系統已結束';
+  if(e)return e.stage==='reject'||e.stage==='later'&&!(e.recontact&&e.recontact<=Date.now())?(impSeen(e,x)?'系統已結束':''):'';
   const d=S.trash.find(c=>x.id104&&c.id104===x.id104||c.name===x.name);if(d)return '已刪除';
   return dd?'婉拒且已回覆':''};
 /* 婉拒原因用對方的話粗分，分不出來就留空給人選 */
@@ -187,7 +188,7 @@ function resumePick(o){const hit=S.cands.filter(c=>(o.id104&&c.id104===o.id104)|
   <label style="display:block;margin-top:8px">新候選人姓名（選「建立新候選人」才要填）<input id="f-rzname"></label><p class="small mute">${one?'已依履歷上的姓名自動選好，請核對。':'系統沒有對到唯一的人，請自己選。'}</p>
   <div style="white-space:pre-wrap;max-height:320px;overflow:auto;background:#faf7f2;border-radius:8px;padding:8px 12px" class="small">${esc(((o.head||'').slice(-120)+'\n…\n'+(o.text||'')))}</div><div class="acts" style="margin-top:12px"><button class="p" data-a="rzsave">存入履歷</button></div></section>`)}
 const impFind=x=>S.cands.find(c=>(x.id104&&c.id104===x.id104)||c.name===x.name);
-function importPage(tools){if(!tools){const o=impRaw();if(o&&o.m==='resume')return resumePick(o);impBackfill();if(impqSync())save()}const d=impData();
+function importPage(tools){if(!tools){const o=impRaw();if(o&&o.m==='resume')return resumePick(o);impBackfill();const a=impqSync(),b=nrSweep();if(a||b)save()}const d=impData();
   const setup=`<section class="card"><h2>一次設定：把「帶入特力屋ATS」加進書籤列</h2><ol style="margin:6px 0 0;padding-left:20px;line-height:1.9"><li>按 Ctrl+Shift+B（Mac 是 ⌘+Shift+B）顯示書籤列。</li><li>把下面橘色按鈕用滑鼠<b>拖到書籤列</b>。</li><li>到 104 的聊天頁、搜尋結果頁或單一履歷頁，<b>點一下書籤</b>，就會在這個系統開啟確認頁。聊天頁會一併抓履歷；抓不到的人，打開他的履歷頁再點一次。</li><li>書籤更新後，請刪掉舊書籤再拖一次。</li></ol>
    <p style="margin:12px 0 4px"><a class="btn p" id="bm" href="${esc(bmHref())}" style="display:inline-block;padding:10px 18px;background:#EC6C00;color:#fff;border-radius:8px;text-decoration:none;font-weight:700" onclick="alert('請用拖曳的，把這個按鈕拖到書籤列。');return false">＋ 帶入特力屋ATS</a></p></section>`;
   const setup2=`<section class="card"><h2>詢問意願：一鍵填入聯絡內容</h2><ol style="margin:6px 0 0;padding-left:20px;line-height:1.9"><li>把下面按鈕拖到書籤列（同上，只做一次）。</li><li>在 104 對人選按「邀約」→「詢問意願」，視窗開啟後<b>點一下書籤</b>，聯絡內容會自動填好（姓名取自收件者）。</li><li>確認內容後，由你自己按 104 的「確認」送出。</li></ol>
