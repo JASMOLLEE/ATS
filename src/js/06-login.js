@@ -8,7 +8,7 @@ function login(){const need=!cfg.url||!cfg.key;
  ${need?`<p class="mute small" style="margin:0">第一次使用：填入 Supabase 專案網址與 anon（publishable）key，只會存在這台瀏覽器。也可以直接寫進檔案開頭的 SUPABASE_URL／SUPABASE_ANON_KEY。</p>
  <label>專案網址<input id="f-url" placeholder="https://xxxx.supabase.co" value="${esc(cfg.url)}"></label><label>anon key<input id="f-key" value="${esc(cfg.key)}"></label>
  <p id="lerr" role="alert" style="color:var(--ald);margin:0;font-weight:700"></p><button class="p" data-a="savecfg" style="min-height:44px">儲存並繼續</button>`
- :`${loginList.length?`<label>我是<select id="f-who">${loginList.map(r=>`<option value="${esc(r.email)}"${r.email===(localStorage.getItem('ats_last')||'')?' selected':''}>${esc(r.name)}（${ROLE_N[r.role]||r.role}）</option>`).join('')}</select></label>`:''}
+ :`${loginList.length?`<fieldset id="f-who" class="whopick"><legend>我是</legend>${loginList.map(r=>`<label><input type="radio" name="who" value="${esc(r.email)}"${r.email===(localStorage.getItem('ats_last')||'')?' checked':''}><span><b>${esc(r.name)}</b><small>${ROLE_N[r.role]||r.role}</small></span></label>`).join('')}</fieldset>`:''}
  ${loginList.length?'':'<label>Email<input id="f-acct" type="email" autocomplete="username"></label>'/* 名單讀不到時才用 Email，不然會沒辦法登入 */}<label>${loginList.length?'團隊通關碼':'密碼'}<input id="f-pw" type="password" autocomplete="current-password"></label>
  <p id="lerr" role="alert" style="color:var(--ald);margin:0;font-weight:700">${esc(authMsg||(window.supabase?'':'無法載入連線元件'))}</p>
  <button class="p" data-a="dologin" style="min-height:44px">登入</button>

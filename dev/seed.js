@@ -5,7 +5,7 @@ const PW = 'ats2026'; // 所有測試帳號共用的「團隊通關碼」
 const P = {
   mgr: '00000000-0000-4000-8000-000000000001',
   p1: '00000000-0000-4000-8000-000000000011', p2: '00000000-0000-4000-8000-000000000012',
-  m1: '00000000-0000-4000-8000-000000000021',
+  m1: '00000000-0000-4000-8000-000000000021', m2: '00000000-0000-4000-8000-000000000022',
   dir: '00000000-0000-4000-8000-000000000031', adm: '00000000-0000-4000-8000-000000000041',
 };
 const profiles = [
@@ -13,6 +13,7 @@ const profiles = [
   { id: P.p1, name: '王小明', role: 'hr', base: 'phone', email: 'phone1@dev.local' },
   { id: P.p2, name: '李小華', role: 'hr', base: 'phone', email: 'phone2@dev.local' },
   { id: P.m1, name: '陳小芳', role: 'hr', base: 'msg', email: 'msg1@dev.local' },
+  { id: P.m2, name: 'karen', role: 'hr', base: 'msg', email: 'msg2@dev.local' },
   { id: P.dir, name: '測試總監', role: 'dir', base: 'phone', email: 'dir@dev.local' },
   { id: P.adm, name: '測試管理員', role: 'adm', base: 'phone', email: 'admin@dev.local' },
 ].map(p => ({ ...p, active: true, created_at: new Date().toISOString() }));
