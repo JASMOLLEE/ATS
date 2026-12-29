@@ -36,7 +36,7 @@ function chkRows(rows,now=Date.now()){const cnt={};rows.forEach(r=>cnt[r.n]=(cnt
 addEventListener('message',ev=>{if(!CHK||ev.origin!=='https://vip.104.com.tw'||ev.data?.ats!=='check'||!Array.isArray(ev.data.rows)||!ev.source)return;
   const re=o=>ev.source.postMessage({ats:'checked',...o},ev.origin);
   if(!me){if(document.getElementById('f-pw'))re({state:'login'});return}/* 還在載入就先不回，書籤會再問 */
-  if(!loaded)return;if(!isHR())return re({state:'role'});re({state:'ok',days:impDays(),need:chkRows(ev.data.rows),wait:(impRaw()?0:impData()?.list?.length)||0})});
+  if(!loaded)return;if(!isHR())return re({state:'role'});re({state:'ok',days:impDays(),jobs:impJobs(),need:chkRows(ev.data.rows),wait:(impRaw()?0:impData()?.list?.length)||0})});
 /* 書籤這次讀過的每一列：姓名 → [最後訊息, 讀的時間] */
 const ckMap=o=>Object.fromEntries((o.seen||[]).map(([n,t,x,at])=>[n,[ckRow(t,x,at).say.slice(0,160),at]]));
 /* 記下看過了。清單上還沒處理的人存在 S.impq（impqSync），不在這裡記；提醒「已約好但像婉拒」的人也不記 */
