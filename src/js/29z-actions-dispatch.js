@@ -7,7 +7,7 @@ document.addEventListener('click',e=>{
   {const k=(b.dataset.id&&byId(b.dataset.id))||c;if(roAct(k,a)){e.preventDefault();toast(roMsg(k));return}}
   if(A[a]){e.preventDefault&&a!=='poolview'&&e.preventDefault();A[a]()}
 });
-document.addEventListener('toggle',e=>{if(e.target.id==='fltd')view.fo=e.target.open;if(e.target.id==='goalb')goalOpen=e.target.open},true);
+document.addEventListener('toggle',e=>{if(e.target.id==='goalb')goalOpen=e.target.open},true);
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='f-pw')document.querySelector('[data-a=dologin]')?.click()});
 document.addEventListener('change',e=>{const t=e.target;const c=cur();
   if(t.id==='f-lwho'){view.lw=t.value;view.lmax=100;render();return}
@@ -17,7 +17,7 @@ document.addEventListener('change',e=>{const t=e.target;const c=cur();
   if(t.dataset.f&&c){c[t.dataset.f]=t.value;if(t.dataset.f==='ta')delete c.taAi;save();if(t.dataset.f==='jobType')render();return}
   if(t.dataset.fd&&c){c[t.dataset.fd]=t.value?parseDate(t.value):null;save();return}
   if(t.dataset.pick&&c){const a=c.call.answers[t.dataset.pick]||(c.call.answers[t.dataset.pick]={text:'',pick:''});a.pick=t.value;save();return}
-  if(t.id==='f-scope'||t.id==='f-ch'||t.id==='f-type'||t.id==='f-src'){view[t.id.slice(2)]=t.value;save();render();return}
+  if(t.id==='f-scope'){view[t.id.slice(2)]=t.value;save();render();return}
   if(t.id==='f-status'&&c){log(c,`狀態：${c.status} → ${t.value}`);c.status=t.value;save();render();return}
   if(t.dataset.doc!==undefined&&c){const d=DOCS[+t.dataset.doc];c.onboard.docs[d]=t.checked;log(c,(t.checked?'勾選文件：':'取消文件：')+d);save();render();return}
   if(t.id==='f-cid'){document.getElementById('newc').style.display=t.value==='new'?'grid':'none';return}

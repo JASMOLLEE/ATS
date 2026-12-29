@@ -27,7 +27,7 @@ async function enter(user,fresh){
   const p=USERS.find(u=>u.id===user.id);
   if(!p){authMsg=`帳號 ${user.email} 還沒有設定角色，請管理者在 Supabase 的 profiles 表新增這個人。`;loaded=false;await sb.auth.signOut();me=null;await loadRoster();render();return}
   me={...p};if(me.role==='hr'){let s='';try{s=localStorage.getItem(SKEY)||''}catch(e){}me.shift=s||me.base}
-  authMsg='';ssStart(me.id,fresh);aiCheck().then(()=>{if(/^(phone|cand|card)/.test(location.hash.slice(1)))render()});if(me.role!=='dir'){if(applyOffers())save();if(audStamp())save();if(nrSweep())save();if(migQ())save();if(trSweep())save();if(!synced.app_kv.size)push(true)}view.ch=defCh();listen();audPurge();if(!location.hash)location.hash=land();render()}
+  authMsg='';ssStart(me.id,fresh);aiCheck().then(()=>{if(/^(phone|cand|card)/.test(location.hash.slice(1)))render()});if(me.role!=='dir'){if(applyOffers())save();if(audStamp())save();if(nrSweep())save();if(migQ())save();if(trSweep())save();if(!synced.app_kv.size)push(true)}listen();audPurge();if(!location.hash)location.hash=land();render()}
 const byId=id=>S.cands.find(c=>c.id===id);
 const log=(c,text,by)=>{c.timeline.unshift({t:Date.now(),by:by||me?.name||'系統',text})};
 const toast=m=>{const de=document.getElementById('dlgerr');if(de&&document.getElementById('dlg').open)de.textContent=m;const t=document.getElementById('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),2400)};
@@ -47,5 +47,4 @@ const isMgr=()=>me?.role==='mgr'||me?.role==='adm';
 const isAdm=()=>me?.role==='adm';
 const isDir=()=>me?.role==='dir';
 const ROLE_N={hr:'實習生',mgr:'主管',dir:'總監',adm:'管理員'};
-const defCh=()=>isHR()?(isMsg()?'msg':'phone'):'';
 

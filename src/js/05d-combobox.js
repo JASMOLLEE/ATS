@@ -1,6 +1,6 @@
 /* ---------- 可打字的下拉：select 畫好後換成輸入框＋清單，選了再回寫 select 並觸發 change ---------- */
 /* 選項 5 個以上（含彈出視窗裡的）自動套用；CBX 是一定要套用的。不套用：手機頁籤、看板「移到」，或加 data-nocb。option 加 data-zero＝平常不列、打字才找得到 */
-const CBX=['f-lc','f-ls','f-scope','f-ch','f-type','f-src','f-fst','f-ftag','f-fany','f-lwho','f-rgsel'],CB_NO='.msel,.kmv,.cbs,[data-nocb],[multiple]',CB_MIN=5;
+const CBX=['f-lc','f-ls','f-scope','f-fst','f-ftag','f-fany','f-lwho','f-rgsel'],CB_NO='.msel,.kmv,.cbs,[data-nocb],[multiple]',CB_MIN=5;
 const cbTxt=o=>o.textContent.replace(/（[^）]*）$/,'').trim();
 let cbN=0,cbMute=false;
 /* 第一個選項是「全部…」「請選…」時當成提示字，其他情況顯示選到的文字 */

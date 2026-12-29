@@ -898,7 +898,7 @@ async function enter(user,fresh){
   const p=USERS.find(u=>u.id===user.id);
   if(!p){authMsg=`帳號 ${user.email} 還沒有設定角色，請管理者在 Supabase 的 profiles 表新增這個人。`;loaded=false;await sb.auth.signOut();me=null;await loadRoster();render();return}
   me={...p};if(me.role==='hr'){let s='';try{s=localStorage.getItem(SKEY)||''}catch(e){}me.shift=s||me.base}
-  authMsg='';ssStart(me.id,fresh);aiCheck().then(()=>{if(/^(phone|cand|card)/.test(location.hash.slice(1)))render()});if(me.role!=='dir'){if(applyOffers())save();if(audStamp())save();if(nrSweep())save();if(migQ())save();if(trSweep())save();if(!synced.app_kv.size)push(true)}view.ch=defCh();listen();audPurge();if(!location.hash)location.hash=land();render()}
+  authMsg='';ssStart(me.id,fresh);aiCheck().then(()=>{if(/^(phone|cand|card)/.test(location.hash.slice(1)))render()});if(me.role!=='dir'){if(applyOffers())save();if(audStamp())save();if(nrSweep())save();if(migQ())save();if(trSweep())save();if(!synced.app_kv.size)push(true)}listen();audPurge();if(!location.hash)location.hash=land();render()}
 const byId=id=>S.cands.find(c=>c.id===id);
 const log=(c,text,by)=>{c.timeline.unshift({t:Date.now(),by:by||me?.name||'系統',text})};
 const toast=m=>{const de=document.getElementById('dlgerr');if(de&&document.getElementById('dlg').open)de.textContent=m;const t=document.getElementById('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),2400)};
@@ -918,7 +918,6 @@ const isMgr=()=>me?.role==='mgr'||me?.role==='adm';
 const isAdm=()=>me?.role==='adm';
 const isDir=()=>me?.role==='dir';
 const ROLE_N={hr:'實習生',mgr:'主管',dir:'總監',adm:'管理員'};
-const defCh=()=>isHR()?(isMsg()?'msg':'phone'):'';
 
 /* ---------- 一鍵備份（與「特力屋管家招募工作台」同格式的 xlsx）與還原 ---------- */
 const BK_HDR=["編號","聯繫日期","電訪人員","求職者姓名","履歷連結","Ally 電訪前提醒","電訪圖卡","TA 族群","背景細項","電訪狀態","約定電訪時間","職缺介紹後回饋","轉職原因","下一份工作期待","工作經驗","銷售經驗","外勤到府","業績目標","平假日輪班","學習商品知識","工作條件備註","交通工具","偏好工作區域","目前／上一份薪資","期望薪資","最快到職","其他面試進度","候選人提問","應徵意願","婉拒原因分類","婉拒原因說明","溝通能力","初判","初判原因","待確認問題","備註","下一步行動\n（Ally）","面談門市\n（特力屋 HR）","面談日期\n（特力屋 HR）","面試結果\n（特力屋 HR）","婉拒原因\n（特力屋 HR）","到職日","90 天是否在職","首次接觸方式 ","首次回覆日","約成電訪日","實際完成電訪日","交特力屋 HR 日","目前負責人","下次跟進日","跟進事項","104 人選識別碼","跟進提醒","資料核對"];
@@ -1142,7 +1141,7 @@ function enhance(){const app=document.getElementById('app');
     t.querySelectorAll('tbody tr').forEach(r=>[...r.children].forEach((d,i)=>{if(d.colSpan>1){d.classList.add('full');return}d.dataset.l=H[i]||'';const x=d.textContent.trim();if((!x||x==='—')&&!d.querySelector('input,select,button'))d.classList.add('nil')}))})}
 /* ---------- 可打字的下拉：select 畫好後換成輸入框＋清單，選了再回寫 select 並觸發 change ---------- */
 /* 選項 5 個以上（含彈出視窗裡的）自動套用；CBX 是一定要套用的。不套用：手機頁籤、看板「移到」，或加 data-nocb。option 加 data-zero＝平常不列、打字才找得到 */
-const CBX=['f-lc','f-ls','f-scope','f-ch','f-type','f-src','f-fst','f-ftag','f-fany','f-lwho','f-rgsel'],CB_NO='.msel,.kmv,.cbs,[data-nocb],[multiple]',CB_MIN=5;
+const CBX=['f-lc','f-ls','f-scope','f-fst','f-ftag','f-fany','f-lwho','f-rgsel'],CB_NO='.msel,.kmv,.cbs,[data-nocb],[multiple]',CB_MIN=5;
 const cbTxt=o=>o.textContent.replace(/（[^）]*）$/,'').trim();
 let cbN=0,cbMute=false;
 /* 第一個選項是「全部…」「請選…」時當成提示字，其他情況顯示選到的文字 */
@@ -1240,7 +1239,7 @@ function home(){
 /* 看板四欄。「報到」的人併在「錄取」欄，狀態標籤會寫待報到或已報到；「後續聯絡」的人在歷史人選庫 */
 const KB_ST=STAGES.filter(([s])=>!['onboard','later','reject'].includes(s)),kbCol=c=>c.stage==='onboard'?'offer':c.stage;
 const kstOf=L=>KB_ST.some(([s])=>s===view.ks)?view.ks:(KB_ST.find(([s])=>L.some(c=>kbCol(c)===s))||KB_ST[0])[0];
-function filtered(){const q=view.q.trim();return S.cands.filter(c=>(!q||(c.name+c.phone+c.ta+c.bg+c.status+locTxt(locOf(c))).includes(q))&&(view.scope==='all'||(view.scope==='mine'?c.owner===me.id:!c.owner))&&(!view.ch||view.scope==='pool'||(view.ch==='msg')===(c.stage==='invite'))&&(!view.type||c.jobType===view.type)&&(!view.src||c.source===view.src)&&locHit(c))}
+function filtered(){const q=view.q.trim();return S.cands.filter(c=>(!q||(c.name+c.phone+c.ta+c.bg+c.status+locTxt(locOf(c))).includes(q))&&(view.scope==='all'||(view.scope==='mine'?c.owner===me.id:!c.owner))&&locHit(c))}
 function kcard(c){return `<article class="kc" draggable="${isHR()||isMgr()}" data-kid="${c.id}"><span class="row"><a class="mgo" href="#cand-${c.id}" draggable="false"><b>${esc(c.name)}</b></a>${light(c)}${idlePill(c)}${dupPill(c)}</span>
  <span class="kst1">${esc(stTxt(c))}</span>
  <span class="small mute">${locOf(c).sure?esc(locTxt(locOf(c)))+'｜':''}${c.owner?esc(UN(c.owner)):'待認領'}</span>${kbPick(c)}</article>`}
@@ -1249,10 +1248,7 @@ function list(){dupScan();const all=filtered(),L=all.filter(c=>c.stage!=='reject
   <div class="filters"><span class="seg"><button data-a="mode" data-v="kan" class="${view.mode==='kan'?'on':''}">看板</button><button data-a="mode" data-v="tbl" class="${view.mode==='tbl'?'on':''}">表格</button></span>
   <input id="f-q" type="search" placeholder="搜尋姓名、電話、TA、狀態" value="${esc(view.q)}">
   <select id="f-scope" aria-label="負責人"><option value="all">全部負責人</option><option value="mine">我負責</option><option value="pool">待認領</option></select>
-  <details class="fltd" id="fltd" ${view.fo?'open':''}><summary>更多篩選${(n=>n?`（${n}）`:'')([view.ch,view.type,view.src,view.lc].filter(Boolean).length)}</summary><div class="fltb">
-  <select id="f-ch"><option value="">全部班別</option><option value="phone">電話班</option><option value="msg">訊息班</option></select>
-  <select id="f-type"><option value="">全部類型</option><option>全職</option><option>兼職</option></select>
-  <select id="f-src"><option value="">全部來源</option><option>104 應徵</option><option>104 主動邀約</option><option>手動建檔</option></select>${locFilter(S.cands)}</div></details></div>
+  ${locFilter(S.cands)}</div>
   ${!S.cands.length?'<section class="card mute">還沒有候選人。按右上角「＋ 新增候選人」，或到「電訪行事曆」登記電訪時直接新增。</section>':''}
   ${view.mode==='kan'?`<label class="kst">階段<select id="f-kst">${ST.map(([s,l])=>`<option value="${s}" ${kstOf(L)===s?'selected':''}>${l}（${L.filter(c=>kbCol(c)===s).length}）</option>`).join('')}</select></label><p class="small mute kbh">拖曳卡片可以改階段。</p><div class="kbz" aria-hidden="true"><span data-drop="reject">歷史人選庫</span></div><div class="kan">${ST.map(([s,l])=>{const cs=L.filter(c=>kbCol(c)===s);return `<section class="col ${kstOf(L)===s?'on':''}" data-drop="${s}"><h3><span>${l}</span><span class="mute">${cs.length}</span></h3>${cs.map(kcard).join('')}</section>`}).join('')}</div>`
   :`<div class="tw"><table id="tbl" class="stack"><thead><tr><th>姓名</th><th>階段</th><th>狀態</th><th>居住地區</th><th>負責</th><th>聯繫日期</th></tr></thead><tbody>${L.map(c=>`<tr data-go="${c.id}"><td><b>${esc(c.name)}</b> ${light(c)}${idlePill(c)}${dupPill(c)}</td><td>${SL[c.stage]}</td><td>${esc(stTxt(c))}</td><td>${esc(locTxt(locOf(c)))||'<span class="mute">—</span>'}</td><td>${c.owner?esc(UN(c.owner)):'<span class="pill a">待認領</span>'}</td><td>${fmtD(c.contactAt)}</td></tr>`).join('')}</tbody></table></div>`}`)}
@@ -2624,15 +2620,18 @@ const FD_Q=[['re','可再聯絡',c=>(c.stage==='reject'||c.stage==='later')&&his
   ['idle','3 天沒動作',c=>idleDays(c)>=IDLE_D]];
 const fdQOn=()=>(view.fqk||'').split(',').filter(Boolean);
 const fdQHit=c=>fdQOn().every(k=>FD_Q.find(x=>x[0]===k)?.[2](c)??true);
-const FD_ST=[['','全部'],['act','進行中'],['hist','歷史人選']];
-function findRes(){const q=view.fq||'',P=fdParse(q),any=!!view.fany,st=view.fst||'',tag=view.ftag||'';let L=S.cands.filter(c=>(!st||(st==='hist')===(c.stage==='reject'||c.stage==='later'))&&(!tag||expTags(c).includes(tag))&&locHit(c)&&fdQHit(c));
-  const R=L.map(c=>[c,fdMatch(c,P,any)]).filter(x=>x[1]).sort((a,b)=>b[1].sc-a[1].sc||(b[0].contactAt||0)-(a[0].contactAt||0)),idle=!q.trim()&&!st&&!tag&&!view.lc&&!fdQOn().length,mx=view.fmax||30;
+const fdEnd=c=>c.stage==='reject'||c.stage==='later';
+const FD_ST=[['','全部狀態'],['act','進行中'],['ok','可再聯絡'],['no','不再聯絡']],fdSt=(c,st)=>!st||(st==='act'?!fdEnd(c):fdEnd(c)&&(st==='hist'||(histCls(c).cls==='ok')===(st==='ok')));
+/* 打的就是姓名或電話時一定找得到，不管快速條件與篩選開了什麼 */
+const fdWho=(c,q)=>{const s=q.replace(/\s/g,'').toLowerCase(),d=s.replace(/-/g,'');return s.length>1&&String(c.name||'').replace(/\s/g,'').toLowerCase().includes(s)||/^\d{4,}$/.test(d)&&String(c.phone||'').replace(/\D/g,'').includes(d)};
+function findRes(){const q=view.fq||'',P=fdParse(q),any=!!view.fany,st=view.fst||'',tag=view.ftag||'';const who=S.cands.filter(c=>fdWho(c,q)),W=new Set(who),L=S.cands.filter(c=>!W.has(c)&&fdSt(c,st)&&(!tag||expTags(c).includes(tag))&&locHit(c)&&fdQHit(c));
+  const R=who.map(c=>[c,{sc:1e6,hit:[[q.trim(),'基本資料',c.name,Math.max(0,c.name.indexOf(q.trim())),q.trim().length]]}]).concat(L.map(c=>[c,fdMatch(c,P,any)])).filter(x=>x[1]).sort((a,b)=>b[1].sc-a[1].sc||(b[0].contactAt||0)-(a[0].contactAt||0)),flt=!!(st||tag||view.lc||fdQOn().length),more=flt&&!R.length&&q.trim()?S.cands.filter(c=>fdMatch(c,P,any)).length:0,mx=view.fmax||30;
   const why=[P.cs.length?'地區 '+P.cs.map(tw2).join('、'):'',P.ws.length?'關鍵字 '+P.ws.join(any?' 或 ':' ＋ '):''].filter(Boolean).join('｜');
   const card=([c,m])=>{const u=fdLink(c),ws=m.hit.map(x=>x[0]),tg=expTags(c),h=c.stage==='reject'||c.stage==='later'?histCls(c):null,d=kcOf(c);
     return `<article class="card fdc"><div class="row">${u?`<a href="${u}"><b class="nm">${fdMark(c.name,ws)}</b></a>`:`<b class="nm">${fdMark(c.name,ws)}</b>`}${locTag(c,false)}<span class="pill">${SL[c.stage]}</span>${h?`<span class="pill ${HC_L[h.cls][1]}">${HC_L[h.cls][0]}</span>`:''}${tg.map(x=>`<span class="pill o">${x}</span>`).join('')}<span class="sp"></span><span class="small mute">${fmtD(c.contactAt)} 聯繫｜${esc(UN(c.owner))}</span></div>
     ${m.hit.length?`<ul class="fdh">${m.hit.filter((x,i,A)=>A.findIndex(y=>y[1]===x[1]&&Math.abs(y[3]-x[3])<30)===i).slice(0,3).map(x=>fdSnip(x,ws)).join('')}</ul>`:c.bg||c.resumeText?`<p class="small mute" style="margin:6px 0 0">${esc(String(c.bg||c.resumeText).slice(0,70))}</p>`:''}
     ${u?'':`<details class="zd"><summary>看內容</summary><p class="small" style="margin:6px 0">電話 ${esc(c.phone||'未填')}｜${esc(stTxt(c))}${c.summary?`｜匹配度 ${fitOf(c)}`:''}</p>${c.summary?`<ul class="small" style="margin:0;padding-left:18px">${d.pros.map(x=>`<li>推薦：${esc(x)}</li>`).join('')}${d.cons.map(x=>`<li>疑慮：${esc(x)}</li>`).join('')}</ul>`:''}${c.resumeText?`<div class="rst">${esc(c.resumeText)}</div>`:''}</details>`}</article>`};
-  return idle?`<p class="mute">輸入關鍵字，或點上面的條件。共 ${S.cands.length} 位可以找。</p>`:`<p class="small mute" role="status" style="margin:0 0 10px">找到 <b>${R.length}</b> 位${why?`｜${esc(why)}`:''}${P.ws.length>1&&!any&&!R.length?'。沒有人全部符合，可改成「符合任一個」。':''}</p><div class="stack">${R.slice(0,mx).map(card).join('')}</div>${R.length>mx?`<div class="acts"><button data-a="fdmore">再看 30 位</button></div>`:''}`}
+  return `<p class="small mute" role="status" style="margin:0 0 10px">找到 <b>${R.length}</b> 位${why?`｜${esc(why)}`:''}${P.ws.length>1&&!any&&!R.length?'。沒有人全部符合，可改成「符合任一個」。':''}</p>${more?`<p style="margin:0 0 10px">不套用上面的條件有 ${more} 位。<button class="s" data-a="fdnof">清除條件，只用關鍵字找</button></p>`:''}<div class="stack">${R.slice(0,mx).map(card).join('')}</div>${R.length>mx?`<div class="acts"><button data-a="fdmore">再看 30 位</button></div>`:''}`}
 function findPage(){const v=(k,L)=>L.map(([a,l])=>`<option value="${a}" ${(view[k]||'')===a?'selected':''}>${l}</option>`).join('');
   return shell('find',`<div class="hdr"><h1>找人</h1></div>
   <section class="card"><input id="f-fq" type="search" enterkeyhint="search" aria-label="搜尋人選" placeholder="姓名、電話、地區、經歷" value="${esc(view.fq||'')}" autocomplete="off">
@@ -3216,7 +3215,7 @@ function render(){if(/^#offer=/.test(location.hash))return;const app=document.ge
   const det=detHash===location.hash?new Map(detMap().map(([k,d])=>[k,d.open])):null;detHash=location.hash;
   const nt=document.querySelector('.side nav')?.scrollTop||0;app.innerHTML=html;{/* 選單比畫面高時，重畫後留在原位，並確保目前頁面看得到 */const n=document.querySelector('.side nav');if(n&&!isM()){n.scrollTop=nt;const o=n.querySelector('a.on');if(o){const r=o.getBoundingClientRect(),q=n.getBoundingClientRect();if(r.bottom>q.bottom)n.scrollTop+=r.bottom-q.bottom+8;else if(r.top<q.top)n.scrollTop-=q.top-r.top+8}}}if(det)detMap().forEach(([k,d])=>{if(det.has(k))d.open=det.get(k)});enhance();roApply();
   const set=(id,v)=>{const e=document.getElementById(id);if(e)e.value=v};
-  set('f-scope',view.scope);set('f-ch',view.ch);set('f-type',view.type);set('f-src',view.src||'');cbInit();}
+  set('f-scope',view.scope);cbInit();}
 addEventListener('hashchange',()=>{closeSheet();render();scrollTo(0,0)});
 
 /* ---------- actions ---------- */
@@ -3354,7 +3353,7 @@ ACT_PARTS.push(({e,b,a,c})=>({
    export(){exportCsv()},
    setcb(){const v=val('f-cb');if(!v)return toast('請選擇時間');c.callback=+new Date(v);log(c,'設定回撥 '+fmt(c.callback));save();render()},
    setstart(){const v=val('f-start');if(!v)return;c.onboard.start=parseDate(v);log(c,'到職日改為 '+fmtD(c.onboard.start));save();render()},
-   setshift(){me.shift=b.dataset.v;try{localStorage.setItem(SKEY,me.shift)}catch(e){}view.ch=defCh();save();render();if(document.getElementById('msheet')?.open)openSheet()},
+   setshift(){me.shift=b.dataset.v;try{localStorage.setItem(SKEY,me.shift)}catch(e){}save();render();if(document.getElementById('msheet')?.open)openSheet()},
 }));
 /* 動作表（misc）：由 29z-actions-dispatch.js 合併；b=被點的按鈕、a=動作名、c=目前候選人、e=事件 */
 ACT_PARTS.push(({e,b,a,c})=>({
@@ -3465,6 +3464,7 @@ ACT_PARTS.push(({b,a})=>{const k=b.dataset.id?byId(b.dataset.id):null;return {
    ivno(){const had=!!k.interview?.at||!!b.dataset.r;modal((had?'不錄取 ':'婉拒 ')+k.name,`<label>原因<select name="why">${opts(had?NG_R.concat(HR_DECL):HR_DECL.concat(NG_R),'','（請選擇）')}</select></label><label>備註<textarea name="note" placeholder="選填"></textarea></label><p class="small mute" style="margin:0">會移到歷史人選庫，之後可以再找回來。</p>`,f=>{if(!f.why){toast('請選原因');return false}const u=undoPt(k);const theirs=HR_DECL.includes(f.why)&&f.why!=='其他';k.prevStage='interview';k.rejAt=Date.now();k.reject={reason:theirs?'候選人婉拒':had?'面試未通過':'其他',note:f.note,cat:'',hrCat:f.why};if(had){k.mg=Object.assign({},k.mg,{result:'不錄取'});if(!theirs)rejTell(k)}setStage(k,'reject');k.status='已結案';log(k,`${had?'面談結果不錄取':'對方婉拒面談'}，移到歷史人選庫：${f.why}${f.note?'｜'+f.note:''}`);u(k.name+' 已移到歷史人選庫')},'確定')},
    ivmove(){const old=k.interview?.at;modal('改期｜'+k.name,`<label>新的面談日期<input type="date" name="t" required></label><p class="small mute" style="margin:0">原本：${fmtIv(old)}。改完還是在「面談結果」。</p><label>原因（選填）<input name="why" placeholder="例：對方臨時有事、沒有出現"></label>`,f=>{if(!f.t){toast('請填新的面談日期');return false}const t=parseDate(f.t);if(t===old){toast('和原本同一天');return false}const u=undoPt(k);if(sched(k,t,k.interview?.store||'')===false)return false;if(f.why)log(k,'改期原因：'+f.why);view.rst=resDue(k)?'todo':'soon';u(`${k.name} 改到 ${fmtIv(t)}`)},'儲存')},
    fdq(){const v=b.dataset.v,L=fdQOn();view.fqk=(L.includes(v)?L.filter(x=>x!==v):L.concat(v)).join(',');view.fmax=30;save();render()},
+   fdnof(){view.fqk=view.fst=view.ftag=view.lc=view.ls='';save();render()},
    fdclr(){view.fqk=view.fq=view.fst=view.ftag=view.fany=view.lc=view.ls='';save();render()},
    fdmore(){view.fmax=(view.fmax||30)+30;const r=document.getElementById('fres');if(r)r.innerHTML=findRes()},
    hctab(){view.hc=b.dataset.v;view.hmax=40;save();render()},
@@ -3527,7 +3527,7 @@ document.addEventListener('click',e=>{
   {const k=(b.dataset.id&&byId(b.dataset.id))||c;if(roAct(k,a)){e.preventDefault();toast(roMsg(k));return}}
   if(A[a]){e.preventDefault&&a!=='poolview'&&e.preventDefault();A[a]()}
 });
-document.addEventListener('toggle',e=>{if(e.target.id==='fltd')view.fo=e.target.open;if(e.target.id==='goalb')goalOpen=e.target.open},true);
+document.addEventListener('toggle',e=>{if(e.target.id==='goalb')goalOpen=e.target.open},true);
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='f-pw')document.querySelector('[data-a=dologin]')?.click()});
 document.addEventListener('change',e=>{const t=e.target;const c=cur();
   if(t.id==='f-lwho'){view.lw=t.value;view.lmax=100;render();return}
@@ -3537,7 +3537,7 @@ document.addEventListener('change',e=>{const t=e.target;const c=cur();
   if(t.dataset.f&&c){c[t.dataset.f]=t.value;if(t.dataset.f==='ta')delete c.taAi;save();if(t.dataset.f==='jobType')render();return}
   if(t.dataset.fd&&c){c[t.dataset.fd]=t.value?parseDate(t.value):null;save();return}
   if(t.dataset.pick&&c){const a=c.call.answers[t.dataset.pick]||(c.call.answers[t.dataset.pick]={text:'',pick:''});a.pick=t.value;save();return}
-  if(t.id==='f-scope'||t.id==='f-ch'||t.id==='f-type'||t.id==='f-src'){view[t.id.slice(2)]=t.value;save();render();return}
+  if(t.id==='f-scope'){view[t.id.slice(2)]=t.value;save();render();return}
   if(t.id==='f-status'&&c){log(c,`狀態：${c.status} → ${t.value}`);c.status=t.value;save();render();return}
   if(t.dataset.doc!==undefined&&c){const d=DOCS[+t.dataset.doc];c.onboard.docs[d]=t.checked;log(c,(t.checked?'勾選文件：':'取消文件：')+d);save();render();return}
   if(t.id==='f-cid'){document.getElementById('newc').style.display=t.value==='new'?'grid':'none';return}

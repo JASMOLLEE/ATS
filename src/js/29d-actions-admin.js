@@ -22,5 +22,5 @@ ACT_PARTS.push(({e,b,a,c})=>({
    export(){exportCsv()},
    setcb(){const v=val('f-cb');if(!v)return toast('請選擇時間');c.callback=+new Date(v);log(c,'設定回撥 '+fmt(c.callback));save();render()},
    setstart(){const v=val('f-start');if(!v)return;c.onboard.start=parseDate(v);log(c,'到職日改為 '+fmtD(c.onboard.start));save();render()},
-   setshift(){me.shift=b.dataset.v;try{localStorage.setItem(SKEY,me.shift)}catch(e){}view.ch=defCh();save();render();if(document.getElementById('msheet')?.open)openSheet()},
+   setshift(){me.shift=b.dataset.v;try{localStorage.setItem(SKEY,me.shift)}catch(e){}save();render();if(document.getElementById('msheet')?.open)openSheet()},
 }));

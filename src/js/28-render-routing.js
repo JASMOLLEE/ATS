@@ -41,6 +41,6 @@ function render(){if(/^#offer=/.test(location.hash))return;const app=document.ge
   const det=detHash===location.hash?new Map(detMap().map(([k,d])=>[k,d.open])):null;detHash=location.hash;
   const nt=document.querySelector('.side nav')?.scrollTop||0;app.innerHTML=html;{/* 選單比畫面高時，重畫後留在原位，並確保目前頁面看得到 */const n=document.querySelector('.side nav');if(n&&!isM()){n.scrollTop=nt;const o=n.querySelector('a.on');if(o){const r=o.getBoundingClientRect(),q=n.getBoundingClientRect();if(r.bottom>q.bottom)n.scrollTop+=r.bottom-q.bottom+8;else if(r.top<q.top)n.scrollTop-=q.top-r.top+8}}}if(det)detMap().forEach(([k,d])=>{if(det.has(k))d.open=det.get(k)});enhance();roApply();
   const set=(id,v)=>{const e=document.getElementById(id);if(e)e.value=v};
-  set('f-scope',view.scope);set('f-ch',view.ch);set('f-type',view.type);set('f-src',view.src||'');cbInit();}
+  set('f-scope',view.scope);cbInit();}
 addEventListener('hashchange',()=>{closeSheet();render();scrollTo(0,0)});
 
