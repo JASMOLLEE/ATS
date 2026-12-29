@@ -5,7 +5,7 @@
 const AN_MIN=5; /* 分母少於 5 人時不顯示百分比，避免用 2、3 個人的比例下結論 */
 const anRk=c=>{const R=['invite','phone','interview','offer','onboard'],s=['reject','later'].includes(c.stage)?(c.prevStage||'invite'):c.stage,i=R.indexOf(s);return i<0?0:i};
 /* 這個人走到哪一步、結果是什麼。面談結果沿用「面談結果」頁的判斷（resOf） */
-function anOf(c){const r=resOf(c),st=c.review?.state,pass=anRk(c)>=2||st==='pass',fail=st==='fail'&&!pass,s9=c.stay90,sn=c.review?.snap||null;
+function anOf(c){const r=resOf(c),st=rvSt(c.review),pass=anRk(c)>=2||st==='pass',fail=st==='fail'&&!pass,s9=c.stay90,sn=c.review?.snap||null;
   return {c,pass,fail,decided:pass||fail,offer:r==='錄取'||r==='錄取後婉拒',no:r==='不錄取',res:r,
     on:!!(c.mg?.actual||c.onboard?.doneAt||c.stage==='onboard'),kept:s9==='是',s9a:s9==='是'||s9==='否',
     sn,grade:sn?.grade||'none',ta:c.ta||'未填',score:sn?+sn.fit:null,end:anEnd(c)}}
@@ -14,7 +14,7 @@ function anEnd(c){if(c.stage!=='reject')return '';const p=c.prevStage,r=c.reject
   if(r==='訊息婉拒')return '訊息婉拒';
   if(p==='offer'||p==='onboard')return '錄取後婉拒';
   if(p==='interview')return ivHeld(c)?'面談後不錄取':'面談前婉拒';
-  if(p==='phone')return c.review?.state==='fail'?'主管未通過':'電訪後結束';
+  if(p==='phone')return rvSt(c.review)==='fail'?'主管未通過':'電訪後結束';
   return '邀約階段結束'}
 const anWhy=c=>c.reject?.hrCat||c.reject?.cat||c.reject?.reason||'';
 const anGL=g=>g==='none'?'未凍結':g+' 級';

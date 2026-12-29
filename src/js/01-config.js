@@ -54,3 +54,7 @@ function mk(o){const now=Date.now();return Object.assign({source:'104 主動邀�
   callback:null,callAppt:null,handoff:null,call:{rec:'',answers:{}},summary:null,review:null,interview:null,offer:null,onboard:null,reject:null,prevStage:null,reached:['invite'],timeline:[]},o)}
 /* 資料庫裡還是舊版 q11（沒有問住哪裡）時，顯示新版；主管自己改過的不動 */
 const Q11_OLD='平常通勤比較方便的區域有哪些？目前工作地點有台北市、新北市和基隆的門市，哪些是您可以接受的？有沒有哪個區域無法配合？',qFix=b=>b.id==='q11'&&b.q===Q11_OLD?{...b,q:DEF_BANK.find(x=>x.id==='q11').q}:b;
+/* 補問功能：2026-12-29 使用者要求先隱藏。要恢復把 ASK_ON 改回 true 就好，資料都保留。
+   隱藏時，原本「補問中」的人當成「待審核」顯示，主管可以直接通過或不通過；不改資料 */
+const ASK_ON=false;
+const rvSt=r=>!ASK_ON&&r?.state==='followup'?'pending':r?.state;

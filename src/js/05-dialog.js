@@ -12,7 +12,7 @@ document.addEventListener('click',e=>{const d=document.querySelector('.sm[open]'
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){const d=document.querySelector('.sm[open]');if(d){d.open=false;d.querySelector('summary').focus()}}});
 /* 選單依使用場景分組，組內照工作先後排；第三格為 1 的組平常用不到，桌機收進左下角設定選單。手機「更多」用同一份 */
 const navGroups=pend=>{const P=['人選',[['find','找人'],['list','候選人'],['hist','歷史人選庫',tellWait().length]]],roster=['roster','排班'],calls=['calls','電訪行事曆'];
-  if(isMsg())return [['',[['home','首頁']]],['邀約與約時間',[['import','104 一鍵帶入'],calls,['sent','發送登記'],roster,['ask','補問',askWait().length]]],P,['招募方向',[['region','各地招募']],1],['紀錄與成效',[['perf','我的招募成效'],['analysis','錄取分析'],['trash','刪除紀錄']],1],['設定',[['script','題庫與腳本'],['rubric','評分標準'],['tools','功能設定']],1]];
+  if(isMsg())return [['',[['home','首頁']]],['邀約與約時間',[['import','104 一鍵帶入'],calls,['sent','發送登記'],roster,...(ASK_ON?[['ask','補問',askWait().length]]:[])]],P,['招募方向',[['region','各地招募']],1],['紀錄與成效',[['perf','我的招募成效'],['analysis','錄取分析'],['trash','刪除紀錄']],1],['設定',[['script','題庫與腳本'],['rubric','評分標準'],['tools','功能設定']],1]];
   if(isHR())return [['',[['home','首頁']]],['電訪',[['phone','電訪頁'],calls,roster]],P,['招募方向',[['region','各地招募']],1],['紀錄與成效',[['perf','我的招募成效'],['analysis','錄取分析'],['trash','刪除紀錄']],1],['設定',[['script','題庫與腳本'],['rubric','評分標準'],['tools','功能設定']],1]];
   return [['審核與面談',[['pending','待審核',pend],['confirm','待確認',cfmList().length],['result','面談結果',resWait().length]]],['電訪',[['calls','電訪行事曆'],['review','已完成電訪'],roster]],P,['招募方向',[['region','各地招募'],['msgs','訊息']],1],['紀錄',[['analysis','錄取分析'],['log','操作紀錄'],['logins','登入紀錄'],['trash','刪除紀錄']],1],['設定',[['rubric','評分標準']],1]]};
 /* 每組可收合，收合狀態記在這台電腦（view.ngc）；目前頁面所在的組一律展開 */
@@ -23,7 +23,7 @@ function shell(active,body){
   if(isDir()||isAdm())return dirShell(body);
   if(isHR()&&active==='home')body=goalBar()+body;
   if(isMsg()&&active==='home')body=body+'<div style="margin-top:16px">'+rgMini()+'</div>';
-  const pend=S.cands.filter(c=>c.review?.state==='pending').length;
+  const pend=S.cands.filter(c=>rvSt(c.review)==='pending').length;
   const G=navGroups(pend),items=G.flatMap(g=>g[1]);
   navItems=items;navActive=active;navG=G;
   return `<div class="app"><aside class="side ${view.sc?'sc':''}"><div class="sdh"><div class="logo">${logoHtml()}</div>${isM()?'':sideBtn()}</div>${isM()?'':`<div class="sdq">${topFind()}${findBtn()}</div>`}${isHR()?shiftSeg():''}

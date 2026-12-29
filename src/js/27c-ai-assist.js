@@ -16,26 +16,26 @@ function fitWhy(c){const B=rb(),rows=[],J=m=>`<span class="pill ${KC_M[m][1]}">$
   <p class="small mute">符合拿滿分，待確認（有提到但不清楚）拿 ${B.ask}%，不符和電訪沒提到都是 0 分，由系統加總。${sc?.score!=null?`匹配度＝電訪 ${f}×${100-B.rw}%＋履歷 ${sc.score}×${B.rw}%＝${fitOf(c)}。`:'還沒有履歷分數，匹配度就是電訪分數。'}<a href="#rubric">${isMgr()?'調整評分標準':'看評分標準'}</a></p></details>`}
 const fitOf=(c,R)=>{const B=rbR(R),f=phFit(c,B),r=scrOf(c,B)?.score;return r==null?f:Math.round((f*(100-B.rw)+r*B.rw)/100)};
 const fitNote=c=>{const r=scrOf(c)?.score;return r==null||!c.summary?'':`<div class="small mute">電訪 ${phFit(c)}×${100-rb().rw}%＋履歷 ${r}×${rb().rw}%</div>`};
-const rvLocked=c=>!!c.review&&c.review.state!=='followup';
+const rvLocked=c=>!!c.review&&rvSt(c.review)!=='followup';
 const aiQs=c=>(scrOf(c)?.qs||[]).map(x=>({id:x.id,key:'AI 追問｜'+x.q.slice(0,40),q:x.q,why:x.why,ai:true}));
 /* 退件分析 */
 const rejItems=()=>mgrMsgList().filter(m=>m.text).map(m=>({kind:m.k,text:m.text.split(m.c.name).join('')}));
 const rejBlank=()=>S.cands.filter(c=>c.reject?.reason==='主管未通過'&&!c.reject.note).length;
 function rejCard(){const r=S.aiRej||{},n=rejItems().length,bl=rejBlank(),busy=aiBusy.has('rej');
   return `<section class="aibox" style="margin-bottom:14px"><div class="row"><b>主管退件分析</b>${AI_TAG}<span class="sp"></span><button class="s" data-a="airej" ${busy||!n?'disabled':''}>${busy?'AI 整理中…':r.at?'重新分析':'開始分析'}</button></div>
-  <p class="small mute" style="margin:4px 0 0">${n?`目前有 ${n} 則未通過或補問說明`:'還沒有主管寫的未通過或補問說明'}${bl?`，另有 ${bl} 人未通過但沒寫理由，無法納入`:''}。${r.at?`上次分析 ${fmt(r.at)}，依據 ${r.n} 則${n!==r.n?'，之後內容有變，可重新分析':''}。`:''}</p>
+  <p class="small mute" style="margin:4px 0 0">${n?`目前有 ${n} 則未通過${ASK_ON?'或補問':''}說明`:`還沒有主管寫的未通過${ASK_ON?'或補問':''}說明`}${bl?`，另有 ${bl} 人未通過但沒寫理由，無法納入`:''}。${r.at?`上次分析 ${fmt(r.at)}，依據 ${r.n} 則${n!==r.n?'，之後內容有變，可重新分析':''}。`:''}</p>
   ${r.at?`<ul class="todo" style="margin-top:8px">${r.themes.map(t=>`<li><b>${esc(t.title)}</b>${t.fail?`<span class="pill r">未通過 ${t.fail}</span>`:''}${t.ask?`<span class="pill a">補問 ${t.ask}</span>`:''}<span class="small">${esc(t.advice)}</span></li>`).join('')}</ul>${rejCheck()}`:''}</section>`}
 const rejCheck=()=>{const L=S.aiRej?.checklist||[];return L.length?`<div class="aibox" style="margin-top:8px"><b>送審前先確認</b> ${AI_TAG}<ul style="margin:6px 0 0;padding-left:20px">${L.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:''};
 async function rejRun(){const items=rejItems().slice(0,80),r=await aiCall('/api/ai/rejects',{items});S.aiRej={at:Date.now(),by:me.name,n:rejItems().length,themes:r.themes,checklist:r.checklist};save()}
 /* 每週週報：數字全部在這裡算，AI 只寫文字 */
 function weekStats(which){const now=Date.now(),t0=dayStart(now),wk0=t0-((new Date(now).getDay()+6)%7)*D,cur=which!=='last',a=cur?wk0:wk0-7*D,b=cur?now:wk0,pa=a-7*D,pb=b-7*D;
   const n=f=>S.cands.filter(f).length,made=c=>c.contactAt||c.timeline?.[c.timeline.length-1]?.t||0,offAt=c=>c.offer?(c.timeline.find(x=>/^錄取：/.test(x.text))||{}).t||0:0;
-  const M=(x,y)=>{const i=t=>t>=x&&t<y,pass=n(c=>['pass'].includes(c.review?.state)&&i(c.review.decidedAt)),fail=n(c=>c.review?.state==='fail'&&i(c.review.decidedAt));
+  const M=(x,y)=>{const i=t=>t>=x&&t<y,pass=n(c=>['pass'].includes(rvSt(c.review))&&i(c.review.decidedAt)),fail=n(c=>rvSt(c.review)==='fail'&&i(c.review.decidedAt));
     return {新增邀約:n(c=>i(made(c))),約到電訪:n(c=>c.callAppt&&i(c.callAppt.t||c.callAppt.at)),完成電訪:n(c=>i(c.callAppt?.doneAt||c.summary?.at||0)),送主管審核:n(c=>i(c.review?.sentAt||0)),主管通過:pass,主管未通過:fail,主管通過率:pass+fail?Math.round(pass/(pass+fail)*100)+'%':'無審核結果',門市面談:n(c=>i(c.interview?.at||0)&&c.interview.at<=now),錄取:n(c=>i(offAt(c))),到職:n(c=>i(c.mg?.actual||c.onboard?.doneAt||0))}};
-  const st=twStats(),ar=Object.entries(st).map(([k,g])=>[k,g.need,g.focus]),pend=S.cands.filter(c=>c.review?.state==='pending'),h=pend.map(c=>Math.floor((now-c.review.sentAt)/H));
+  const st=twStats(),ar=Object.entries(st).map(([k,g])=>[k,g.need,g.focus]),pend=S.cands.filter(c=>rvSt(c.review)==='pending'),h=pend.map(c=>Math.floor((now-c.review.sentAt)/H));
   return {key:which+toLocalDate(a),期間:`${fmtD(a)} 至 ${fmtD(cur?now:b-1)}`,本期:M(a,b),前期同長度:M(pa,pb),
     各地缺額:{總缺額:ar.reduce((x,y)=>x+y[1],0),缺額最多:ar.filter(x=>x[1]>0).sort((x,y)=>y[1]-x[1]).slice(0,5).map(x=>({地區:x[0],缺:x[1]})),主管重點地區:ar.filter(x=>x[2]).map(x=>x[0])},
-    目前卡關:{待主管審核:pend.length,等主管超過24小時:h.filter(x=>x>=24).length,等主管最久小時數:h.length?Math.max(...h):0,主管補問待回覆:n(c=>c.review?.state==='followup'),有意願還沒約電訪:n(c=>c.stage==='invite'&&c.intent==='yes'&&!c.callAppt),電訪時間已過還沒完成:n(c=>c.stage==='phone'&&c.callAppt&&!c.callAppt.done&&c.callAppt.at<now),通過後還沒排面試:n(c=>c.stage==='interview'&&!c.interview?.at)}}}
+    目前卡關:{待主管審核:pend.length,等主管超過24小時:h.filter(x=>x>=24).length,等主管最久小時數:h.length?Math.max(...h):0,...(ASK_ON?{主管補問待回覆:n(c=>rvSt(c.review)==='followup')}:{}),有意願還沒約電訪:n(c=>c.stage==='invite'&&c.intent==='yes'&&!c.callAppt),電訪時間已過還沒完成:n(c=>c.stage==='phone'&&c.callAppt&&!c.callAppt.done&&c.callAppt.at<now),通過後還沒排面試:n(c=>c.stage==='interview'&&!c.interview?.at)}}}
 const weekKey=k=>'tlw-week-'+me.id+'-'+k;
 const weekGet=k=>{try{return JSON.parse(localStorage.getItem(weekKey(k))||'null')}catch(e){return null}};
 function weekPane(){const w=view.wkr==='last'?'last':'cur',s=weekStats(w),r=weekGet(s.key),busy=aiBusy.has('week'),g=s.各地缺額;

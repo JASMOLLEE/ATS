@@ -611,6 +611,10 @@ function mk(o){const now=Date.now();return Object.assign({source:'104 主動邀�
   callback:null,callAppt:null,handoff:null,call:{rec:'',answers:{}},summary:null,review:null,interview:null,offer:null,onboard:null,reject:null,prevStage:null,reached:['invite'],timeline:[]},o)}
 /* 資料庫裡還是舊版 q11（沒有問住哪裡）時，顯示新版；主管自己改過的不動 */
 const Q11_OLD='平常通勤比較方便的區域有哪些？目前工作地點有台北市、新北市和基隆的門市，哪些是您可以接受的？有沒有哪個區域無法配合？',qFix=b=>b.id==='q11'&&b.q===Q11_OLD?{...b,q:DEF_BANK.find(x=>x.id==='q11').q}:b;
+/* 補問功能：2026-12-29 使用者要求先隱藏。要恢復把 ASK_ON 改回 true 就好，資料都保留。
+   隱藏時，原本「補問中」的人當成「待審核」顯示，主管可以直接通過或不通過；不改資料 */
+const ASK_ON=false;
+const rvSt=r=>!ASK_ON&&r?.state==='followup'?'pending':r?.state;
 /* 門市編制與現職人數（2026/10，目標 250 人）。格式：店號|店名|類型|區域|目標|現職|縣市 */
 const DEF_STOREHC={asof:'2026/10',rows:`1A02|新莊店|母店|北區|11|10|新北市
 1A07|內湖店|母店|北區|17|13|臺北市
@@ -755,7 +759,7 @@ function liveSel(l,o={}){const id=o.id||'f-geo';return `<span class="geo live"><
 const live104=c=>c.region?liveParse(c.region):null;
 /* 電訪狀態只在這裡判斷：選單、電訪頁卡片、候選人頁共用。能登記的都是對方同意過的時間，沒有「暫定」（舊資料的 confirmed、電訪暫定 留著不看） */
 const callSt=a=>!a?['未預約','']:a.done?['已撥打','gr']:a.conn?['已接通','gr']:a.at<=Date.now()?['時間已到','r']:['待撥打','a'];
-const stTxt=c=>c.status==='電訪暫定'?'已約電訪':c.status||'';
+const stTxt=c=>c.status==='電訪暫定'?'已約電訪':!ASK_ON&&c.status==='主管補問'?'待主管審核':c.status||'';
 const liveNote=(c,must)=>{const l=locOf(c),g=!l.sure&&liveAuto(c);return `<span class="row" style="gap:6px">${l.sure?l.dist?`<span class="small mute">${l.auto?'依履歷帶入':'已填'}</span>`:'<span class="small mute">請補上鄉鎮市區</span>':`<span class="pill r">${must?'必填，還沒填':'還沒填'}</span>`}${g&&!ro(c)?`<button type="button" class="s" data-a="liveuse" data-id="${c.id}">用履歷寫的：${esc(locTxt(g))}</button>`:''}</span>`};
 function setLoc(c,county,dist){const b=locTxt(locOf(c)),was=locOf(c).sure;c.county=county||'';c.dist=county?dist||'':'';if(county)delete c.liveHand;else c.liveHand=1;const a=locTxt(locOf(c));if(a!==b||!was)log(c,'居住地區：'+(a||'清除'))}
 document.addEventListener('change',e=>{const t=e.target;
@@ -926,8 +930,8 @@ function callStatus(c){const a=c.callAppt,r=c.reject;
 function nextAct(c){const r=c.review,st=c.stage;
   if(st==='later')return '後續聯絡'+(c.later?.date?'（'+fmtD(c.later.date)+'）':'');
   if(st==='reject')return c.reject?.reason==='電訪後不推薦'||c.reject?.reason==='主管未通過'||c.reject?.reason==='店長未通過'?'結案':'婉拒';
-  if(r?.state==='pass'||['interview','offer','onboard'].includes(st))return '推薦安排門市面談';
-  if(r?.state==='pending'||r?.state==='followup')return '請特力屋評估是否邀約面談';return ''}
+  if(rvSt(r)==='pass'||['interview','offer','onboard'].includes(st))return '推薦安排門市面談';
+  if(rvSt(r)==='pending'||rvSt(r)==='followup')return '請特力屋評估是否邀約面談';return ''}
 /* 有沒有「真的排過面談」：有面談時間，或主管填過面談結果。
    對方在排面談前就婉拒，原階段雖然是 interview，但沒有面談過，不能算「面試後不錄取」 */
 const ivHeld=c=>!!(c.interview?.at||c.mg?.result);
@@ -939,7 +943,7 @@ function rowOf(c,n){const a=c.callAppt,s=c.summary,r=c.review,A=ansOf(c);
    ...ANS_KEYS.map(k=>A[k]||''),
    s?.rec||'',s?.comment||'',s?.todo||'',[c.note,r?.note?'給店長：'+r.note:''].filter(Boolean).join('\n'),
    c.mg?.nextAct||nextAct(c),c.interview?.store||'',xd(c.interview?.at),c.mg?.result||ivResult(c),c.reject?.hrCat||'',xdd(c.mg?.start||c.onboard?.start||c.offer?.start),c.stay90||'',c.via||'',xdd(c.firstReply),
-   xdd(a?.t),xdd(a?.doneAt||s?.at),xdd(r?.sentAt),c.owner?UN(c.owner):'',xdd(c.callback),(r?.state==='followup'?'店長補問：'+r.ask:'')||(hoOpen(c)?'交接：'+c.handoff.note:''),c.id104||'','','']}
+   xdd(a?.t),xdd(a?.doneAt||s?.at),xdd(r?.sentAt),c.owner?UN(c.owner):'',xdd(c.callback),(rvSt(r)==='followup'?'店長補問：'+r.ask:'')||(hoOpen(c)?'交接：'+c.handoff.note:''),c.id104||'','','']}
 const DT_COLS=[2,11,39,42,45,46,47,48,50],DTM_COLS=[11,39];
 function candSheet(wb,name,list,title){const ws=wb.addWorksheet(name,{views:[{state:'frozen',xSplit:4,ySplit:4}]});
   BK_W.forEach((w,i)=>ws.getColumn(i+1).width=w);
@@ -1026,7 +1030,7 @@ const grade=(c,R)=>{const s=c.summary;if(!s)return 'C';const r=rbR(R),f=fitOf(c,
    所以要比較「當時的分數 vs 後來的錄取結果」，必須在決定當下存一份不會再變的。 */
 const snapScore=c=>{const R=rbR(),s=scrOf(c,R);return {at:Date.now(),fit:fitOf(c,R),grade:grade(c,R),ph:phFit(c,R),rs:s?s.score:null,rec:c.summary?.rec||'',rw:R.rw,a:R.a,b:R.b,rub:S.rubric?.at||0}};
 /* 等主管審核多久：直接寫時間，超過 24 小時黃底、超過 48 小時紅底 */
-const waiting=c=>c.review?.state==='pending';
+const waiting=c=>rvSt(c.review)==='pending';
 const waitTxt=c=>{const h=Math.max(0,Math.floor((Date.now()-c.review.sentAt)/H)),d=Math.floor(h/24);return h<1?'剛送出':d?`等 ${d} 天${h%24?` ${h%24} 小時`:''}`:`等 ${h} 小時`};
 const light=c=>{if(!waiting(c))return '';const h=(Date.now()-c.review.sentAt)/H;return `<span class="pill wt ${h>48?'r':h>24?'a':''}" title="等主管審核的時間">${waitTxt(c)}</span>`};
 /* 等主管審核的排最前面，等越久越上面；其他人維持原本順序 */
@@ -1084,7 +1088,7 @@ document.addEventListener('click',e=>{const d=document.querySelector('.sm[open]'
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){const d=document.querySelector('.sm[open]');if(d){d.open=false;d.querySelector('summary').focus()}}});
 /* 選單依使用場景分組，組內照工作先後排；第三格為 1 的組平常用不到，桌機收進左下角設定選單。手機「更多」用同一份 */
 const navGroups=pend=>{const P=['人選',[['find','找人'],['list','候選人'],['hist','歷史人選庫',tellWait().length]]],roster=['roster','排班'],calls=['calls','電訪行事曆'];
-  if(isMsg())return [['',[['home','首頁']]],['邀約與約時間',[['import','104 一鍵帶入'],calls,['sent','發送登記'],roster,['ask','補問',askWait().length]]],P,['招募方向',[['region','各地招募']],1],['紀錄與成效',[['perf','我的招募成效'],['analysis','錄取分析'],['trash','刪除紀錄']],1],['設定',[['script','題庫與腳本'],['rubric','評分標準'],['tools','功能設定']],1]];
+  if(isMsg())return [['',[['home','首頁']]],['邀約與約時間',[['import','104 一鍵帶入'],calls,['sent','發送登記'],roster,...(ASK_ON?[['ask','補問',askWait().length]]:[])]],P,['招募方向',[['region','各地招募']],1],['紀錄與成效',[['perf','我的招募成效'],['analysis','錄取分析'],['trash','刪除紀錄']],1],['設定',[['script','題庫與腳本'],['rubric','評分標準'],['tools','功能設定']],1]];
   if(isHR())return [['',[['home','首頁']]],['電訪',[['phone','電訪頁'],calls,roster]],P,['招募方向',[['region','各地招募']],1],['紀錄與成效',[['perf','我的招募成效'],['analysis','錄取分析'],['trash','刪除紀錄']],1],['設定',[['script','題庫與腳本'],['rubric','評分標準'],['tools','功能設定']],1]];
   return [['審核與面談',[['pending','待審核',pend],['confirm','待確認',cfmList().length],['result','面談結果',resWait().length]]],['電訪',[['calls','電訪行事曆'],['review','已完成電訪'],roster]],P,['招募方向',[['region','各地招募'],['msgs','訊息']],1],['紀錄',[['analysis','錄取分析'],['log','操作紀錄'],['logins','登入紀錄'],['trash','刪除紀錄']],1],['設定',[['rubric','評分標準']],1]]};
 /* 每組可收合，收合狀態記在這台電腦（view.ngc）；目前頁面所在的組一律展開 */
@@ -1095,7 +1099,7 @@ function shell(active,body){
   if(isDir()||isAdm())return dirShell(body);
   if(isHR()&&active==='home')body=goalBar()+body;
   if(isMsg()&&active==='home')body=body+'<div style="margin-top:16px">'+rgMini()+'</div>';
-  const pend=S.cands.filter(c=>c.review?.state==='pending').length;
+  const pend=S.cands.filter(c=>rvSt(c.review)==='pending').length;
   const G=navGroups(pend),items=G.flatMap(g=>g[1]);
   navItems=items;navActive=active;navG=G;
   return `<div class="app"><aside class="side ${view.sc?'sc':''}"><div class="sdh"><div class="logo">${logoHtml()}</div>${isM()?'':sideBtn()}</div>${isM()?'':`<div class="sdq">${topFind()}${findBtn()}</div>`}${isHR()?shiftSeg():''}
@@ -1197,7 +1201,7 @@ function home(){
   if(isMsg())mine.filter(c=>c.stage==='invite'&&!c.callAppt&&!c.recontact).forEach(c=>c.intent==='yes'||c.source==='104 應徵'?T.push([2,'','待約電訪',c,'對方有意願，登記電訪預約']):T.push([5,'','待確認',c,(c.sentAt?fmt(c.sentAt)+' 已發信｜':'')+'等對方在 104 回覆']));
   if(isMsg())S.cands.filter(c=>c.recontact&&c.stage==='invite'&&(c.owner===me.id||!c.owner)&&c.recontact<=now+7*D).forEach(c=>T.push([c.recontact<=now?0:3,c.recontact<=now?'r':'a',c.recontact<=now?'到期請聯絡':'即將再聯絡',c,fmtD(c.recontact)+(c.recontactNote?'｜'+c.recontactNote:'')]));
   mine.filter(c=>c.stage==='later'&&c.later?.date&&c.later.date<=now+7*D).forEach(c=>T.push([c.later.date<=now?0:3,c.later.date<=now?'r':'a','後續聯絡到期',c,fmtD(c.later.date)+(c.later.tag?'｜'+c.later.tag:'')]));
-  mine.filter(c=>c.review?.state==='followup').forEach(c=>T.push([1,'r','主管補問',c,c.review.ask]));
+  mine.filter(c=>rvSt(c.review)==='followup').forEach(c=>T.push([1,'r','主管補問',c,c.review.ask]));
   mine.filter(c=>c.stage==='onboard'&&!c.onboard?.done&&!docsDone(c)).forEach(c=>T.push([4,'','報到文件未齊',c,`${DOCS.filter(d=>c.onboard.docs[d]).length}/${DOCS.length}｜到職 ${fmtD(c.onboard.start)}`]));
   T.splice(0,T.length,...T.filter(t=>/電訪|回撥|聯絡/.test(t[2])));
   T.sort((a,b)=>a[0]-b[0]);
@@ -1241,25 +1245,25 @@ function list(){dupScan();const all=filtered(),L=all.filter(c=>c.stage!=='reject
 let kbId='',kbUndo=null;
 const kbStage=c=>c.stage==='later'?c.prevStage||'invite':c.stage;
 /* 進面試之後的階段要主管通過；主管自己移動不受限 */
-const kbPassed=c=>isMgr()||c.review?.state==='pass'||['interview','offer','onboard'].includes(kbStage(c));
-const kbStatus=(c,to)=>{const a=c.callAppt;return to==='phone'?({pending:'待主管審核',followup:'主管補問'}[c.review?.state]||(!a?'待聯繫':a.done?'電訪完成':'已約電訪')):to==='interview'?(c.interview?.at?'已排面試':'待排面試'):to==='offer'?'待報到':to==='onboard'?(c.onboard?.doneAt?'已到職':'待報到'):'待聯繫'};
+const kbPassed=c=>isMgr()||rvSt(c.review)==='pass'||['interview','offer','onboard'].includes(kbStage(c));
+const kbStatus=(c,to)=>{const a=c.callAppt;return to==='phone'?({pending:'待主管審核',followup:'主管補問'}[rvSt(c.review)]||(!a?'待聯繫':a.done?'電訪完成':'已約電訪')):to==='interview'?(c.interview?.at?'已排面試':'待排面試'):to==='offer'?'待報到':to==='onboard'?(c.onboard?.doneAt?'已到職':'待報到'):'待聯繫'};
 function kbSet(c,to){const was=c.stage;setStage(c,to);c.status=kbStatus(c,to);log(c,`看板移動：${SL[was]} → ${SL[to]}，狀態「${c.status}」`)}
 function kbRun(a,c){const b=document.createElement('button');b.dataset.id=c.id;const A=Object.assign({},...ACT_PARTS.map(f=>f({e:{target:b},b,a,c})));A[a]()}
 function kbMove(id,to){const c=byId(id);if(!c||kbCol(c)===to||!SL[to]||!(isHR()||isMgr()))return;if(ro(c))return toast(roMsg(c));document.getElementById('kbs')?.classList.remove('on');kbUndo=null;
   if(to==='reject')return kbRun('reject',c);
-  if(['interview','offer','onboard'].includes(to)&&!kbPassed(c))return kbSay(c.review?.state==='pending'?`${c.name} 還在等主管審核，主管通過後才能移到「${SL[to]}」`:`${c.name} 要先送主管審核，通過後才能移到「${SL[to]}」`);
-  if(to==='interview'&&c.review&&c.summary&&['pending','followup'].includes(c.review.state))return kbRun('m-pass',c);
+  if(['interview','offer','onboard'].includes(to)&&!kbPassed(c))return kbSay(rvSt(c.review)==='pending'?`${c.name} 還在等主管審核，主管通過後才能移到「${SL[to]}」`:`${c.name} 要先送主管審核，通過後才能移到「${SL[to]}」`);
+  if(to==='interview'&&c.review&&c.summary&&['pending','followup'].includes(rvSt(c.review)))return kbRun('m-pass',c);
   if(to==='offer'&&!c.offer)return kbRun('ivyes',c);
   const early=to==='invite'||to==='phone',ask=[];
   if(to==='invite'&&c.callAppt&&!c.callAppt.done)ask.push(`取消 ${fmt(c.callAppt.at)} 的電訪預約`);
   if(c.review&&to==='invite')ask.push('撤回送審，電訪回答會保留');
-  if(c.review?.state==='pass'&&to==='phone')ask.push('取消「通過」，回到待主管審核');
+  if(rvSt(c.review)==='pass'&&to==='phone')ask.push('取消「通過」，回到待主管審核');
   if(early&&c.interview?.at)ask.push(`取消 ${fmtIv(c.interview.at)} 的面談`);
   if((early||to==='interview')&&c.offer)ask.push('清除錄取資料');
   if(to==='interview'&&!c.review)ask.push('沒有電訪圖卡，直接進面試');
   if(ask.length)return modal(`${c.name}：移到「${SL[to]}」`,`<p style="margin:0">這樣會：</p><ul style="margin:0;padding-left:20px">${ask.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`,()=>{
     if(to==='invite'){if(c.callAppt&&!c.callAppt.done)c.callAppt=null;c.review=null}
-    if(to==='phone'&&c.review?.state==='pass'){rvReset(c)}
+    if(to==='phone'&&rvSt(c.review)==='pass'){rvReset(c)}
     if(early){c.interview=null;c.slotOffer='';c.cfmAt=0}
     if(early||to==='interview'){c.offer=null;c.onboard=null;if(c.mg)c.mg=Object.assign({},c.mg,{result:'',start:null})}
     if(to==='interview'&&!c.review)log(c,'主管審核通過（沒有電訪圖卡）');
@@ -1275,9 +1279,9 @@ const undoPt=c=>{const old=JSON.stringify(c);return m=>{kbUndo={id:c.id,old};kbS
 /* 過了才發現點錯：回到上一個階段，電訪、圖卡、面談時間都留著；主管的決定會變回待審核 */
 /* 每個角色都能改回：主管未通過的人只會回到待審核，仍由主管決定 */
 const undoOk=c=>c.stage==='reject'||c.stage==='later';
-const undoLbl=c=>c.review?.state==='fail'?'改回待審核':'恢復到'+SL[c.prevStage&&c.prevStage!=='later'?c.prevStage:'invite'];
-function stageBack(c){const p=c.review?.state==='fail'?'phone':c.prevStage&&!['later','reject'].includes(c.prevStage)?c.prevStage:'invite',was=c.reject?.reason||'';
-  if(c.review?.state==='fail')rvReset(c);c.reject=c.hist=c.later=null;c.rejAt=0;c.prevStage=null;if(c.mg?.result==='不錄取')c.mg=Object.assign({},c.mg,{result:''});setStage(c,p);{const a=c.callAppt,x=a&&!a.done&&clashOf(a.hr,a.at,c.id);if(x){log(c,`原電訪時段 ${fmt(a.at)} 已排給別人，請重新約`,'系統');c.callAppt=null;if(p==='phone'){c.stage='invite';c.status='待聯繫'}}}if(c.stage===p)c.status=kbStatus(c,p);log(c,`從歷史人選庫恢復到「${SL[p]}」，狀態「${c.status}」${was?'（原本：'+was+'）':''}`)}
+const undoLbl=c=>rvSt(c.review)==='fail'?'改回待審核':'恢復到'+SL[c.prevStage&&c.prevStage!=='later'?c.prevStage:'invite'];
+function stageBack(c){const p=rvSt(c.review)==='fail'?'phone':c.prevStage&&!['later','reject'].includes(c.prevStage)?c.prevStage:'invite',was=c.reject?.reason||'';
+  if(rvSt(c.review)==='fail')rvReset(c);c.reject=c.hist=c.later=null;c.rejAt=0;c.prevStage=null;if(c.mg?.result==='不錄取')c.mg=Object.assign({},c.mg,{result:''});setStage(c,p);{const a=c.callAppt,x=a&&!a.done&&clashOf(a.hr,a.at,c.id);if(x){log(c,`原電訪時段 ${fmt(a.at)} 已排給別人，請重新約`,'系統');c.callAppt=null;if(p==='phone'){c.stage='invite';c.status='待聯繫'}}}if(c.stage===p)c.status=kbStatus(c,p);log(c,`從歷史人選庫恢復到「${SL[p]}」，狀態「${c.status}」${was?'（原本：'+was+'）':''}`)}
 function rvReset(c){Object.assign(c.review,{state:'pending',decidedAt:null,snap:null,ask:'',sentAt:Date.now()})}
 const kbPick=c=>`<select class="kmv" data-kmv="${c.id}" aria-label="把${esc(c.name)}移到其他階段"><option value="">移到…</option>${KB_ST.concat([['reject','歷史人選庫']]).filter(([s])=>s!==kbCol(c)).map(([s,l])=>`<option value="${s}">${l}</option>`).join('')}</select>`;
 const kbClr=()=>document.querySelectorAll('[data-drop].over').forEach(x=>x.classList.remove('over'));
@@ -1402,7 +1406,7 @@ function contactPanel(c){
    ${c.callback?`<p class="small ${c.callback<=Date.now()?'':'mute'}" style="margin-bottom:0">${c.callback<=Date.now()?'<span class="pill r">回撥已到期</span> ':''}回撥：${fmt(c.callback)}</p>`:''}</section>`}
 /* 題目只改顯示：去掉空行；子題的「2.1」和題號對不上，改成圓點 */
 const qTxt=t=>t.replace(/\n\s*\n/g,'\n').replace(/^\d\.\d\s*/gm,'・');
-function callPanel(c){const qs=script(c);const A=c.call.answers;const locked=!!c.review&&c.review.state!=='followup';
+function callPanel(c){const qs=script(c);const A=c.call.answers;const locked=!!c.review&&rvSt(c.review)!=='followup';
   const one=q=>{const i=qs.indexOf(q);const a=A[q.id]||{text:'',pick:''};const low=a.conf!=null&&a.conf<.75&&!a.ok,ref=!locked&&!a.text&&!a.pick?rcRef(c,q.id):'';return `<div class="qa ${low?'low':''} ${q.ai?'aiq':''}"><div class="qq"><span class="qn">${i+1}</span>${q.ai?AI_TAG:''}${KC_NQ[q.id]?kcNeed(c,KC_NQ[q.id]):''}${q.ai?'':`<b>${esc(q.key)}</b>`}${a.conf!=null?`<span class="pill ${a.conf<.75?'a':'gr'}">AI ${Math.round(a.conf*100)}%</span>`:''}<p class="qt">${esc(qTxt(q.q))}</p></div><div class="qr">
    ${q.opts&&q.id==='q17'?`<select data-pick="${q.id}" ${locked?'disabled':''}>${opts(q.opts,a.pick,'請選擇')}</select>`:''}
    <textarea data-ans="${q.id}" aria-label="${esc(q.key)}" ${ref?'data-ref="1" class="ref"':''} ${locked?'disabled':''} placeholder="記下回答">${esc(a.text||ref)}</textarea>${ref?`<div class="refn"><span>履歷寫的，電話中確認</span><button type="button" class="s" data-a="refok" data-q="${q.id}">確認無誤</button></div>`:''}${a.was!=null&&!locked?`<button type="button" class="s refu" data-a="answas" data-q="${q.id}">還原我原本填的</button>`:''}${q.id==='q11'&&!locked?`<div class="locrow"><b class="small">居住地區（必選）</b>${liveSel(locOf(c),{cid:c.id,id:'f-geoans'})}${liveNote(c)}</div>`:''}${a.conf!=null?`<label><input type="checkbox" data-ok="${q.id}" ${a.ok?'checked':''} ${locked?'disabled':''}> 已核對</label>`:''}</div></div>`};
@@ -1423,25 +1427,25 @@ const fldS=(k,l,v,L,blank)=>`<label class="small mute">${l}<select data-f="${k}"
 /* 常用的放外面，其他收在「更多欄位」 */
 const basicForm=c=>`<div class="fgrid" style="margin-top:12px">${fld('phone','電話',c.phone)}<div class="small mute">居住地區${liveSel(locOf(c),{cid:c.id})}</div>${fldS('ta','TA 族群',c.ta,TAS,'（未分類）')}${fldS('jobType','職缺類型',c.jobType,['全職','兼職'])}</div>
 <label class="small mute" style="display:block;margin-top:8px">備註<textarea data-f="note" rows="2">${esc(c.note||'')}</textarea></label>
-<details class="more" style="margin-top:8px"><summary>更多欄位</summary><div class="fgrid" style="margin-top:10px"><label class="small mute">狀態（可自訂）<select id="f-status">${[...new Set([stTxt(c),...S.statuses.filter(x=>x!=='電訪暫定')])].map(x=>`<option ${x===c.status?'selected':''}>${esc(x)}</option>`).join('')}</select></label>${fld('id104','104 人選識別碼',c.id104,'同名人選辨識用')}${fld('bg','背景細項',c.bg,'例：專櫃、房仲、系統櫃銷售')}${fld('resume','履歷連結（104 或 Google 雲端）',c.resume)}${fld('card','電訪圖卡連結（Google 雲端）',c.card,'貼上 Google 雲端連結')}${fldD('contactAt','聯繫日期',c.contactAt)}${fldD('firstReply','首次回覆日',c.firstReply)}${fldS('stay90','到職滿 90 天是否在職',c.stay90,['是','否'],'（未滿 90 天）')}</div>
+<details class="more" style="margin-top:8px"><summary>更多欄位</summary><div class="fgrid" style="margin-top:10px"><label class="small mute">狀態（可自訂）<select id="f-status">${[...new Set([stTxt(c),...S.statuses.filter(x=>x!=='電訪暫定'&&(ASK_ON||x!=='主管補問'))])].map(x=>`<option ${x===stTxt(c)?'selected':''}>${esc(x)}</option>`).join('')}</select></label>${fld('id104','104 人選識別碼',c.id104,'同名人選辨識用')}${fld('bg','背景細項',c.bg,'例：專櫃、房仲、系統櫃銷售')}${fld('resume','履歷連結（104 或 Google 雲端）',c.resume)}${fld('card','電訪圖卡連結（Google 雲端）',c.card,'貼上 Google 雲端連結')}${fldD('contactAt','聯繫日期',c.contactAt)}${fldD('firstReply','首次回覆日',c.firstReply)}${fldS('stay90','到職滿 90 天是否在職',c.stay90,['是','否'],'（未滿 90 天）')}</div>
 <p style="margin:8px 0 0"><button type="button" class="s" data-a="resumeadd" data-id="${c.id}">書籤抓不到時，貼上履歷文字</button></p><label class="small mute" style="display:block;margin-top:8px">電訪前提醒（電話班打之前先看）<textarea data-f="pre" rows="2">${esc(c.pre||'')}</textarea></label></details>`;
-function sumPanel(c){const s=c.summary;if(!s)return '';const r=c.review;const editable=!r||r.state==='followup';
-  return `<section class="card"><div class="row"><h2>重點摘要（給主管）</h2><span class="sp"></span>${r?`<span class="pill ${r.state==='pending'?'a':r.state==='pass'?'gr':'r'}">${{pending:'審核中',pass:'主管通過',fail:'主管不通過',followup:'主管補問'}[r.state]}</span>`:''}</div>
-  ${r?.state==='followup'?`<div class="banner r" style="margin-top:10px"><b>主管補問：</b>${esc(r.ask)}</div>`:''}
+function sumPanel(c){const s=c.summary;if(!s)return '';const r=c.review;const editable=!r||rvSt(r)==='followup';
+  return `<section class="card"><div class="row"><h2>重點摘要（給主管）</h2><span class="sp"></span>${r?`<span class="pill ${rvSt(r)==='pending'?'a':rvSt(r)==='pass'?'gr':'r'}">${{pending:'審核中',pass:'主管通過',fail:'主管不通過',followup:'主管補問'}[rvSt(r)]}</span>`:''}</div>
+  ${rvSt(r)==='followup'?`<div class="banner r" style="margin-top:10px"><b>主管補問：</b>${esc(r.ask)}</div>`:''}
   ${editable?`<label class="small mute" style="display:block;margin-top:10px">重點（一行一點）<textarea id="f-pts" rows="5">${esc(s.points.join('\n'))}</textarea></label>
    <div class="grid2" style="margin-top:8px;gap:10px">${phRub(c)?`<div class="small mute">電訪匹配度 <b style="color:var(--ink)">${phFit(c)}</b>，依圖卡九項加總</div>`:`<label class="small mute">電訪匹配度 <b id="fitv" style="color:var(--ink)">${s.fit}</b><input type="range" id="f-fit" min="0" max="100" value="${s.fit}" style="padding:0;min-height:44px;accent-color:var(--red)"></label>`}
    <label class="small mute">初判<select id="f-rec">${REC.map(x=>`<option ${x===s.rec?'selected':''}>${x}</option>`).join('')}</select></label></div>${fitWhy(c)}
    <label class="small mute" style="display:block;margin-top:8px">初判原因<textarea id="f-cmt">${esc(s.comment||'')}</textarea></label>
    <label class="small mute" style="display:block;margin-top:8px">待確認問題（要問主管或回覆候選人的事）<textarea id="f-todo">${esc(s.todo||'')}</textarea></label>
-   ${r?.state==='followup'?`<label class="small mute" style="display:block;margin-top:8px">補問回覆（會一併給主管）<textarea id="f-reply" placeholder="例如：已再致電確認…">${esc(r.reply||'')}</textarea></label>`:''}
-   <div style="margin-top:10px">${kcMissBox(c)}</div><div class="row" style="margin-top:10px"><span class="sp"></span><button data-a="savesum">儲存</button><button class="p" data-a="toMgr">${r?.state==='followup'?'回覆並重新送審':'完成電訪並送主管'}</button></div>`
-  :`${sumView(c)}${r.state==='pending'?`<p class="small mute">${light(c)}</p>`:''}`}</section>`}
+   ${rvSt(r)==='followup'?`<label class="small mute" style="display:block;margin-top:8px">補問回覆（會一併給主管）<textarea id="f-reply" placeholder="例如：已再致電確認…">${esc(r.reply||'')}</textarea></label>`:''}
+   <div style="margin-top:10px">${kcMissBox(c)}</div><div class="row" style="margin-top:10px"><span class="sp"></span><button data-a="savesum">儲存</button><button class="p" data-a="toMgr">${rvSt(r)==='followup'?'回覆並重新送審':'完成電訪並送主管'}</button></div>`
+  :`${sumView(c)}${rvSt(r)==='pending'?`<p class="small mute">${light(c)}</p>`:''}`}</section>`}
 function sumView(c){const s=c.summary,r=c.review||{};
   return `<ul style="margin:10px 0;padding-left:20px">${s.points.map(p=>`<li>${esc(p)}</li>`).join('')}</ul>
   <div class="row"><span class="small mute">匹配度</span><b style="font-size:24px">${fitOf(c)}</b></div><div class="fit"><i style="width:${fitOf(c)}%"></i></div>${fitNote(c)}${fitWhy(c)}
   <p style="margin:10px 0 0"><span class="pill ${recCls(s.rec)}">初判：${esc(s.rec)}</span> ${esc(s.comment||'')}</p>${s.todo?`<p class="small" style="margin:6px 0 0"><span class="mute">待確認：</span>${esc(s.todo)}</p>`:''}
   ${r.note?`<p class="small" style="margin:6px 0 0"><span class="mute">交接備註：</span>${esc(r.note)}</p>`:''}
-  ${r.ask&&r.reply?`<p class="small" style="margin:6px 0 0"><span class="mute">先前補問：</span>${esc(r.ask)}<br><span class="mute">實習生 回覆：</span>${esc(r.reply)}</p>`:''}`}
+  ${ASK_ON&&r.ask&&r.reply?`<p class="small" style="margin:6px 0 0"><span class="mute">先前補問：</span>${esc(r.ask)}<br><span class="mute">實習生 回覆：</span>${esc(r.reply)}</p>`:''}`}
 function stagePanel(c){const s=c.stage;
   if(s==='invite')return isMsg()?`${contactPanel(c)}${bookPanel(c)}`:`<section class="card"><h2>邀約</h2><p class="mute" style="margin:4px 0 0">已發出電訪邀約。對方回覆後，由訊息班登記電訪時間，電話班會在電訪行事曆看到。</p></section>${contactPanel(c)}`;
   if(s==='phone')return isMsg()?apptCard(c):'';/* 電訪內容在共用的「電訪紀錄」 */
@@ -1515,17 +1519,17 @@ const logFor=c=>isHR()?c.timeline.filter(e=>!LOG_MGR.test(e.text)).map(e=>({...e
 const candLog=c=>`<section class="card"><h2>進度紀錄</h2><ul class="tl">${logFor(c).slice(0,8).map(e=>`<li><span class="small mute">${fmt(e.t)}｜${esc(e.by)}</span><br>${esc(e.text)}</li>`).join('')}</ul>${pastBox(c)}</section>`;
 /* ---------- manager ---------- */
 function review(){const all=S.cands.filter(c=>c.summary&&c.review);const tab=view.mt||'pending';
-  const cnt=k=>k==='all'?all.length:all.filter(c=>c.review.state===k).length;
-  const laterL=S.cands.filter(c=>c.stage==='later');const L0=tab==='later'?laterL:all.filter(c=>tab==='all'||c.review.state===tab),L=L0.filter(locHit).sort((a,b)=>(tab==='pending'&&byWait(a,b))||grade(a).localeCompare(grade(b))||fitOf(b)-fitOf(a)||a.review.sentAt-b.review.sentAt);
+  const cnt=k=>k==='all'?all.length:all.filter(c=>rvSt(c.review)===k).length;
+  const laterL=S.cands.filter(c=>c.stage==='later');const L0=tab==='later'?laterL:all.filter(c=>tab==='all'||rvSt(c.review)===tab),L=L0.filter(locHit).sort((a,b)=>(tab==='pending'&&byWait(a,b))||grade(a).localeCompare(grade(b))||fitOf(b)-fitOf(a)||a.review.sentAt-b.review.sentAt);
   const st=outStats();
   return shell('review',`<div class="hdr"><h1>已完成電訪名單</h1></div>
   <div class="kpi"><div><span class="mute small">近 7 天發送</span><b>${st.w7}</b></div><div><span class="mute small">約到電訪</span><b>${st.appts}</b></div><div><span class="mute small">已完成電訪</span><b>${all.length}</b></div><div><span class="mute small">待審核</span><b>${cnt('pending')}</b></div></div>
   <details class="card" style="margin-bottom:14px"><summary style="cursor:pointer"><b style="font-size:19px">訊息班發送概況（近 7 天）</b></summary><p class="small mute" style="margin:8px 0 10px">發送 ${st.w7} 人｜約到電訪 ${st.appts} 人（約成率 ${st.rate}%）</p>${outBars(st)}</details>
-  <div class="seg" style="max-width:100%;overflow-x:auto;margin-bottom:10px">${[['pending','待審核'],['followup','補問中'],['pass','已通過'],['fail','不通過'],['later','後續聯絡'],['all','全部']].map(([k,l])=>`<button data-a="mtab" data-v="${k}" class="${tab===k?'on':''}">${l} ${k==='later'?laterL.length:cnt(k)}</button>`).join('')}</div>
+  <div class="seg" style="max-width:100%;overflow-x:auto;margin-bottom:10px">${[['pending','待審核'],...(ASK_ON?[['followup','補問中']]:[]),['pass','已通過'],['fail','不通過'],['later','後續聯絡'],['all','全部']].map(([k,l])=>`<button data-a="mtab" data-v="${k}" class="${tab===k?'on':''}">${l} ${k==='later'?laterL.length:cnt(k)}</button>`).join('')}</div>
   ${locBar(L0,L.length)}
   ${tab!=='later'?mrView(L):''}<div class="rv">${tab==='later'?L.map(c=>`<article class="card"><div class="row"><h2><a href="#cand-${c.id}">${esc(c.name)}</a></h2></div>${laterCard(c)}</article>`).join(''):''}${L.length?'':'<p class="mute">這個分類目前沒有人。</p>'}</div>`)}
-function mgrDetail(c){const go=c.review?.state==='pending'?`<a class="btn p" href="#card-${c.id}">去審核</a>`:'';
-  return shell('list',`<p style="margin:0 0 10px"><a href="#list">← 候選人列表</a></p><div class="stack">${candHead(c,go)}${candBody(c)}${isMgr()?mnForm(c):''}${c.review?.state==='pass'?pdfBar(c):''}<div class="rv" style="grid-template-columns:minmax(0,1fr)">${c.stage==='reject'?`<article class="card"><p style="margin:0 0 10px">${esc([c.reject?.reason,c.reject?.cat||c.reject?.hrCat,c.reject?.note].filter(Boolean).join('｜'))}</p><div class="acts" style="margin:0"><button class="p" data-a="undoend" data-id="${c.id}">${undoLbl(c)}</button><button data-a="histback" data-id="${c.id}">重新聯絡</button></div></article>`:mgCards(c)}</div>${candLog(c)}</div>`)}
+function mgrDetail(c){const go=rvSt(c.review)==='pending'?`<a class="btn p" href="#card-${c.id}">去審核</a>`:'';
+  return shell('list',`<p style="margin:0 0 10px"><a href="#list">← 候選人列表</a></p><div class="stack">${candHead(c,go)}${candBody(c)}${isMgr()?mnForm(c):''}${rvSt(c.review)==='pass'?pdfBar(c):''}<div class="rv" style="grid-template-columns:minmax(0,1fr)">${c.stage==='reject'?`<article class="card"><p style="margin:0 0 10px">${esc([c.reject?.reason,c.reject?.cat||c.reject?.hrCat,c.reject?.note].filter(Boolean).join('｜'))}</p><div class="acts" style="margin:0"><button class="p" data-a="undoend" data-id="${c.id}">${undoLbl(c)}</button><button data-a="histback" data-id="${c.id}">重新聯絡</button></div></article>`:mgCards(c)}</div>${candLog(c)}</div>`)}
 /* ---------- 不通過與補問：每一則都存在 c.mlog，不會被下一次補問蓋掉；修改時舊內容留在 edits（HR 可看，主管可改可刪） ---------- */
 /* 舊資料沒有 mlog：從時間軸找回以前的補問、回覆與不通過，最新一則以審核欄位為準 */
 function mlogOld(c){const L=[],T=[...(c.timeline||[])].reverse(),r=c.review,j=c.reject;let m;
@@ -1539,8 +1543,8 @@ const mlogOf=c=>c.mlog||mlogOld(c);
 const mlogAdd=(c,k,text)=>{c.mlog=mlogOf(c).concat({id:uid('g'),k,text:text||'',at:Date.now(),by:me.name,edits:[]})};
 const mlogLast=(c,k)=>[...mlogOf(c)].reverse().find(m=>m.k===k);
 function mlogReply(c,text){c.mlog=mlogOf(c);const a=mlogLast(c,'ask');if(a){a.reply=text;a.rAt=Date.now();a.rBy=me.name}}
-function mgrMsgList(){const L=[];S.cands.forEach(c=>mlogOf(c).forEach(m=>L.push({...m,c,kind:m.k==='ask'?'補問':'不通過',
-  open:m.k==='ask'&&c.review?.state==='followup'&&mlogLast(c,'ask')?.id===m.id,back:m.k==='fail'&&!(c.reject?.reason==='主管未通過'&&mlogLast(c,'fail')?.id===m.id)})));
+function mgrMsgList(){const L=[];S.cands.forEach(c=>mlogOf(c).forEach(m=>(ASK_ON||m.k!=='ask')&&L.push({...m,c,kind:m.k==='ask'?'補問':'不通過',
+  open:m.k==='ask'&&rvSt(c.review)==='followup'&&mlogLast(c,'ask')?.id===m.id,back:m.k==='fail'&&!(c.reject?.reason==='主管未通過'&&mlogLast(c,'fail')?.id===m.id)})));
   return L.sort((a,b)=>b.at-a.at)}
 const histList=(L,t)=>L?.length?`<details class="edh"><summary>${t} ${L.length} 次</summary><ol>${[...L].reverse().map(e=>`<li><span class="small mute">${e.at?fmt(e.at):''} ${esc(e.by||'')}</span><p>${esc(e.text)||'（沒有填）'}</p></li>`).join('')}</ol></details>`:'';
 const mlogRows=(L,none)=>{const ed=isMgr()||isAdm();return L.map(m=>`<article class="card mlc"><div class="row" style="gap:8px"><a href="#cand-${m.c.id}"><b>${esc(m.c.name)}</b></a><span class="pill ${m.k==='fail'?'r':'a'}">${m.kind}</span>${m.open?'<span class="pill o">等實習生回覆</span>':''}${m.back?'<span class="pill">後來改回</span>':''}<span class="small mute">${m.at?fmt(m.at):''} ${esc(m.by||'')}</span><span class="sp"></span>${ed?`<span class="mlb"><button class="s" data-a="mlogedit" data-id="${m.c.id}" data-m="${esc(m.id)}">編輯</button><button class="s" data-a="mlogdel" data-id="${m.c.id}" data-m="${esc(m.id)}" style="color:#E60012">刪除</button></span>`:''}</div>
@@ -1548,7 +1552,7 @@ const mlogRows=(L,none)=>{const ed=isMgr()||isAdm();return L.map(m=>`<article cl
 /* 不通過的人都在歷史人選庫：主管寫的原因、修改紀錄與退件分析收在那一頁最下面 */
 const failBox=()=>{const L=mgrMsgList().filter(m=>m.k==='fail');return L.length||rejItems().length?`<details class="zd" style="margin-top:22px"><summary><b>不通過原因與分析</b></summary><div style="margin-top:12px">${rejCard()}${mlogRows(L,'目前沒有紀錄。')}</div></details>`:''};
 /* 補問：主管退回的問題由訊息班問對方，回覆後直接回到主管的待審核（標示「補問完」）。主管沒有另外的頁面，過去的補問在圖卡頁 */
-const askWait=()=>S.cands.filter(c=>c.stage==='phone'&&c.review?.state==='followup').sort((a,b)=>(a.review.decidedAt||0)-(b.review.decidedAt||0));
+const askWait=()=>S.cands.filter(c=>c.stage==='phone'&&rvSt(c.review)==='followup').sort((a,b)=>(a.review.decidedAt||0)-(b.review.decidedAt||0));
 const askDraft={};/* 打到一半的回覆，畫面重畫時留著 */
 document.addEventListener('input',e=>{const id=e.target.dataset?.askr;if(id)askDraft[id]=e.target.value});
 const askTxt=c=>`${c.name} 您好，想再跟您確認：${c.review.ask}\n再麻煩您回覆，謝謝！`;
@@ -1566,7 +1570,7 @@ function goalSave(text){const g=S.goal;if(text===(g?.text||''))return false;
   const at=Date.now();S.goal={text,by:me.name,at};S.msgs.push({id:uid('g'),kind:'goal',text,by:me.name,at});return true}
 const goalHist=()=>{const L=goalLog();return `<section class="card"><h2>儲存紀錄</h2>${L.length?`<ol class="ghl">${L.map(x=>`<li><div class="row" style="gap:8px"><span class="small mute">${fmtD(x.at)} ${fmt(x.at).slice(6)} ${esc(x.by||'')}</span>${x.at===S.goal?.at?'<span class="pill gr">目前顯示</span>':''}<span class="sp"></span><button class="s" data-a="goaldel" data-t="${x.at}" style="color:#E60012">刪除</button></div><p>${x.text?esc(x.text):'<span class="mute">清空內容</span>'}</p></li>`).join('')}</ol>`:'<p class="mute" style="margin:6px 0 0">還沒有紀錄。儲存後會往下記在這裡。</p>'}</section>`};
 /* ---------- settings ---------- */
-const phoneList=()=>S.cands.filter(c=>c.stage==='phone'&&(!c.review||c.review.state==='followup')&&(!c.callAppt?.done||c.review?.state==='followup')&&callVis(c));
+const phoneList=()=>S.cands.filter(c=>c.stage==='phone'&&(!c.review||rvSt(c.review)==='followup')&&(!c.callAppt?.done||rvSt(c.review)==='followup')&&callVis(c));
 const phoneLine=c=>{const p=(c.phone||'').trim(),n=p.replace(/[^\d+]/g,'');return n?`<p style="margin:6px 0 0">電話：<a href="tel:${n}" style="font-size:20px;font-weight:700">${esc(p)}</a></p>`
   :`<label class="small mute" style="display:block;margin-top:8px;max-width:320px">電話（尚未填寫，填了會自動儲存）<input data-f="phone" inputmode="tel" placeholder="0912-555-000"></label>`};
 /* 頁首選單的字；打到一半變成已接通時，connMark 只換這一項 */
@@ -1620,7 +1624,7 @@ function applyOffers(){if(!isMgr())return false;let ch=false;
   return ch}
 function laterCard(c){const l=c.later;if(c.stage!=='later'||!l)return '';return `<section class="card"><div class="row"><h2>後續聯絡</h2><span class="sp"></span><span class="pill ${l.mgr==='keep'?'gr':l.mgr==='drop'?'r':'a'}">${l.mgr==='keep'?'保留追蹤':l.mgr==='drop'?'不再追蹤':'待決定'}</span></div><p class="small" style="margin:6px 0">預計 <b>${l.date?fmtD(l.date):'未定'}</b> 可再聯絡／上班${l.tag?` <span class="pill">${esc(l.tag)}</span>`:''}<br>${esc(l.note||'')}</p><div class="acts"><button class="p" data-a="mglater" data-id="${c.id}" data-v="keep">保留後續追蹤</button><button data-a="mglater" data-id="${c.id}" data-v="drop">不再追蹤</button><button data-a="mgtag" data-id="${c.id}">改標籤</button></div></section>`}
 function mgCards(c){if(!isMgr())return '';if(c.stage==='later')return laterCard(c);const o=S.offers.find(x=>x.id===c.slotOffer),mg=c.mg||{},g=(id,l,inner)=>`<label>${l}${inner}</label>`;
-  const passed=c.review?.state==='pass'||['interview','offer','onboard'].includes(c.stage);
+  const passed=rvSt(c.review)==='pass'||['interview','offer','onboard'].includes(c.stage);
   let oc;
   if(o){const mail=c.email?`mailto:${c.email}?subject=${encodeURIComponent('特力屋面試時間邀請')}&body=${encodeURIComponent(offMsg(c,o))}`:'';
     oc=`<p class="small" style="margin:4px 0">門市：<b>${esc(o.store)}</b></p><ul style="margin:0;padding-left:20px">${o.slots.map(t=>`<li>${offFull(t)}${o.chosen===t?' <span class="pill gr">應徵者已選</span>':''}</li>`).join('')}</ul>
@@ -1651,17 +1655,17 @@ function lineSvg(s1,s2,labels){const W=640,Hh=190,P=24,mx=Math.max(1,...s1,...s2
   return `<svg viewBox="0 0 ${W} ${Hh}" class="lsvg" role="img" aria-label="趨勢圖"><defs><linearGradient id="gA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#EC6C00" stop-opacity=".35"/><stop offset="1" stop-color="#EC6C00" stop-opacity="0"/></linearGradient></defs>${grid}${lb}<path d="${d1} L${X(n-1)},${Hh-24} L${X(0)},${Hh-24}Z" fill="url(#gA)"/><path d="${d1}" fill="none" stroke="#EC6C00" stroke-width="2.5"/><path d="${d2}" fill="none" stroke="#F5B642" stroke-width="2.5"/></svg>`}
 /* 列表只留辨識與排序需要的資訊，推薦點、疑慮點等點進去看 */
 /* 退回補問、實習生回覆後重新送審 */
-const askDone=c=>c.review?.state==='pending'&&!!c.review.ask&&!!c.review.reply;
+const askDone=c=>ASK_ON&&rvSt(c.review)==='pending'&&!!c.review.ask&&!!c.review.reply;
 const askTag=c=>askDone(c)?`<span class="pill gr" title="${esc('補問：'+c.review.ask+'\n回覆：'+c.review.reply)}">補問完</span>`:'';
 function mgRow(c){const g=grade(c);
   return `<article class="mrow mlite"><span class="gb g${g}" title="評級 ${g}">${g}</span><div><div class="row"><a class="mgo" href="#card-${c.id}"><b>${esc(c.name)}</b></a>${askTag(c)}${locPick(c)}</div><div class="small mute" style="margin-top:4px">${light(c)} 負責 ${esc(UN(c.owner))}</div></div><div class="fz"><b>${fitOf(c)}</b> <span class="small mute">匹配度</span></div><span class="mar" aria-hidden="true">›</span></article>`}
-function mrView(L){const all=S.cands.filter(c=>c.summary&&c.review),cn=k=>all.filter(c=>c.review.state===k).length,gr=g=>all.filter(c=>grade(c)===g).length,avg=all.length?Math.round(all.reduce((a,c)=>a+fitOf(c),0)/all.length):0;
+function mrView(L){const all=S.cands.filter(c=>c.summary&&c.review),cn=k=>all.filter(c=>rvSt(c.review)===k).length,gr=g=>all.filter(c=>grade(c)===g).length,avg=all.length?Math.round(all.reduce((a,c)=>a+fitOf(c),0)/all.length):0;
   const kp=dk([['待審核',cn('pending'),'人'],['已通過',cn('pass'),'人'],['不通過',cn('fail'),'人'],['平均匹配度',avg,'分']]);
-  const act=c=>`<a class="btn s" href="#card-${c.id}">${c.review.state==='pending'?'去審核':'查看'}</a>`;
+  const act=c=>`<a class="btn s" href="#card-${c.id}">${rvSt(c.review)==='pending'?'去審核':'查看'}</a>`;
   const stt={pending:'待審核',pass:'已通過',fail:'不通過',followup:'補問中'};
-  const rows=L.map(c=>{const s=c.summary,r=c.review;return [`<a href="#card-${c.id}"><b>${esc(c.name)}</b></a><div class="small mute">${c.jobType}</div>${locPick(c)}`,`<span class="gb g${grade(c)}" style="width:28px;height:28px;font-size:14px">${grade(c)}</span>`,fitOf(c)+fitNote(c),esc(s.rec||'待確認'),(stt[r.state]||'')+askTag(c),r.state==='pending'?`<span class="nw">${light(c)}</span>`:'—',esc(UN(c.owner)),act(c)]});
+  const rows=L.map(c=>{const s=c.summary,r=c.review;return [`<a href="#card-${c.id}"><b>${esc(c.name)}</b></a><div class="small mute">${c.jobType}</div>${locPick(c)}`,`<span class="gb g${grade(c)}" style="width:28px;height:28px;font-size:14px">${grade(c)}</span>`,fitOf(c)+fitNote(c),esc(s.rec||'待確認'),(stt[rvSt(r)]||'')+askTag(c),rvSt(r)==='pending'?`<span class="nw">${light(c)}</span>`:'—',esc(UN(c.owner)),act(c)]});
   return `<div class="dcard" style="margin-top:14px"><h3>評級分布　<span class="small mute">A ${gr('A')}｜B ${gr('B')}｜C ${gr('C')}</span></h3>`+dtbl(['候選人','評級','匹配度','初判','狀態','等待','負責 HR','操作'],rows,'這個分類目前沒有人。',false).replace(/<td class="r"/g,'<td')+`</div>`}
-function pendingPage(){const L0=S.cands.filter(c=>c.summary&&c.review?.state==='pending'),L=L0.filter(locHit).sort((a,b)=>a.review.sentAt-b.review.sentAt);
+function pendingPage(){const L0=S.cands.filter(c=>c.summary&&rvSt(c.review)==='pending'),L=L0.filter(locHit).sort((a,b)=>a.review.sentAt-b.review.sentAt);
   return shell('pending',`<div class="hdr"><h1>待審核</h1></div>${locBar(L0,L.length)}${L.length?`<div class="mq">${L.map(mgRow).join('')}</div>`:`<p class="mute">${L0.length?'這個地區沒有待審核的人選，可清除篩選。':'目前沒有待審核的人選。'}</p>`}`)}
 const TW_OUT=[[121.53,25.30],[121.74,25.15],[121.92,25.13],[122.0,25.0],[121.92,24.85],[121.87,24.58],[121.80,24.40],[121.62,24.0],[121.52,23.6],[121.38,23.1],[121.15,22.75],[120.9,22.35],[120.85,21.9],[120.72,22.0],[120.70,22.3],[120.6,22.45],[120.27,22.6],[120.10,23.0],[120.15,23.45],[120.15,23.75],[120.30,24.0],[120.5,24.25],[120.7,24.6],[120.9,24.85],[121.05,25.05],[121.35,25.1],[121.42,25.18]];
 const TW_CITY=[['基隆',121.74,25.13],['台北',121.54,25.06],['新北',121.40,24.93],['桃園',121.20,24.95],['新竹',120.97,24.80],['苗栗',120.82,24.56],['台中',120.75,24.20],['彰化',120.52,24.05],['南投',120.98,23.85],['雲林',120.40,23.72],['嘉義',120.50,23.46],['台南',120.25,23.0],['高雄',120.38,22.78],['屏東',120.58,22.48],['宜蘭',121.72,24.68],['花蓮',121.55,23.85],['台東',121.10,22.85]];
@@ -2320,8 +2324,8 @@ function hrTodo(){const now=Date.now(),msg=isMsg(),mine=S.cands.filter(c=>c.owne
   tellWait().forEach(c=>T.push([1,'r','沒錄取，請傳婉拒訊息',c,'','#hist',c.rejAt]));
   if(msg)askWait().forEach(c=>T.push([1,'r','主管補問',c,c.review.ask||'','#ask',c.review.decidedAt]));
   if(!msg){
-    mine.filter(c=>c.review?.state==='followup').forEach(c=>T.push([1,'r','主管補問',c,c.review.ask||'','',c.review.sentAt]));
-    mine.filter(c=>c.review?.state==='pending'&&!c.call?.audio).forEach(c=>T.push([2,'a','還沒放電訪錄音',c,'主管審核時要聽','',c.review.sentAt]));
+    mine.filter(c=>rvSt(c.review)==='followup').forEach(c=>T.push([1,'r','主管補問',c,c.review.ask||'','',c.review.sentAt]));
+    mine.filter(c=>rvSt(c.review)==='pending'&&!c.call?.audio).forEach(c=>T.push([2,'a','還沒放電訪錄音',c,'主管審核時要聽','',c.review.sentAt]));
     bellList().forEach(c=>T.push([1,'r','通過後滿 2 天，確認面談日期',c,days(passAt(c))+'通過','#confirm',passAt(c)]));
     S.cands.filter(c=>c.callAppt&&!c.callAppt.done&&!c.callAppt.conn&&c.callAppt.hr===me.id&&c.stage!=='reject'&&c.callAppt.at<=now).forEach(c=>T.push([0,'r','電訪時間已到',c,fmt(c.callAppt.at),'#phone-'+c.id,c.callAppt.at]))}
   S.cands.filter(c=>c.callAppt&&!c.callAppt.done&&c.stage!=='reject'&&c.callAppt[msg?'by':'hr']===me.id&&!c.resumeText&&!c.resumeFile?.path).forEach(c=>T.push([2,'a','已約電訪，還沒有履歷',c,'在 104 打開履歷按書籤就會存檔','',c.callAppt.at]));
@@ -2342,12 +2346,12 @@ function homeX(){const now=Date.now(),td=dayStart(now),msg=isMsg(),{T,trk}=hrTod
 function phoneFunnel(){const R=['invite','phone','interview','offer','onboard'],rk=c=>{const s=c.stage==='reject'?(c.prevStage||'invite'):c.stage,i=R.indexOf(s);return i<0?0:i};
   const mine=S.cands.filter(c=>c.callAppt?.hr===me.id||c.callAppt?.by===me.id&&!c.callAppt?.hr),n=f=>mine.filter(f).length,pc=(a,b)=>b?Math.round(a/b*100)+'%':'—';
   const tot=mine.length,done=n(c=>c.callAppt?.done||rk(c)>=2||c.review),wait=tot-done-n(c=>c.stage==='reject'&&!c.callAppt?.done&&!c.review);
-  const sent=n(c=>c.review),pend=n(c=>c.review?.state==='pending'),ask=n(c=>c.review?.state==='followup'),pass=n(c=>c.review?.state==='pass'||rk(c)>=2),fail=n(c=>c.review?.state==='fail'||(c.reject?.reason==='主管未通過'));
+  const sent=n(c=>c.review),pend=n(c=>rvSt(c.review)==='pending'),ask=n(c=>rvSt(c.review)==='followup'),pass=n(c=>rvSt(c.review)==='pass'||rk(c)>=2),fail=n(c=>rvSt(c.review)==='fail'||(c.reject?.reason==='主管未通過'));
   const iv=n(c=>c.stage==='interview'),offer=n(c=>rk(c)>=3),onb=n(c=>rk(c)>=4),rejIv=n(ivEnded);
   const col=(t,big,bl,rows)=>`<div style="flex:1;min-width:230px"><div class="mute small">${t}</div><div style="display:flex;align-items:baseline;gap:8px;margin:4px 0 8px"><b style="font-size:34px;line-height:1">${big}</b><span class="small mute">${bl}</span></div>${rows.map(([a,b])=>`<div class="row small" style="justify-content:space-between;padding:3px 0;border-top:1px solid var(--line)"><span>${a}</span><b>${b}</b></div>`).join('')}</div>`;
   return `<section class="card"><div class="row"><h2>電話班成效</h2></div><div style="display:flex;gap:28px;flex-wrap:wrap;margin-top:8px">
   ${col('① 撥打',tot,'通排給你的電訪',[['已完成電訪',done+'（'+pc(done,tot)+'）'],['待撥打／未接通',Math.max(0,wait)]])}
-  ${col('② 送主管審核',sent,'人已送審',[['主管通過（進面試）',pass+'（'+pc(pass,sent)+'）'],['不通過',fail+'（'+pc(fail,sent)+'）'],['補問中',ask],['待主管審核',pend]])}
+  ${col('② 送主管審核',sent,'人已送審',[['主管通過（進面試）',pass+'（'+pc(pass,sent)+'）'],['不通過',fail+'（'+pc(fail,sent)+'）'],...(ASK_ON?[['補問中',ask]]:[]),['待主管審核',pend]])}
   ${col('③ 面試到錄取',offer,'人錄取',[['面試中',iv],['已報到',onb+'（'+pc(onb,offer)+'）'],['面試後未錄用',rejIv],['電訪到錄取',pc(offer,done)]])}</div></section>`}
 function perfPage(h){const t=/^perf-(msg|phone)$/.test(h||'')?h.slice(5):(isMsg()?'msg':'phone'),tab=(k,l)=>`<a class="pill ${t===k?'o':''}" href="#perf-${k}" style="padding:6px 16px;font-size:14px">${l}</a>`;
   return shell('perf',`<div class="hdr"><h1>我的招募成效</h1><span class="sp"></span><span class="mute small">${fmtD(Date.now())}｜${esc(me.name)}</span></div><div class="row" style="gap:8px;margin-bottom:12px">${tab('phone','電話班')}${tab('msg','訊息班')}</div>${t==='msg'?myFunnel():phoneFunnel()}`)}
@@ -2455,21 +2459,21 @@ const resFull=c=>c.resumeText?`<details class="zd"><summary><b>看履歷內容</
 const resZone=c=>`${resFull(c)}${chatOnly(c)}`;
 /* 主管打開待審核的人，還沒有 AI 推薦點與疑慮點就自動整理一次；做好前先顯示依回答帶出的 */
 const pcTried=new Set();
-function pcAuto(c){const s=c.summary||{},k=c.kc||{};if(!isMgr()||!['pending','followup'].includes(c.review?.state)||!aiInfo.ok||aiInfo.configured===false||k.pros||k.cons||s.recAI&&s.pros?.length||pcTried.has(c.id)||!(kcHas(c)||recOf(c)))return;
+function pcAuto(c){const s=c.summary||{},k=c.kc||{};if(!isMgr()||!['pending','followup'].includes(rvSt(c.review))||!aiInfo.ok||aiInfo.configured===false||k.pros||k.cons||s.recAI&&s.pros?.length||pcTried.has(c.id)||!(kcHas(c)||recOf(c)))return;
   pcTried.add(c.id);const id='kc'+c.id;aiBusy.add(id);kcAI(c.id,{only:'pc'}).catch(e=>console.warn('pc',e.message)).finally(()=>{aiBusy.delete(id);laterRender()})}
 /* cd＝候選人頁：姓名地區已在上面，不重複；錄音讓實習生補傳 */
-function rvZones(c,cd){pcAuto(c);const aiOnly=isHR()&&c.summary?.recAI&&!c.summary.recHR;/* 只有 AI 初判時，實習生不顯示 */const r=c.review,s=c.summary||{},g=grade(c),mg=isMgr(),ed=mg&&view.kcEd===c.id,lr=ed||mg&&!locOf(c).sure,st={pending:['待審核','a'],pass:['已通過','gr'],fail:['不通過','r'],followup:['補問中','o']}[r.state];
-  return `<section class="card rvh"><div class="row"><span class="gb g${g}" title="評級 ${g}">${g}</span>${cd?'<h2>審核</h2>':`<h1>${esc(c.name)}</h1>`}<span class="rvf"><b>${fitOf(c)}</b> 匹配度</span>${aiOnly?'':`<span class="pill ${recCls(s.rec)}">${s.recAI&&!s.recHR?'AI 初判':'初判'}：${esc(s.rec||'待確認')}</span>`}${r.state==='pending'?'':`<span class="pill ${st[1]}">${st[0]}</span>`}${askTag(c)}${lr||cd?'':locPick(c)}<span class="sp"></span><span class="small mute nw">${r.state==='pending'?light(c)+' ':''}${esc(c.jobType)}｜${esc(UN(c.owner))}</span></div>
+function rvZones(c,cd){pcAuto(c);const aiOnly=isHR()&&c.summary?.recAI&&!c.summary.recHR;/* 只有 AI 初判時，實習生不顯示 */const r=c.review,s=c.summary||{},g=grade(c),mg=isMgr(),ed=mg&&view.kcEd===c.id,lr=ed||mg&&!locOf(c).sure,st={pending:['待審核','a'],pass:['已通過','gr'],fail:['不通過','r'],followup:['補問中','o']}[rvSt(r)];
+  return `<section class="card rvh"><div class="row"><span class="gb g${g}" title="評級 ${g}">${g}</span>${cd?'<h2>審核</h2>':`<h1>${esc(c.name)}</h1>`}<span class="rvf"><b>${fitOf(c)}</b> 匹配度</span>${aiOnly?'':`<span class="pill ${recCls(s.rec)}">${s.recAI&&!s.recHR?'AI 初判':'初判'}：${esc(s.rec||'待確認')}</span>`}${rvSt(r)==='pending'?'':`<span class="pill ${st[1]}">${st[0]}</span>`}${askTag(c)}${lr||cd?'':locPick(c)}<span class="sp"></span><span class="small mute nw">${rvSt(r)==='pending'?light(c)+' ':''}${esc(c.jobType)}｜${esc(UN(c.owner))}</span></div>
    ${lr&&!cd?`<div class="locrow"><b class="small">居住地區</b>${liveSel(locOf(c),{cid:c.id})}${liveNote(c)}</div>`:''}${s.comment&&!aiOnly?`<p style="margin:10px 0 0">${esc(s.comment)}</p>`:''}
-   ${r.ask&&r.reply?`<p class="small" style="margin:8px 0 0"><span class="mute">補問：</span>${esc(r.ask)}<br><span class="mute">回覆：</span>${esc(r.reply)}</p>`:''}${r.state==='followup'?`<p class="small" style="margin:8px 0 0"><span class="mute">已退回補問：</span>${esc(r.ask)}</p>`:''}</section>
+   ${ASK_ON&&r.ask&&r.reply?`<p class="small" style="margin:8px 0 0"><span class="mute">補問：</span>${esc(r.ask)}<br><span class="mute">回覆：</span>${esc(r.reply)}</p>`:''}${rvSt(r)==='followup'?`<p class="small" style="margin:8px 0 0"><span class="mute">已退回補問：</span>${esc(r.ask)}</p>`:''}</section>
   <div class="zones"><section class="card"><h2><i>1</i>電訪紀錄</h2>${audCard(c,!(cd&&isHR()))}${qaAll(c)}</section>
   <section class="card"><div class="row"><h2><i>2</i>履歷</h2><span class="sp"></span>${resBtn(c)}${resUrlBtn(c)}</div>${resZone(c)}</section>
   <section class="card"><div class="row"><h2><i>3</i>制式化圖卡</h2><span class="sp"></span>${mg?`<button class="s" data-a="kced" data-id="${c.id}">${ed?'完成編輯':'編輯'}</button>`:''}</div>${kcBody(c,ed)}${fitWhy(c)}</section>
   ${isHR()?'':`<section class="card"><div class="row"><h2><i>4</i>推薦點與疑慮點</h2></div>${s.recAI&&s.recHR?`<div class="row" style="margin:10px 0"><span class="pill ${recCls(s.recAI)}">AI 初判：${esc(s.recAI)}</span>${s.cmtAI?`<span class="small">${esc(s.cmtAI)}</span>`:''}</div>`:''}${kcPts(c,mg)}</section>`}</div>`}
 const pdfBar=c=>`<section class="card"><div class="row"><b>兩份 PDF</b><span class="small mute">${c.resumeText||resHas(c)?'':'沒有履歷原檔也沒有文字，只能產生圖卡'}</span><span class="sp"></span>${resHas(c)||c.resumeText?`<button class="s" data-a="pdfres" data-id="${c.id}">下載履歷 PDF</button>`:''}<button class="s" data-a="pdfcard" data-id="${c.id}">下載完整圖卡 PDF</button></div></section>`;
 function cardPage(){const k=byId(location.hash.slice(6));if(!k||!k.review)return shell('pending','<p class="mute">找不到這張圖卡。</p><p><a href="#pending">回待審核</a></p>');
-  const p=k.review.state,back=p==='pending'?['pending','待審核']:p==='pass'?(k.stage==='interview'&&!k.interview?.at?['confirm','待確認']:['result','面談結果']):['review','已完成電訪'];
-  return shell(back[0],`<p style="margin:0 0 8px"><a class="btn" href="#${back[0]}">← ${back[1]}</a></p><div class="stack">${rvZones(k)}${askPast(k)}${p==='pass'?pdfBar(k):''}</div>${p==='pending'?`<div class="dbtn"><button data-a="m-fail" data-id="${k.id}">不通過</button><button data-a="m-ask" data-id="${k.id}">補問</button><button class="p" data-a="m-pass" data-id="${k.id}">通過</button></div>`:`<section class="card" style="margin-top:14px"><div class="row"><b>${{pass:'已通過',fail:'不通過',followup:'已退回補問'}[p]||''}</b><span class="sp"></span>${k.offer?'<span class="small mute">已錄取，不能改回待審核</span>':`<button data-a="rvback" data-id="${k.id}">改回待審核</button>`}</div></section><p><a href="#cand-${k.id}">看完整進度與面談欄位</a></p>`}`)}
+  const p=rvSt(k.review),back=p==='pending'?['pending','待審核']:p==='pass'?(k.stage==='interview'&&!k.interview?.at?['confirm','待確認']:['result','面談結果']):['review','已完成電訪'];
+  return shell(back[0],`<p style="margin:0 0 8px"><a class="btn" href="#${back[0]}">← ${back[1]}</a></p><div class="stack">${rvZones(k)}${askPast(k)}${p==='pass'?pdfBar(k):''}</div>${p==='pending'?`<div class="dbtn"><button data-a="m-fail" data-id="${k.id}">不通過</button>${ASK_ON?`<button data-a="m-ask" data-id="${k.id}">補問</button>`:''}<button class="p" data-a="m-pass" data-id="${k.id}">通過</button></div>`:`<section class="card" style="margin-top:14px"><div class="row"><b>${{pass:'已通過',fail:'不通過',followup:'已退回補問'}[p]||''}</b><span class="sp"></span>${k.offer?'<span class="small mute">已錄取，不能改回待審核</span>':`<button data-a="rvback" data-id="${k.id}">改回待審核</button>`}</div></section><p><a href="#cand-${k.id}">看完整進度與面談欄位</a></p>`}`)}
 /* ---------- 產生 PDF（不用外部套件）：用系統字型畫成頁面圖片，再疊一層看不見的文字，可以搜尋與複製 ---------- */
 const PDF_F='"Noto Sans TC","PingFang TC","Microsoft JhengHei","Heiti TC",sans-serif';
 function dlBlob(name,blob){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),6e4)}
@@ -2658,7 +2662,7 @@ function trWarn(c){const w=[],same=S.cands.find(k=>(c.id104&&k.id104===c.id104)|
   if(a&&!a.done&&a.at>Date.now()&&S.cands.some(k=>k.callAppt&&!k.callAppt.done&&k.callAppt.hr===a.hr&&Math.abs(k.callAppt.at-a.at)<15*6e4))w.push(`${fmt(a.at)} 的電訪時段已經排給別人，復原後請改約`);return w}
 function trashPage(){const q=(view.tq||'').trim(),A=S.trash.slice().sort((a,b)=>b.del.at-a.del.at),L=A.filter(c=>!q||[c.name,c.phone,c.del.by,c.del.why].join(' ').includes(q)),mx=view.tmax||50;
   const row=c=>{const d=c.del;return `<article class="card trr"><div class="row"><b class="nm">${esc(c.name)}</b>${d.stage?`<span class="pill">${esc(d.stage)}</span>`:''}<span class="sp"></span><span class="small mute">${d.gone?'資料已清除，不能復原':`還可復原 ${trLeft(c)} 天`}</span></div>
-   <p class="small" style="margin:8px 0 0"><b>${esc(d.by)}</b> 於 ${fmt(d.at)} 刪除${d.why?`｜原因：${esc(d.why)}`:''}${d.gone?'':`<br><span class="mute">${[c.phone,c.owner?'負責 '+UN(c.owner):'',c.status].filter(Boolean).map(esc).join('｜')}</span>`}</p>
+   <p class="small" style="margin:8px 0 0"><b>${esc(d.by)}</b> 於 ${fmt(d.at)} 刪除${d.why?`｜原因：${esc(d.why)}`:''}${d.gone?'':`<br><span class="mute">${[c.phone,c.owner?'負責 '+UN(c.owner):'',stTxt(c)].filter(Boolean).map(esc).join('｜')}</span>`}</p>
    ${d.gone?'':`<div class="acts"><button class="p" data-a="trback" data-id="${c.id}">復原</button>${isMgr()?`<button data-a="trpurge" data-id="${c.id}">永久刪除</button>`:''}</div>`}</article>`};
   return shell('trash',`<div class="hdr"><h1>刪除紀錄</h1><span class="sp"></span><span class="small mute">${TR_DAYS} 天內可以復原</span></div>
   ${A.length?`<input id="f-tq" type="search" placeholder="搜尋姓名、電話、刪除的人，按 Enter" aria-label="搜尋刪除紀錄" value="${esc(q)}" style="margin-bottom:12px">`:''}
@@ -2677,7 +2681,7 @@ const tbLi=(href,l,at,sub)=>`<a href="${href}"><b>${l}</b><time>${at?fmt(at):''}
 function bellItems(){const now=Date.now(),td=dayStart(now),row=([,,l,c,d,hr,at])=>({href:hr||cHref(c),l:esc(c.name)+'｜'+l,at,sub:d&&d!==fmt(at)?esc(d):''});
   if(isHR()){const {T,trk}=hrTodo();return {todo:T.concat(trk).map(row),today:isMsg()?[]:S.cands.filter(c=>c.callAppt&&!c.callAppt.done&&c.callAppt.hr===me.id&&c.stage!=='reject'&&c.callAppt.at>now&&dayStart(c.callAppt.at)===td).sort((a,b)=>a.callAppt.at-b.callAppt.at).map(c=>({href:'#phone-'+c.id,l:esc(c.name)+'｜電訪',at:c.callAppt.at,sub:''}))}}
   const L=[];
-  S.cands.filter(c=>c.review?.state==='pending').sort((a,b)=>a.review.sentAt-b.review.sentAt).forEach(c=>L.push({href:fdLink(c),l:esc(c.name)+(askDone(c)?'｜補問完，待審核':'｜待審核'),at:c.review.sentAt,sub:esc(UN(c.owner))+' 送審'}));
+  S.cands.filter(c=>rvSt(c.review)==='pending').sort((a,b)=>a.review.sentAt-b.review.sentAt).forEach(c=>L.push({href:fdLink(c),l:esc(c.name)+(askDone(c)?'｜補問完，待審核':'｜待審核'),at:c.review.sentAt,sub:esc(UN(c.owner))+' 送審'}));
   bellList().forEach(c=>L.push({href:'#confirm',l:esc(c.name)+'｜通過滿 2 天，確認面談日期',at:passAt(c),sub:esc(locTxt(locOf(c)))}));
   resTodo().forEach(c=>L.push({href:'#result-todo',l:esc(c.name)+'｜面談完了，請填結果',at:resT(c),sub:esc(c.interview?.store||'')}));
   return {todo:L,today:S.cands.filter(c=>c.stage==='interview'&&c.interview?.at&&!resDue(c)&&dayStart(c.interview.at)===td).sort((a,b)=>a.interview.at-b.interview.at).map(c=>({href:'#result-soon',l:esc(c.name)+'｜面談',at:c.interview.at,sub:esc(c.interview.store||'')}))}}
@@ -2747,7 +2751,7 @@ const mnForm=c=>(c.stage==='invite'||c.stage==='phone')&&!c.review?`<section cla
 function callBox(c){const a=c.callAppt,n=(c.phone||'').replace(/[^\d+]/g,'');
   const cbk=`<span class="cbrow"><label class="small mute" for="f-cb">回撥</label><input type="datetime-local" id="f-cb" value="${c.callback?toLocalInput(c.callback):''}"><button class="s" data-a="setcb">設定</button>${c.callback?'<button class="s" data-a="clrcb">清除</button>':''}</span>`;/* 有設回撥才放外面 */
   const askLive=script(c).some(q=>q.id==='q11')&&!rvLocked(c);/* 第 11 題旁就有居住地區，不重複放 */
-  return `<section class="card cbx">${c.review?.state==='followup'?`<div class="banner r" style="margin:0 0 12px"><b>主管補問：</b>${esc(c.review.ask)}</div>`:''}
+  return `<section class="card cbx">${rvSt(c.review)==='followup'?`<div class="banner r" style="margin:0 0 12px"><b>主管補問：</b>${esc(c.review.ask)}</div>`:''}
   <div class="row"><h2><a href="#cand-${c.id}" title="開啟候選人頁面">${esc(c.name)}</a></h2><span class="sp"></span>${resBtn(c)}</div>
   <div class="row cbm">${n?`<a class="tel" href="tel:${n}">${esc(c.phone)}</a>`:'<input data-f="phone" inputmode="tel" aria-label="電話" placeholder="填電話">'}<button data-a="callres" data-v="未接">未接</button>${c.callback?cbk:''}</div>
   ${c.callback&&c.callback<=Date.now()?`<p class="small" style="margin:8px 0 0"><span class="pill r">回撥已到期</span> ${fmt(c.callback)}</p>`:''}
@@ -2788,7 +2792,7 @@ function anSource(){const M={};S.cands.forEach(c=>(M[c.source||'未填']=M[c.sou
   const n=(L,f)=>{const k=L.filter(f).length;return L.length<AN_MIN?k:`${k}<small>${Math.round(k/L.length*100)}%</small>`};
   return `<div class="dcard"><h3>依來源：走到哪一步</h3>${dtbl(['來源','建檔','約到電訪','送主管','主管通過','錄取'],Object.entries(M).sort((a,b)=>b[1].length-a[1].length).map(([k,L])=>[esc(k),L.length,n(L,x=>x.c.callAppt),n(L,x=>x.c.review?.sentAt),n(L,x=>x.pass),n(L,x=>x.offer)]),'還沒有人選')}<p class="small mute" style="margin:8px 0 0">百分比的分母是該來源的建檔人數，少於 ${AN_MIN} 人只列人數。</p></div>`}
 const anMid=L=>{const a=L.slice().sort((x,y)=>x-y),m=a.length>>1;return a.length%2?a[m]:(a[m-1]+a[m])/2};
-function anSpeed(){const rows=[['聯繫 → 登記電訪',c=>c.contactAt,c=>c.callAppt?.t],['登記電訪 → 完成電訪',c=>c.callAppt?.t,c=>c.callAppt?.doneAt],['送主管 → 主管決定',c=>c.review?.sentAt,c=>c.review?.decidedAt],['主管決定 → 面談',c=>c.review?.state==='pass'&&c.review.decidedAt,c=>c.interview?.at]];
+function anSpeed(){const rows=[['聯繫 → 登記電訪',c=>c.contactAt,c=>c.callAppt?.t],['登記電訪 → 完成電訪',c=>c.callAppt?.t,c=>c.callAppt?.doneAt],['送主管 → 主管決定',c=>c.review?.sentAt,c=>c.review?.decidedAt],['主管決定 → 面談',c=>rvSt(c.review)==='pass'&&c.review.decidedAt,c=>c.interview?.at]];
   return `<div class="dcard"><h3>每一步花幾天</h3>${dtbl(['步驟','一半的人在幾天內','最久','人數'],rows.map(([l,f,g])=>{const v=S.cands.map(c=>[f(c),g(c)]).filter(([a,b])=>a&&b&&b>=a&&b<=Date.now()).map(([a,b])=>(b-a)/D),t=x=>x<1?'不到 1 天':(Math.round(x*10)/10)+' 天';return [l,v.length<AN_MIN?'<span class="mute">樣本太少</span>':t(anMid(v)),v.length<AN_MIN?'—':t(Math.max(...v)),v.length]}))}</div>`}
 /* ---------- 台灣地圖：缺額／已招募／重點地區 ---------- */
 const TWM=[['桃園市',1,0,'桃園'],['新北市',2,0,'新北'],['基隆市',3,0,'基隆'],['新竹市',0,1,'新竹市'],['新竹縣',1,1,'新竹縣'],['臺北市',2,1,'台北'],['宜蘭縣',3,1,'宜蘭'],['苗栗縣',1,2,'苗栗'],['臺中市',2,2,'台中'],['彰化縣',1,3,'彰化'],['南投縣',2,3,'南投'],['花蓮縣',3,3,'花蓮'],['雲林縣',1,4,'雲林'],['嘉義縣',2,4,'嘉義縣'],['嘉義市',0,5,'嘉義市'],['臺南市',1,5,'台南'],['高雄市',2,5,'高雄'],['臺東縣',3,5,'台東'],['屏東縣',2,6,'屏東']];
@@ -2809,7 +2813,7 @@ function dash(){const A=S.cands,now=Date.now(),R=view.dr||30,t0=dayStart(now),si
   const made=c=>c.contactAt||c.timeline?.[c.timeline.length-1]?.t||0,wk0=t0-((new Date(now).getDay()+6)%7)*D;
   const startOf=c=>c.mg?.start||c.onboard?.start||c.offer?.start||0,actualOf=c=>c.mg?.actual||c.onboard?.doneAt||0;
   const hired=c=>c.stage==='onboard'||c.onboard?.done||actualOf(c),ofrd=c=>['offer','onboard'].includes(c.stage)||c.onboard?.done;
-  const tel=cnt(c=>c.summary),rev=cnt(c=>c.review&&c.review.state!=='pending'&&c.review.state!=='followup'),pass=cnt(c=>c.review?.state==='pass'||['interview','offer','onboard'].includes(c.stage)),ivN=cnt(c=>c.interview?.at||['interview','offer','onboard'].includes(c.stage));
+  const tel=cnt(c=>c.summary),rev=cnt(c=>c.review&&rvSt(c.review)!=='pending'&&rvSt(c.review)!=='followup'),pass=cnt(c=>rvSt(c.review)==='pass'||['interview','offer','onboard'].includes(c.stage)),ivN=cnt(c=>c.interview?.at||['interview','offer','onboard'].includes(c.stage));
   let pane='';
   if(tab==='ov'){const days=[...Array(R)].map((_,i)=>since+i*D),s1=days.map(d=>cnt(c=>dayStart(made(c))===d)),s2=days.map(d=>cnt(c=>c.callAppt&&dayStart(c.callAppt.t||c.callAppt.at)===d)),lab=days.map(d=>`${new Date(d).getMonth()+1}/${new Date(d).getDate()}`);
     const nNew=cnt(c=>inR(made(c),since,t0+D)),nApp=cnt(c=>c.callAppt&&inR(c.callAppt.t||c.callAppt.at,since,t0+D)),nIv=cnt(c=>c.interview?.at&&inR(c.interview.at,since,t0+8*D));
@@ -2817,7 +2821,7 @@ function dash(){const A=S.cands,now=Date.now(),R=view.dr||30,t0=dayStart(now),si
      +`<div class="dcard"><h3>招募趨勢</h3><p class="small mute" style="margin:4px 0 0"><span style="color:#EC6C00">●</span> 新增邀約　<span style="color:#F5B642">●</span> 約到電訪</p>${lineSvg(s1,s2,lab)}</div>`}
   else if(tab==='act'){const st=tally(A.map(c=>c.status)).slice(0,8),rj=tally(A.filter(c=>c.stage==='reject').map(c=>c.reject?.hrCat||c.reject?.cat||c.reject?.reason||'未填')).slice(0,8);
     pane=dsec('主動招募進度','累計',dk([['累計建檔',A.length,'筆來源紀錄'],['完成電訪',tel,'筆完成紀錄'],['電訪後推薦',`${pass} / ${tel}`,tel?Math.round(pass/tel*100)+'%':''],['已預約電訪',cnt(c=>c.callAppt),'人']]))
-     +dsec('交接與到職','快照當下',dk([['待主管審核',cnt(c=>c.review?.state==='pending'),'人'],['已約門市面談',ivN,'人'],['錄取',cnt(ofrd),'人'],['到職',cnt(hired),'人']]))
+     +dsec('交接與到職','快照當下',dk([['待主管審核',cnt(c=>rvSt(c.review)==='pending'),'人'],['已約門市面談',ivN,'人'],['錄取',cnt(ofrd),'人'],['到職',cnt(hired),'人']]))
      +`<div class="d2"><div class="dcard"><h3>處理狀態</h3>${dtbl(['狀態','人數'],st.map(([l,n])=>[esc(l),n]))}</div><div class="dcard"><h3>未錄用／婉拒原因</h3>${dtbl(['原因','人數'],rj.map(([l,n])=>[esc(l),n]))}</div></div>`}
   else if(tab==='week')pane=weekPane();
   else if(tab==='vac'){
@@ -2989,7 +2993,7 @@ const rbKeep=({ph,rs,pt,rt,ask,rw,a,b})=>({ph,rs,pt,rt,ask,rw,a,b});
 const rbSame=(x,y)=>['ask','rw','a','b'].every(k=>x[k]===y[k])&&['ph','rs','pt','rt'].every(g=>Object.keys(RB_DEF[g]).every(k=>x[g][k]===y[g][k]));
 function rbFoot(){const d=rbD,o=rb();if(!d||rbSame(d,o))return '<p class="small mute" style="margin:0">改了上面的內容，這裡會先列出哪些人的分數會變，再決定要不要儲存。</p>';
   const er=rbErr(d);if(er)return `<p role="alert" style="margin:0;color:var(--ald)"><b>${er}</b></p><div class="acts"><button data-a="rbundo">放棄修改</button></div>`;
-  const L=S.cands.filter(c=>c.summary&&c.review?.state==='pending').map(c=>({c,f0:fitOf(c),f1:fitOf(c,d),g0:grade(c),g1:grade(c,d)})),ch=L.filter(x=>x.f0!==x.f1||x.g0!==x.g1);
+  const L=S.cands.filter(c=>c.summary&&rvSt(c.review)==='pending').map(c=>({c,f0:fitOf(c),f1:fitOf(c,d),g0:grade(c),g1:grade(c,d)})),ch=L.filter(x=>x.f0!==x.f1||x.g0!==x.g1);
   const old=L.filter(x=>!phRub(x.c)).length,tx=['pt','rt'].some(g=>Object.keys(d[g]).some(k=>d[g][k]!==o[g][k]));
   return `<b>待審核 ${L.length} 人，${ch.length?ch.length+' 人的分數或評級會變':'分數都不變'}</b>${ch.length?`<ul class="todo">${ch.slice(0,12).map(x=>`<li><b>${esc(x.c.name)}</b><span>${x.f0} → <b>${x.f1}</b></span><span class="small mute">${x.g0===x.g1?'評級 '+x.g1+' 不變':`評級 ${x.g0} → ${x.g1}`}</span></li>`).join('')}</ul>${ch.length>12?`<p class="small mute">另外還有 ${ch.length-12} 人</p>`:''}`:''}${old?`<p class="small mute" style="margin:8px 0 0">其中 ${old} 人的電訪分數是舊資料，沒有逐項判斷，不受電訪配分影響。在他的頁面整理圖卡後就會改成逐項計分。</p>`:''}${tx?'<p class="small" style="margin:8px 0 0">改過的「怎樣算符合」只用在之後的 AI 判斷。已判斷過的人不會自動重判，要在他的頁面重新整理圖卡或重新預審。</p>':''}<div class="acts"><button class="p" data-a="rbsave">儲存</button><button data-a="rbundo">放棄修改</button></div>`}
 function rubricPage(){const ed=isMgr(),d=ed&&rbD||rb(),r=S.rubric||{},tab=['rs','cal'].includes(view.rbt)?view.rbt:'ph';
@@ -3032,26 +3036,26 @@ function fitWhy(c){const B=rb(),rows=[],J=m=>`<span class="pill ${KC_M[m][1]}">$
   <p class="small mute">符合拿滿分，待確認（有提到但不清楚）拿 ${B.ask}%，不符和電訪沒提到都是 0 分，由系統加總。${sc?.score!=null?`匹配度＝電訪 ${f}×${100-B.rw}%＋履歷 ${sc.score}×${B.rw}%＝${fitOf(c)}。`:'還沒有履歷分數，匹配度就是電訪分數。'}<a href="#rubric">${isMgr()?'調整評分標準':'看評分標準'}</a></p></details>`}
 const fitOf=(c,R)=>{const B=rbR(R),f=phFit(c,B),r=scrOf(c,B)?.score;return r==null?f:Math.round((f*(100-B.rw)+r*B.rw)/100)};
 const fitNote=c=>{const r=scrOf(c)?.score;return r==null||!c.summary?'':`<div class="small mute">電訪 ${phFit(c)}×${100-rb().rw}%＋履歷 ${r}×${rb().rw}%</div>`};
-const rvLocked=c=>!!c.review&&c.review.state!=='followup';
+const rvLocked=c=>!!c.review&&rvSt(c.review)!=='followup';
 const aiQs=c=>(scrOf(c)?.qs||[]).map(x=>({id:x.id,key:'AI 追問｜'+x.q.slice(0,40),q:x.q,why:x.why,ai:true}));
 /* 退件分析 */
 const rejItems=()=>mgrMsgList().filter(m=>m.text).map(m=>({kind:m.k,text:m.text.split(m.c.name).join('')}));
 const rejBlank=()=>S.cands.filter(c=>c.reject?.reason==='主管未通過'&&!c.reject.note).length;
 function rejCard(){const r=S.aiRej||{},n=rejItems().length,bl=rejBlank(),busy=aiBusy.has('rej');
   return `<section class="aibox" style="margin-bottom:14px"><div class="row"><b>主管退件分析</b>${AI_TAG}<span class="sp"></span><button class="s" data-a="airej" ${busy||!n?'disabled':''}>${busy?'AI 整理中…':r.at?'重新分析':'開始分析'}</button></div>
-  <p class="small mute" style="margin:4px 0 0">${n?`目前有 ${n} 則未通過或補問說明`:'還沒有主管寫的未通過或補問說明'}${bl?`，另有 ${bl} 人未通過但沒寫理由，無法納入`:''}。${r.at?`上次分析 ${fmt(r.at)}，依據 ${r.n} 則${n!==r.n?'，之後內容有變，可重新分析':''}。`:''}</p>
+  <p class="small mute" style="margin:4px 0 0">${n?`目前有 ${n} 則未通過${ASK_ON?'或補問':''}說明`:`還沒有主管寫的未通過${ASK_ON?'或補問':''}說明`}${bl?`，另有 ${bl} 人未通過但沒寫理由，無法納入`:''}。${r.at?`上次分析 ${fmt(r.at)}，依據 ${r.n} 則${n!==r.n?'，之後內容有變，可重新分析':''}。`:''}</p>
   ${r.at?`<ul class="todo" style="margin-top:8px">${r.themes.map(t=>`<li><b>${esc(t.title)}</b>${t.fail?`<span class="pill r">未通過 ${t.fail}</span>`:''}${t.ask?`<span class="pill a">補問 ${t.ask}</span>`:''}<span class="small">${esc(t.advice)}</span></li>`).join('')}</ul>${rejCheck()}`:''}</section>`}
 const rejCheck=()=>{const L=S.aiRej?.checklist||[];return L.length?`<div class="aibox" style="margin-top:8px"><b>送審前先確認</b> ${AI_TAG}<ul style="margin:6px 0 0;padding-left:20px">${L.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:''};
 async function rejRun(){const items=rejItems().slice(0,80),r=await aiCall('/api/ai/rejects',{items});S.aiRej={at:Date.now(),by:me.name,n:rejItems().length,themes:r.themes,checklist:r.checklist};save()}
 /* 每週週報：數字全部在這裡算，AI 只寫文字 */
 function weekStats(which){const now=Date.now(),t0=dayStart(now),wk0=t0-((new Date(now).getDay()+6)%7)*D,cur=which!=='last',a=cur?wk0:wk0-7*D,b=cur?now:wk0,pa=a-7*D,pb=b-7*D;
   const n=f=>S.cands.filter(f).length,made=c=>c.contactAt||c.timeline?.[c.timeline.length-1]?.t||0,offAt=c=>c.offer?(c.timeline.find(x=>/^錄取：/.test(x.text))||{}).t||0:0;
-  const M=(x,y)=>{const i=t=>t>=x&&t<y,pass=n(c=>['pass'].includes(c.review?.state)&&i(c.review.decidedAt)),fail=n(c=>c.review?.state==='fail'&&i(c.review.decidedAt));
+  const M=(x,y)=>{const i=t=>t>=x&&t<y,pass=n(c=>['pass'].includes(rvSt(c.review))&&i(c.review.decidedAt)),fail=n(c=>rvSt(c.review)==='fail'&&i(c.review.decidedAt));
     return {新增邀約:n(c=>i(made(c))),約到電訪:n(c=>c.callAppt&&i(c.callAppt.t||c.callAppt.at)),完成電訪:n(c=>i(c.callAppt?.doneAt||c.summary?.at||0)),送主管審核:n(c=>i(c.review?.sentAt||0)),主管通過:pass,主管未通過:fail,主管通過率:pass+fail?Math.round(pass/(pass+fail)*100)+'%':'無審核結果',門市面談:n(c=>i(c.interview?.at||0)&&c.interview.at<=now),錄取:n(c=>i(offAt(c))),到職:n(c=>i(c.mg?.actual||c.onboard?.doneAt||0))}};
-  const st=twStats(),ar=Object.entries(st).map(([k,g])=>[k,g.need,g.focus]),pend=S.cands.filter(c=>c.review?.state==='pending'),h=pend.map(c=>Math.floor((now-c.review.sentAt)/H));
+  const st=twStats(),ar=Object.entries(st).map(([k,g])=>[k,g.need,g.focus]),pend=S.cands.filter(c=>rvSt(c.review)==='pending'),h=pend.map(c=>Math.floor((now-c.review.sentAt)/H));
   return {key:which+toLocalDate(a),期間:`${fmtD(a)} 至 ${fmtD(cur?now:b-1)}`,本期:M(a,b),前期同長度:M(pa,pb),
     各地缺額:{總缺額:ar.reduce((x,y)=>x+y[1],0),缺額最多:ar.filter(x=>x[1]>0).sort((x,y)=>y[1]-x[1]).slice(0,5).map(x=>({地區:x[0],缺:x[1]})),主管重點地區:ar.filter(x=>x[2]).map(x=>x[0])},
-    目前卡關:{待主管審核:pend.length,等主管超過24小時:h.filter(x=>x>=24).length,等主管最久小時數:h.length?Math.max(...h):0,主管補問待回覆:n(c=>c.review?.state==='followup'),有意願還沒約電訪:n(c=>c.stage==='invite'&&c.intent==='yes'&&!c.callAppt),電訪時間已過還沒完成:n(c=>c.stage==='phone'&&c.callAppt&&!c.callAppt.done&&c.callAppt.at<now),通過後還沒排面試:n(c=>c.stage==='interview'&&!c.interview?.at)}}}
+    目前卡關:{待主管審核:pend.length,等主管超過24小時:h.filter(x=>x>=24).length,等主管最久小時數:h.length?Math.max(...h):0,...(ASK_ON?{主管補問待回覆:n(c=>rvSt(c.review)==='followup')}:{}),有意願還沒約電訪:n(c=>c.stage==='invite'&&c.intent==='yes'&&!c.callAppt),電訪時間已過還沒完成:n(c=>c.stage==='phone'&&c.callAppt&&!c.callAppt.done&&c.callAppt.at<now),通過後還沒排面試:n(c=>c.stage==='interview'&&!c.interview?.at)}}}
 const weekKey=k=>'tlw-week-'+me.id+'-'+k;
 const weekGet=k=>{try{return JSON.parse(localStorage.getItem(weekKey(k))||'null')}catch(e){return null}};
 function weekPane(){const w=view.wkr==='last'?'last':'cur',s=weekStats(w),r=weekGet(s.key),busy=aiBusy.has('week'),g=s.各地缺額;
@@ -3067,7 +3071,7 @@ async function weekRun(){const s=weekStats(view.wkr==='last'?'last':'cur'),{key,
 const AN_MIN=5; /* 分母少於 5 人時不顯示百分比，避免用 2、3 個人的比例下結論 */
 const anRk=c=>{const R=['invite','phone','interview','offer','onboard'],s=['reject','later'].includes(c.stage)?(c.prevStage||'invite'):c.stage,i=R.indexOf(s);return i<0?0:i};
 /* 這個人走到哪一步、結果是什麼。面談結果沿用「面談結果」頁的判斷（resOf） */
-function anOf(c){const r=resOf(c),st=c.review?.state,pass=anRk(c)>=2||st==='pass',fail=st==='fail'&&!pass,s9=c.stay90,sn=c.review?.snap||null;
+function anOf(c){const r=resOf(c),st=rvSt(c.review),pass=anRk(c)>=2||st==='pass',fail=st==='fail'&&!pass,s9=c.stay90,sn=c.review?.snap||null;
   return {c,pass,fail,decided:pass||fail,offer:r==='錄取'||r==='錄取後婉拒',no:r==='不錄取',res:r,
     on:!!(c.mg?.actual||c.onboard?.doneAt||c.stage==='onboard'),kept:s9==='是',s9a:s9==='是'||s9==='否',
     sn,grade:sn?.grade||'none',ta:c.ta||'未填',score:sn?+sn.fit:null,end:anEnd(c)}}
@@ -3076,7 +3080,7 @@ function anEnd(c){if(c.stage!=='reject')return '';const p=c.prevStage,r=c.reject
   if(r==='訊息婉拒')return '訊息婉拒';
   if(p==='offer'||p==='onboard')return '錄取後婉拒';
   if(p==='interview')return ivHeld(c)?'面談後不錄取':'面談前婉拒';
-  if(p==='phone')return c.review?.state==='fail'?'主管未通過':'電訪後結束';
+  if(p==='phone')return rvSt(c.review)==='fail'?'主管未通過':'電訪後結束';
   return '邀約階段結束'}
 const anWhy=c=>c.reject?.hrCat||c.reject?.cat||c.reject?.reason||'';
 const anGL=g=>g==='none'?'未凍結':g+' 級';
@@ -3132,7 +3136,7 @@ function render(){if(/^#offer=/.test(location.hash))return;const app=document.ge
   if(CHK){app.innerHTML=chkPage();return}
   let h=location.hash.slice(1)||'home';{const m=/^(?:result-(todo|soon|done)|calendar)$/.exec(h);if(m){if(m[1])view.rst=m[1];h='result';history.replaceState(null,'','#result')}}/* 舊的面試行事曆網址也導到面談結果 */if(h==='mlog'){h='hist';history.replaceState(null,'','#hist')}/* 「不通過」已併入歷史人選庫 */const route=h.split('-')[0];
   const allow=isAdm()?['admin']:isDir()?['dash']:isMgr()?['pending','confirm','result','review','calls','list','cand','card','msgs','roster','log','logins',...(isAdm()?['admin']:[])]:isMsg()?['home','helper','calls','sent','roster','list','cand']:isMgr()?['review','list','cand']:['home','list','calls','roster','phone','cand'];
-  if(isMsg())allow.push('ask');allow.push('region','find','analysis');if(isHR()||isMgr())allow.push('hist','trash','confirm','rubric');if(isHR())allow.push('perf');if(isHR())allow.push('import','tools','script');
+  if(isMsg()&&ASK_ON)allow.push('ask');allow.push('region','find','analysis');if(isHR()||isMgr())allow.push('hist','trash','confirm','rubric');if(isHR())allow.push('perf');if(isHR())allow.push('import','tools','script');
   if(!allow.includes(route)){h=land();history.replaceState(null,'','#'+h)}
   let html;
   if(h.startsWith('cand-'))html=detail(h.slice(5));
@@ -3184,11 +3188,11 @@ function genSummary(c){const qs=script(c),A=c.call.answers;const pts=qs.map(q=>{
 function readAnswers(c){if(ro(c))return;document.querySelectorAll('[data-ans]').forEach(t=>{if(t.dataset.ref)return;/* 履歷帶入、還沒確認的不算回答 */const q=t.dataset.ans;const a=c.call.answers[q]||(c.call.answers[q]={text:'',pick:''});a.text=t.value});document.querySelectorAll('[data-pick]').forEach(t=>{const q=t.dataset.pick;const a=c.call.answers[q]||(c.call.answers[q]={text:'',pick:''});a.pick=t.value})}
 function csv(){const L=filtered();const cols=['姓名','階段','狀態','職缺類型','TA 族群','來源','電話','負責人','班別','匹配度','初判','面談門市','面試時間','聯繫日期','居住縣市','居住鄉鎮市區'];
   const q=v=>`"${String(v??'').replace(/"/g,'""')}"`;
-  return '\ufeff'+[cols,...L.map(c=>[c.name,SL[c.stage],c.status,c.jobType,c.ta,c.source,c.phone,UN(c.owner),chName(c),c.summary?fitOf(c):'',c.summary?.rec??'',c.interview?.store||'',c.interview?.at?fmtIv(c.interview.at):'',fmtD(c.contactAt),...(l=>[tw2(l.county),l.dist])(locOf(c))])].map(r=>r.map(q).join(',')).join('\r\n')}
+  return '\ufeff'+[cols,...L.map(c=>[c.name,SL[c.stage],stTxt(c),c.jobType,c.ta,c.source,c.phone,UN(c.owner),chName(c),c.summary?fitOf(c):'',c.summary?.rec??'',c.interview?.store||'',c.interview?.at?fmtIv(c.interview.at):'',fmtD(c.contactAt),...(l=>[tw2(l.county),l.dist])(locOf(c))])].map(r=>r.map(q).join(',')).join('\r\n')}
 async function exportCsv(){return saveText(`特力屋ATS_候選人_${toLocalDate(Date.now())}.csv`,csv())}
 async function saveText(name,data){
   try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'text/csv;charset=utf-8'}));a.download=name;document.body.appendChild(a);a.click();a.remove();toast('已匯出 '+name)}catch(e){toast('匯出失敗')}}
-function readSummary(c){const s=c.summary;s.points=val('f-pts').split('\n').map(x=>x.trim()).filter(Boolean);if(document.getElementById('f-fit'))s.fit=+val('f-fit');s.rec=val('f-rec');s.comment=val('f-cmt');s.todo=val('f-todo');if(c.review?.state==='followup')c.review.reply=val('f-reply')}
+function readSummary(c){const s=c.summary;s.points=val('f-pts').split('\n').map(x=>x.trim()).filter(Boolean);if(document.getElementById('f-fit'))s.fit=+val('f-fit');s.rec=val('f-rec');s.comment=val('f-cmt');s.todo=val('f-todo');if(rvSt(c.review)==='followup')c.review.reply=val('f-reply')}
 function sched(c,t,store){if(!t)return toast('請選擇面試時間');const clash=S.cands.find(o=>o!==c&&o.interview?.at&&!dayOnly(o.interview.at)&&!dayOnly(t)&&o.stage!=='reject'&&Math.abs(o.interview.at-t)<H);
   if(clash){toast(`時段衝突：${clash.name} 已排 ${fmtIv(clash.interview.at)}`);return false}
   const old=c.interview?.at;c.interview={at:t,store:store||c.interview?.store||''};c.status='已排面試';log(c,(old?'面試改期 ':'排定面試 ')+fmtIv(t)+(c.interview.store?'｜'+c.interview.store:''));return true}
@@ -3286,7 +3290,7 @@ ACT_PARTS.push(({e,b,a,c})=>({
    goaldel(){const t=+b.dataset.t,x=goalLog().find(y=>y.at===t);if(!x)return;const now=t===S.goal?.at;modal('刪除儲存紀錄',`<p style="margin:0;white-space:pre-wrap">${esc(x.text.length>80?x.text.slice(0,80)+'…':x.text)||'（清空內容）'}</p><p class="small mute" style="margin:0">${now?'這是目前顯示的內容，刪除後實習生首頁也不會再顯示。':'刪除後無法復原，目前顯示的內容不變。'}</p>`,()=>{S.msgs.forEach(y=>{if(y.kind==='goal'&&y.at===t){y.del=true;y.text=''}});if(now)S.goal={text:'',by:'',at:0};save();render();toast('已刪除')},'刪除')},
    mlogedit(){const k=byId(b.dataset.id),id=b.dataset.m,m0=k&&mlogOf(k).find(x=>x.id===id);if(!m0)return;modal('編輯主管訊息｜'+k.name,`<label>內容<textarea name="t" rows="5" required>${esc(m0.text)}</textarea></label><p class="small mute" style="margin:0">改之前的內容會留在「修改過」裡。</p>`,f=>{const t=f.t.trim();if(!t){toast('內容不能空白，要移除請用刪除');return false}k.mlog=mlogOf(k);const m=k.mlog.find(x=>x.id===id);if(!m||t===m.text)return;const top=mlogLast(k,m.k)?.id===id;
      m.edits=(m.edits||[]).concat({text:m.text,at:m.eAt||m.at,by:m.eBy||m.by});m.text=t;m.eAt=Date.now();m.eBy=me.name;if(top&&m.k==='ask'&&k.review?.ask)k.review.ask=t;if(top&&m.k==='fail'&&k.reject?.reason==='主管未通過')k.reject.note=t;log(k,'主管訊息已修改：'+t.slice(0,40));save();render();toast('已更新，舊內容有留著')},'儲存')},
-   mlogdel(){const k=byId(b.dataset.id),id=b.dataset.m,m=k&&mlogOf(k).find(x=>x.id===id);if(!m)return;const isAsk=m.k==='ask',top=mlogLast(k,m.k)?.id===id,open=isAsk&&top&&k.review?.state==='followup';modal('刪除主管訊息',`<p>刪除 <b>${esc(k.name)}</b> 的這則${isAsk?'補問':'不通過說明'}？修改紀錄也會一起刪除。</p>${open?'<p class="small mute">目前還在等實習生回覆，刪除後這位候選人會回到「待主管審核」。</p>':''}`,()=>{k.mlog=mlogOf(k).filter(x=>x.id!==id);if(top&&isAsk&&k.review){k.review.ask='';k.review.reply='';if(open){k.review.state='pending';k.status='待主管審核'}}if(top&&!isAsk&&k.reject?.reason==='主管未通過')k.reject.note='';log(k,'主管訊息已刪除');save();render();toast('已刪除')},'確定刪除')},
+   mlogdel(){const k=byId(b.dataset.id),id=b.dataset.m,m=k&&mlogOf(k).find(x=>x.id===id);if(!m)return;const isAsk=m.k==='ask',top=mlogLast(k,m.k)?.id===id,open=isAsk&&top&&rvSt(k.review)==='followup';modal('刪除主管訊息',`<p>刪除 <b>${esc(k.name)}</b> 的這則${isAsk?'補問':'不通過說明'}？修改紀錄也會一起刪除。</p>${open?'<p class="small mute">目前還在等實習生回覆，刪除後這位候選人會回到「待主管審核」。</p>':''}`,()=>{k.mlog=mlogOf(k).filter(x=>x.id!==id);if(top&&isAsk&&k.review){k.review.ask='';k.review.reply='';if(open){k.review.state='pending';k.status='待主管審核'}}if(top&&!isAsk&&k.reject?.reason==='主管未通過')k.reject.note='';log(k,'主管訊息已刪除');save();render();toast('已刪除')},'確定刪除')},
    resumeadd(){const k=byId(b.dataset.id);if(!k)return;modal('補上履歷｜'+k.name,`<label>履歷連結（104 履歷表網址，選填）<input name="u" value="${esc(k.resume||'')}" placeholder="https://..."></label><label>履歷內容（從履歷頁複製貼上，選填）<textarea name="t" rows="8" placeholder="貼上履歷文字">${esc(k.resumeText||'')}</textarea></label>`,f=>{const u=f.u.trim(),t=f.t.trim();if(!u&&!t){toast('請至少填一項');return false}if(u&&!/^https?:\/\//i.test(u)){toast('連結要以 http 開頭');return false}if(u)k.resume=u;if(t)k.resumeText=t.slice(0,20000);log(k,'補上履歷'+(u?'連結':'')+(t?'內容':''));save();resAuto(k.id);rcIn(k.id);render();toast('已儲存')},'儲存')},
    delcand(){if(!c)return;modal('刪除候選人',`<p style="margin:0">要刪除 <b>${esc(c.name)}</b> 嗎？會從所有頁面移除，放到「刪除紀錄」，${TR_DAYS} 天內可以復原。</p><label>原因（選填）<input name="why" placeholder="例：重複建檔、抓錯人"></label>`,f=>{trDel(c,f.why.trim());location.hash='list';kbSay('已刪除 '+c.name,'trback',c.id)},'刪除')},
    trback(){const k=trOf(b.dataset.id);if(!k)return;const go=()=>{const r=trBack(k.id);document.getElementById('kbs')?.classList.remove('on');if(r)toast('已復原 '+r.name+'，回到「'+SL[r.stage]+'」')},w=trWarn(k);if(w.length)return modal('復原 '+k.name,`<ul style="margin:0;padding-left:20px">${w.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`,go,'仍要復原');go();save();render()},
@@ -3378,7 +3382,7 @@ ACT_PARTS.push(({e,b,a,c})=>({
    mtab(){view.mt=b.dataset.v;save();render()},
    savesum(){readSummary(c);log(c,'更新摘要（匹配度 '+fitOf(c)+'）');save();render();toast('已儲存')},
    kcgo(){kcGo(b.dataset.k)},
-   toMgr(){readSummary(c);const fu=c.review?.state==='followup';if(fu&&!c.review.reply)return toast('請先填寫補問回覆');if(kcStop(c))return;
+   toMgr(){readSummary(c);const fu=rvSt(c.review)==='followup';if(fu&&!c.review.reply)return toast('請先填寫補問回覆');if(kcStop(c))return;
      modal(fu?'回覆補問並重新送審':'交接給主管審核',`<div class="fl">居住地區（主管會看到）${liveSel(locOf(c),{id:'f-sg',cname:'gk',name:'gs'})}</div>${taField(c)}<label>給主管的備註<textarea name="note" id="f-mn" placeholder="選填">${esc(c.review?.note||'')}</textarea></label>${c.call?.audio?'':'<p class="small" style="margin:0;color:var(--ald)"><b>還沒放電訪錄音。</b>主管審核時要聽，請先取消並上傳，或送出後盡快補上。</p>'}${rejCheck()}`,f=>{if(!f.gk){toast('請先選居住縣市');return false}if(!taSave(c,f.ta))return false;setLoc(c,f.gk,f.gs);if(fu)mlogReply(c,c.review.reply);c.review=Object.assign(c.review||{},{state:'pending',sentAt:Date.now(),note:f.note});c.status='待主管審核';log(c,(fu?'回覆補問「'+c.review.reply+'」並重新送審':'交接給主管審核')+(f.note?'：'+f.note:''));toast('已送主管審核')},'送出')},
    offer(){modal('錄取 '+c.name,reasonBody(OFFER_R,`<label>預計到職日<input type="date" name="start" id="f-os" required value="${toLocalDate(Date.now()+7*D)}"></label>`),f=>{c.offer={reason:f.reason,note:f.note,start:parseDate(f.start)};setStage(c,'offer');c.status='待報到';log(c,`錄取：${f.reason}${f.note?'｜'+f.note:''}，預計到職 ${fmtD(c.offer.start)}`)},'確認錄取')},
    'to-onboard'(){c.onboard={start:c.offer.start,docs:{}};setStage(c,'onboard');log(c,'進入報到追蹤');save();render()},
@@ -3455,8 +3459,8 @@ ACT_PARTS.push(({b,c})=>({
 ACT_PARTS.push(({b})=>{const k=b.dataset.id?byId(b.dataset.id):null;return {
    misscopy(){const k=byId(b.dataset.id);if(k)chatOpen(k,val('f-miss'))},
    tellsend(){if(k)chatOpen(k,tellTxt(k))},
-   askchat(){if(k?.review?.state==='followup')chatOpen(k,askTxt(k))},
-   askreply(){if(k?.review?.state!=='followup')return toast('這則補問已經回覆了');const t=(document.querySelector(`[data-askr="${k.id}"]`)?.value||'').trim();if(!t)return toast('請先填對方的回覆');
+   askchat(){if(rvSt(k?.review)==='followup')chatOpen(k,askTxt(k))},
+   askreply(){if(rvSt(k?.review)!=='followup')return toast('這則補問已經回覆了');const t=(document.querySelector(`[data-askr="${k.id}"]`)?.value||'').trim();if(!t)return toast('請先填對方的回覆');
      const u=undoPt(k);k.review.reply=t;mlogReply(k,t);Object.assign(k.review,{state:'pending',sentAt:Date.now()});k.status='待主管審核';delete askDraft[k.id];log(k,'回覆補問「'+t+'」並重新送審');save();render();u('已送主管審核：'+k.name)},
    told(){if(!k?.reject)return;const u=undoPt(k);k.reject.told={at:Date.now(),by:me.name};log(k,'已傳婉拒訊息');save();render();u('已記錄傳送：'+k.name)},
 }});

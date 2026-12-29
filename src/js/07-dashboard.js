@@ -12,7 +12,7 @@ function home(){
   if(isMsg())mine.filter(c=>c.stage==='invite'&&!c.callAppt&&!c.recontact).forEach(c=>c.intent==='yes'||c.source==='104 應徵'?T.push([2,'','待約電訪',c,'對方有意願，登記電訪預約']):T.push([5,'','待確認',c,(c.sentAt?fmt(c.sentAt)+' 已發信｜':'')+'等對方在 104 回覆']));
   if(isMsg())S.cands.filter(c=>c.recontact&&c.stage==='invite'&&(c.owner===me.id||!c.owner)&&c.recontact<=now+7*D).forEach(c=>T.push([c.recontact<=now?0:3,c.recontact<=now?'r':'a',c.recontact<=now?'到期請聯絡':'即將再聯絡',c,fmtD(c.recontact)+(c.recontactNote?'｜'+c.recontactNote:'')]));
   mine.filter(c=>c.stage==='later'&&c.later?.date&&c.later.date<=now+7*D).forEach(c=>T.push([c.later.date<=now?0:3,c.later.date<=now?'r':'a','後續聯絡到期',c,fmtD(c.later.date)+(c.later.tag?'｜'+c.later.tag:'')]));
-  mine.filter(c=>c.review?.state==='followup').forEach(c=>T.push([1,'r','主管補問',c,c.review.ask]));
+  mine.filter(c=>rvSt(c.review)==='followup').forEach(c=>T.push([1,'r','主管補問',c,c.review.ask]));
   mine.filter(c=>c.stage==='onboard'&&!c.onboard?.done&&!docsDone(c)).forEach(c=>T.push([4,'','報到文件未齊',c,`${DOCS.filter(d=>c.onboard.docs[d]).length}/${DOCS.length}｜到職 ${fmtD(c.onboard.start)}`]));
   T.splice(0,T.length,...T.filter(t=>/電訪|回撥|聯絡/.test(t[2])));
   T.sort((a,b)=>a[0]-b[0]);

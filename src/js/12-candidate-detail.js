@@ -7,7 +7,7 @@ function contactPanel(c){
    ${c.callback?`<p class="small ${c.callback<=Date.now()?'':'mute'}" style="margin-bottom:0">${c.callback<=Date.now()?'<span class="pill r">回撥已到期</span> ':''}回撥：${fmt(c.callback)}</p>`:''}</section>`}
 /* 題目只改顯示：去掉空行；子題的「2.1」和題號對不上，改成圓點 */
 const qTxt=t=>t.replace(/\n\s*\n/g,'\n').replace(/^\d\.\d\s*/gm,'・');
-function callPanel(c){const qs=script(c);const A=c.call.answers;const locked=!!c.review&&c.review.state!=='followup';
+function callPanel(c){const qs=script(c);const A=c.call.answers;const locked=!!c.review&&rvSt(c.review)!=='followup';
   const one=q=>{const i=qs.indexOf(q);const a=A[q.id]||{text:'',pick:''};const low=a.conf!=null&&a.conf<.75&&!a.ok,ref=!locked&&!a.text&&!a.pick?rcRef(c,q.id):'';return `<div class="qa ${low?'low':''} ${q.ai?'aiq':''}"><div class="qq"><span class="qn">${i+1}</span>${q.ai?AI_TAG:''}${KC_NQ[q.id]?kcNeed(c,KC_NQ[q.id]):''}${q.ai?'':`<b>${esc(q.key)}</b>`}${a.conf!=null?`<span class="pill ${a.conf<.75?'a':'gr'}">AI ${Math.round(a.conf*100)}%</span>`:''}<p class="qt">${esc(qTxt(q.q))}</p></div><div class="qr">
    ${q.opts&&q.id==='q17'?`<select data-pick="${q.id}" ${locked?'disabled':''}>${opts(q.opts,a.pick,'請選擇')}</select>`:''}
    <textarea data-ans="${q.id}" aria-label="${esc(q.key)}" ${ref?'data-ref="1" class="ref"':''} ${locked?'disabled':''} placeholder="記下回答">${esc(a.text||ref)}</textarea>${ref?`<div class="refn"><span>履歷寫的，電話中確認</span><button type="button" class="s" data-a="refok" data-q="${q.id}">確認無誤</button></div>`:''}${a.was!=null&&!locked?`<button type="button" class="s refu" data-a="answas" data-q="${q.id}">還原我原本填的</button>`:''}${q.id==='q11'&&!locked?`<div class="locrow"><b class="small">居住地區（必選）</b>${liveSel(locOf(c),{cid:c.id,id:'f-geoans'})}${liveNote(c)}</div>`:''}${a.conf!=null?`<label><input type="checkbox" data-ok="${q.id}" ${a.ok?'checked':''} ${locked?'disabled':''}> 已核對</label>`:''}</div></div>`};
@@ -28,25 +28,25 @@ const fldS=(k,l,v,L,blank)=>`<label class="small mute">${l}<select data-f="${k}"
 /* 常用的放外面，其他收在「更多欄位」 */
 const basicForm=c=>`<div class="fgrid" style="margin-top:12px">${fld('phone','電話',c.phone)}<div class="small mute">居住地區${liveSel(locOf(c),{cid:c.id})}</div>${fldS('ta','TA 族群',c.ta,TAS,'（未分類）')}${fldS('jobType','職缺類型',c.jobType,['全職','兼職'])}</div>
 <label class="small mute" style="display:block;margin-top:8px">備註<textarea data-f="note" rows="2">${esc(c.note||'')}</textarea></label>
-<details class="more" style="margin-top:8px"><summary>更多欄位</summary><div class="fgrid" style="margin-top:10px"><label class="small mute">狀態（可自訂）<select id="f-status">${[...new Set([stTxt(c),...S.statuses.filter(x=>x!=='電訪暫定')])].map(x=>`<option ${x===c.status?'selected':''}>${esc(x)}</option>`).join('')}</select></label>${fld('id104','104 人選識別碼',c.id104,'同名人選辨識用')}${fld('bg','背景細項',c.bg,'例：專櫃、房仲、系統櫃銷售')}${fld('resume','履歷連結（104 或 Google 雲端）',c.resume)}${fld('card','電訪圖卡連結（Google 雲端）',c.card,'貼上 Google 雲端連結')}${fldD('contactAt','聯繫日期',c.contactAt)}${fldD('firstReply','首次回覆日',c.firstReply)}${fldS('stay90','到職滿 90 天是否在職',c.stay90,['是','否'],'（未滿 90 天）')}</div>
+<details class="more" style="margin-top:8px"><summary>更多欄位</summary><div class="fgrid" style="margin-top:10px"><label class="small mute">狀態（可自訂）<select id="f-status">${[...new Set([stTxt(c),...S.statuses.filter(x=>x!=='電訪暫定'&&(ASK_ON||x!=='主管補問'))])].map(x=>`<option ${x===stTxt(c)?'selected':''}>${esc(x)}</option>`).join('')}</select></label>${fld('id104','104 人選識別碼',c.id104,'同名人選辨識用')}${fld('bg','背景細項',c.bg,'例：專櫃、房仲、系統櫃銷售')}${fld('resume','履歷連結（104 或 Google 雲端）',c.resume)}${fld('card','電訪圖卡連結（Google 雲端）',c.card,'貼上 Google 雲端連結')}${fldD('contactAt','聯繫日期',c.contactAt)}${fldD('firstReply','首次回覆日',c.firstReply)}${fldS('stay90','到職滿 90 天是否在職',c.stay90,['是','否'],'（未滿 90 天）')}</div>
 <p style="margin:8px 0 0"><button type="button" class="s" data-a="resumeadd" data-id="${c.id}">書籤抓不到時，貼上履歷文字</button></p><label class="small mute" style="display:block;margin-top:8px">電訪前提醒（電話班打之前先看）<textarea data-f="pre" rows="2">${esc(c.pre||'')}</textarea></label></details>`;
-function sumPanel(c){const s=c.summary;if(!s)return '';const r=c.review;const editable=!r||r.state==='followup';
-  return `<section class="card"><div class="row"><h2>重點摘要（給主管）</h2><span class="sp"></span>${r?`<span class="pill ${r.state==='pending'?'a':r.state==='pass'?'gr':'r'}">${{pending:'審核中',pass:'主管通過',fail:'主管不通過',followup:'主管補問'}[r.state]}</span>`:''}</div>
-  ${r?.state==='followup'?`<div class="banner r" style="margin-top:10px"><b>主管補問：</b>${esc(r.ask)}</div>`:''}
+function sumPanel(c){const s=c.summary;if(!s)return '';const r=c.review;const editable=!r||rvSt(r)==='followup';
+  return `<section class="card"><div class="row"><h2>重點摘要（給主管）</h2><span class="sp"></span>${r?`<span class="pill ${rvSt(r)==='pending'?'a':rvSt(r)==='pass'?'gr':'r'}">${{pending:'審核中',pass:'主管通過',fail:'主管不通過',followup:'主管補問'}[rvSt(r)]}</span>`:''}</div>
+  ${rvSt(r)==='followup'?`<div class="banner r" style="margin-top:10px"><b>主管補問：</b>${esc(r.ask)}</div>`:''}
   ${editable?`<label class="small mute" style="display:block;margin-top:10px">重點（一行一點）<textarea id="f-pts" rows="5">${esc(s.points.join('\n'))}</textarea></label>
    <div class="grid2" style="margin-top:8px;gap:10px">${phRub(c)?`<div class="small mute">電訪匹配度 <b style="color:var(--ink)">${phFit(c)}</b>，依圖卡九項加總</div>`:`<label class="small mute">電訪匹配度 <b id="fitv" style="color:var(--ink)">${s.fit}</b><input type="range" id="f-fit" min="0" max="100" value="${s.fit}" style="padding:0;min-height:44px;accent-color:var(--red)"></label>`}
    <label class="small mute">初判<select id="f-rec">${REC.map(x=>`<option ${x===s.rec?'selected':''}>${x}</option>`).join('')}</select></label></div>${fitWhy(c)}
    <label class="small mute" style="display:block;margin-top:8px">初判原因<textarea id="f-cmt">${esc(s.comment||'')}</textarea></label>
    <label class="small mute" style="display:block;margin-top:8px">待確認問題（要問主管或回覆候選人的事）<textarea id="f-todo">${esc(s.todo||'')}</textarea></label>
-   ${r?.state==='followup'?`<label class="small mute" style="display:block;margin-top:8px">補問回覆（會一併給主管）<textarea id="f-reply" placeholder="例如：已再致電確認…">${esc(r.reply||'')}</textarea></label>`:''}
-   <div style="margin-top:10px">${kcMissBox(c)}</div><div class="row" style="margin-top:10px"><span class="sp"></span><button data-a="savesum">儲存</button><button class="p" data-a="toMgr">${r?.state==='followup'?'回覆並重新送審':'完成電訪並送主管'}</button></div>`
-  :`${sumView(c)}${r.state==='pending'?`<p class="small mute">${light(c)}</p>`:''}`}</section>`}
+   ${rvSt(r)==='followup'?`<label class="small mute" style="display:block;margin-top:8px">補問回覆（會一併給主管）<textarea id="f-reply" placeholder="例如：已再致電確認…">${esc(r.reply||'')}</textarea></label>`:''}
+   <div style="margin-top:10px">${kcMissBox(c)}</div><div class="row" style="margin-top:10px"><span class="sp"></span><button data-a="savesum">儲存</button><button class="p" data-a="toMgr">${rvSt(r)==='followup'?'回覆並重新送審':'完成電訪並送主管'}</button></div>`
+  :`${sumView(c)}${rvSt(r)==='pending'?`<p class="small mute">${light(c)}</p>`:''}`}</section>`}
 function sumView(c){const s=c.summary,r=c.review||{};
   return `<ul style="margin:10px 0;padding-left:20px">${s.points.map(p=>`<li>${esc(p)}</li>`).join('')}</ul>
   <div class="row"><span class="small mute">匹配度</span><b style="font-size:24px">${fitOf(c)}</b></div><div class="fit"><i style="width:${fitOf(c)}%"></i></div>${fitNote(c)}${fitWhy(c)}
   <p style="margin:10px 0 0"><span class="pill ${recCls(s.rec)}">初判：${esc(s.rec)}</span> ${esc(s.comment||'')}</p>${s.todo?`<p class="small" style="margin:6px 0 0"><span class="mute">待確認：</span>${esc(s.todo)}</p>`:''}
   ${r.note?`<p class="small" style="margin:6px 0 0"><span class="mute">交接備註：</span>${esc(r.note)}</p>`:''}
-  ${r.ask&&r.reply?`<p class="small" style="margin:6px 0 0"><span class="mute">先前補問：</span>${esc(r.ask)}<br><span class="mute">實習生 回覆：</span>${esc(r.reply)}</p>`:''}`}
+  ${ASK_ON&&r.ask&&r.reply?`<p class="small" style="margin:6px 0 0"><span class="mute">先前補問：</span>${esc(r.ask)}<br><span class="mute">實習生 回覆：</span>${esc(r.reply)}</p>`:''}`}
 function stagePanel(c){const s=c.stage;
   if(s==='invite')return isMsg()?`${contactPanel(c)}${bookPanel(c)}`:`<section class="card"><h2>邀約</h2><p class="mute" style="margin:4px 0 0">已發出電訪邀約。對方回覆後，由訊息班登記電訪時間，電話班會在電訪行事曆看到。</p></section>${contactPanel(c)}`;
   if(s==='phone')return isMsg()?apptCard(c):'';/* 電訪內容在共用的「電訪紀錄」 */

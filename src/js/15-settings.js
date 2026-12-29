@@ -1,5 +1,5 @@
 /* ---------- settings ---------- */
-const phoneList=()=>S.cands.filter(c=>c.stage==='phone'&&(!c.review||c.review.state==='followup')&&(!c.callAppt?.done||c.review?.state==='followup')&&callVis(c));
+const phoneList=()=>S.cands.filter(c=>c.stage==='phone'&&(!c.review||rvSt(c.review)==='followup')&&(!c.callAppt?.done||rvSt(c.review)==='followup')&&callVis(c));
 const phoneLine=c=>{const p=(c.phone||'').trim(),n=p.replace(/[^\d+]/g,'');return n?`<p style="margin:6px 0 0">電話：<a href="tel:${n}" style="font-size:20px;font-weight:700">${esc(p)}</a></p>`
   :`<label class="small mute" style="display:block;margin-top:8px;max-width:320px">電話（尚未填寫，填了會自動儲存）<input data-f="phone" inputmode="tel" placeholder="0912-555-000"></label>`};
 /* 頁首選單的字；打到一半變成已接通時，connMark 只換這一項 */

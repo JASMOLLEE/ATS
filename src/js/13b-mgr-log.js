@@ -11,8 +11,8 @@ const mlogOf=c=>c.mlog||mlogOld(c);
 const mlogAdd=(c,k,text)=>{c.mlog=mlogOf(c).concat({id:uid('g'),k,text:text||'',at:Date.now(),by:me.name,edits:[]})};
 const mlogLast=(c,k)=>[...mlogOf(c)].reverse().find(m=>m.k===k);
 function mlogReply(c,text){c.mlog=mlogOf(c);const a=mlogLast(c,'ask');if(a){a.reply=text;a.rAt=Date.now();a.rBy=me.name}}
-function mgrMsgList(){const L=[];S.cands.forEach(c=>mlogOf(c).forEach(m=>L.push({...m,c,kind:m.k==='ask'?'補問':'不通過',
-  open:m.k==='ask'&&c.review?.state==='followup'&&mlogLast(c,'ask')?.id===m.id,back:m.k==='fail'&&!(c.reject?.reason==='主管未通過'&&mlogLast(c,'fail')?.id===m.id)})));
+function mgrMsgList(){const L=[];S.cands.forEach(c=>mlogOf(c).forEach(m=>(ASK_ON||m.k!=='ask')&&L.push({...m,c,kind:m.k==='ask'?'補問':'不通過',
+  open:m.k==='ask'&&rvSt(c.review)==='followup'&&mlogLast(c,'ask')?.id===m.id,back:m.k==='fail'&&!(c.reject?.reason==='主管未通過'&&mlogLast(c,'fail')?.id===m.id)})));
   return L.sort((a,b)=>b.at-a.at)}
 const histList=(L,t)=>L?.length?`<details class="edh"><summary>${t} ${L.length} 次</summary><ol>${[...L].reverse().map(e=>`<li><span class="small mute">${e.at?fmt(e.at):''} ${esc(e.by||'')}</span><p>${esc(e.text)||'（沒有填）'}</p></li>`).join('')}</ol></details>`:'';
 const mlogRows=(L,none)=>{const ed=isMgr()||isAdm();return L.map(m=>`<article class="card mlc"><div class="row" style="gap:8px"><a href="#cand-${m.c.id}"><b>${esc(m.c.name)}</b></a><span class="pill ${m.k==='fail'?'r':'a'}">${m.kind}</span>${m.open?'<span class="pill o">等實習生回覆</span>':''}${m.back?'<span class="pill">後來改回</span>':''}<span class="small mute">${m.at?fmt(m.at):''} ${esc(m.by||'')}</span><span class="sp"></span>${ed?`<span class="mlb"><button class="s" data-a="mlogedit" data-id="${m.c.id}" data-m="${esc(m.id)}">編輯</button><button class="s" data-a="mlogdel" data-id="${m.c.id}" data-m="${esc(m.id)}" style="color:#E60012">刪除</button></span>`:''}</div>
@@ -20,7 +20,7 @@ const mlogRows=(L,none)=>{const ed=isMgr()||isAdm();return L.map(m=>`<article cl
 /* 不通過的人都在歷史人選庫：主管寫的原因、修改紀錄與退件分析收在那一頁最下面 */
 const failBox=()=>{const L=mgrMsgList().filter(m=>m.k==='fail');return L.length||rejItems().length?`<details class="zd" style="margin-top:22px"><summary><b>不通過原因與分析</b></summary><div style="margin-top:12px">${rejCard()}${mlogRows(L,'目前沒有紀錄。')}</div></details>`:''};
 /* 補問：主管退回的問題由訊息班問對方，回覆後直接回到主管的待審核（標示「補問完」）。主管沒有另外的頁面，過去的補問在圖卡頁 */
-const askWait=()=>S.cands.filter(c=>c.stage==='phone'&&c.review?.state==='followup').sort((a,b)=>(a.review.decidedAt||0)-(b.review.decidedAt||0));
+const askWait=()=>S.cands.filter(c=>c.stage==='phone'&&rvSt(c.review)==='followup').sort((a,b)=>(a.review.decidedAt||0)-(b.review.decidedAt||0));
 const askDraft={};/* 打到一半的回覆，畫面重畫時留著 */
 document.addEventListener('input',e=>{const id=e.target.dataset?.askr;if(id)askDraft[id]=e.target.value});
 const askTxt=c=>`${c.name} 您好，想再跟您確認：${c.review.ask}\n再麻煩您回覆，謝謝！`;

@@ -12,11 +12,11 @@ function genSummary(c){const qs=script(c),A=c.call.answers;const pts=qs.map(q=>{
 function readAnswers(c){if(ro(c))return;document.querySelectorAll('[data-ans]').forEach(t=>{if(t.dataset.ref)return;/* 履歷帶入、還沒確認的不算回答 */const q=t.dataset.ans;const a=c.call.answers[q]||(c.call.answers[q]={text:'',pick:''});a.text=t.value});document.querySelectorAll('[data-pick]').forEach(t=>{const q=t.dataset.pick;const a=c.call.answers[q]||(c.call.answers[q]={text:'',pick:''});a.pick=t.value})}
 function csv(){const L=filtered();const cols=['姓名','階段','狀態','職缺類型','TA 族群','來源','電話','負責人','班別','匹配度','初判','面談門市','面試時間','聯繫日期','居住縣市','居住鄉鎮市區'];
   const q=v=>`"${String(v??'').replace(/"/g,'""')}"`;
-  return '\ufeff'+[cols,...L.map(c=>[c.name,SL[c.stage],c.status,c.jobType,c.ta,c.source,c.phone,UN(c.owner),chName(c),c.summary?fitOf(c):'',c.summary?.rec??'',c.interview?.store||'',c.interview?.at?fmtIv(c.interview.at):'',fmtD(c.contactAt),...(l=>[tw2(l.county),l.dist])(locOf(c))])].map(r=>r.map(q).join(',')).join('\r\n')}
+  return '\ufeff'+[cols,...L.map(c=>[c.name,SL[c.stage],stTxt(c),c.jobType,c.ta,c.source,c.phone,UN(c.owner),chName(c),c.summary?fitOf(c):'',c.summary?.rec??'',c.interview?.store||'',c.interview?.at?fmtIv(c.interview.at):'',fmtD(c.contactAt),...(l=>[tw2(l.county),l.dist])(locOf(c))])].map(r=>r.map(q).join(',')).join('\r\n')}
 async function exportCsv(){return saveText(`特力屋ATS_候選人_${toLocalDate(Date.now())}.csv`,csv())}
 async function saveText(name,data){
   try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'text/csv;charset=utf-8'}));a.download=name;document.body.appendChild(a);a.click();a.remove();toast('已匯出 '+name)}catch(e){toast('匯出失敗')}}
-function readSummary(c){const s=c.summary;s.points=val('f-pts').split('\n').map(x=>x.trim()).filter(Boolean);if(document.getElementById('f-fit'))s.fit=+val('f-fit');s.rec=val('f-rec');s.comment=val('f-cmt');s.todo=val('f-todo');if(c.review?.state==='followup')c.review.reply=val('f-reply')}
+function readSummary(c){const s=c.summary;s.points=val('f-pts').split('\n').map(x=>x.trim()).filter(Boolean);if(document.getElementById('f-fit'))s.fit=+val('f-fit');s.rec=val('f-rec');s.comment=val('f-cmt');s.todo=val('f-todo');if(rvSt(c.review)==='followup')c.review.reply=val('f-reply')}
 function sched(c,t,store){if(!t)return toast('請選擇面試時間');const clash=S.cands.find(o=>o!==c&&o.interview?.at&&!dayOnly(o.interview.at)&&!dayOnly(t)&&o.stage!=='reject'&&Math.abs(o.interview.at-t)<H);
   if(clash){toast(`時段衝突：${clash.name} 已排 ${fmtIv(clash.interview.at)}`);return false}
   const old=c.interview?.at;c.interview={at:t,store:store||c.interview?.store||''};c.status='已排面試';log(c,(old?'面試改期 ':'排定面試 ')+fmtIv(t)+(c.interview.store?'｜'+c.interview.store:''));return true}

@@ -11,8 +11,8 @@ ACT_PARTS.push(({b,c})=>({
 ACT_PARTS.push(({b})=>{const k=b.dataset.id?byId(b.dataset.id):null;return {
    misscopy(){const k=byId(b.dataset.id);if(k)chatOpen(k,val('f-miss'))},
    tellsend(){if(k)chatOpen(k,tellTxt(k))},
-   askchat(){if(k?.review?.state==='followup')chatOpen(k,askTxt(k))},
-   askreply(){if(k?.review?.state!=='followup')return toast('這則補問已經回覆了');const t=(document.querySelector(`[data-askr="${k.id}"]`)?.value||'').trim();if(!t)return toast('請先填對方的回覆');
+   askchat(){if(rvSt(k?.review)==='followup')chatOpen(k,askTxt(k))},
+   askreply(){if(rvSt(k?.review)!=='followup')return toast('這則補問已經回覆了');const t=(document.querySelector(`[data-askr="${k.id}"]`)?.value||'').trim();if(!t)return toast('請先填對方的回覆');
      const u=undoPt(k);k.review.reply=t;mlogReply(k,t);Object.assign(k.review,{state:'pending',sentAt:Date.now()});k.status='待主管審核';delete askDraft[k.id];log(k,'回覆補問「'+t+'」並重新送審');save();render();u('已送主管審核：'+k.name)},
    told(){if(!k?.reject)return;const u=undoPt(k);k.reject.told={at:Date.now(),by:me.name};log(k,'已傳婉拒訊息');save();render();u('已記錄傳送：'+k.name)},
 }});

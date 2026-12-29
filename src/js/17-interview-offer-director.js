@@ -21,7 +21,7 @@ function applyOffers(){if(!isMgr())return false;let ch=false;
   return ch}
 function laterCard(c){const l=c.later;if(c.stage!=='later'||!l)return '';return `<section class="card"><div class="row"><h2>後續聯絡</h2><span class="sp"></span><span class="pill ${l.mgr==='keep'?'gr':l.mgr==='drop'?'r':'a'}">${l.mgr==='keep'?'保留追蹤':l.mgr==='drop'?'不再追蹤':'待決定'}</span></div><p class="small" style="margin:6px 0">預計 <b>${l.date?fmtD(l.date):'未定'}</b> 可再聯絡／上班${l.tag?` <span class="pill">${esc(l.tag)}</span>`:''}<br>${esc(l.note||'')}</p><div class="acts"><button class="p" data-a="mglater" data-id="${c.id}" data-v="keep">保留後續追蹤</button><button data-a="mglater" data-id="${c.id}" data-v="drop">不再追蹤</button><button data-a="mgtag" data-id="${c.id}">改標籤</button></div></section>`}
 function mgCards(c){if(!isMgr())return '';if(c.stage==='later')return laterCard(c);const o=S.offers.find(x=>x.id===c.slotOffer),mg=c.mg||{},g=(id,l,inner)=>`<label>${l}${inner}</label>`;
-  const passed=c.review?.state==='pass'||['interview','offer','onboard'].includes(c.stage);
+  const passed=rvSt(c.review)==='pass'||['interview','offer','onboard'].includes(c.stage);
   let oc;
   if(o){const mail=c.email?`mailto:${c.email}?subject=${encodeURIComponent('特力屋面試時間邀請')}&body=${encodeURIComponent(offMsg(c,o))}`:'';
     oc=`<p class="small" style="margin:4px 0">門市：<b>${esc(o.store)}</b></p><ul style="margin:0;padding-left:20px">${o.slots.map(t=>`<li>${offFull(t)}${o.chosen===t?' <span class="pill gr">應徵者已選</span>':''}</li>`).join('')}</ul>
@@ -52,17 +52,17 @@ function lineSvg(s1,s2,labels){const W=640,Hh=190,P=24,mx=Math.max(1,...s1,...s2
   return `<svg viewBox="0 0 ${W} ${Hh}" class="lsvg" role="img" aria-label="趨勢圖"><defs><linearGradient id="gA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#EC6C00" stop-opacity=".35"/><stop offset="1" stop-color="#EC6C00" stop-opacity="0"/></linearGradient></defs>${grid}${lb}<path d="${d1} L${X(n-1)},${Hh-24} L${X(0)},${Hh-24}Z" fill="url(#gA)"/><path d="${d1}" fill="none" stroke="#EC6C00" stroke-width="2.5"/><path d="${d2}" fill="none" stroke="#F5B642" stroke-width="2.5"/></svg>`}
 /* 列表只留辨識與排序需要的資訊，推薦點、疑慮點等點進去看 */
 /* 退回補問、實習生回覆後重新送審 */
-const askDone=c=>c.review?.state==='pending'&&!!c.review.ask&&!!c.review.reply;
+const askDone=c=>ASK_ON&&rvSt(c.review)==='pending'&&!!c.review.ask&&!!c.review.reply;
 const askTag=c=>askDone(c)?`<span class="pill gr" title="${esc('補問：'+c.review.ask+'\n回覆：'+c.review.reply)}">補問完</span>`:'';
 function mgRow(c){const g=grade(c);
   return `<article class="mrow mlite"><span class="gb g${g}" title="評級 ${g}">${g}</span><div><div class="row"><a class="mgo" href="#card-${c.id}"><b>${esc(c.name)}</b></a>${askTag(c)}${locPick(c)}</div><div class="small mute" style="margin-top:4px">${light(c)} 負責 ${esc(UN(c.owner))}</div></div><div class="fz"><b>${fitOf(c)}</b> <span class="small mute">匹配度</span></div><span class="mar" aria-hidden="true">›</span></article>`}
-function mrView(L){const all=S.cands.filter(c=>c.summary&&c.review),cn=k=>all.filter(c=>c.review.state===k).length,gr=g=>all.filter(c=>grade(c)===g).length,avg=all.length?Math.round(all.reduce((a,c)=>a+fitOf(c),0)/all.length):0;
+function mrView(L){const all=S.cands.filter(c=>c.summary&&c.review),cn=k=>all.filter(c=>rvSt(c.review)===k).length,gr=g=>all.filter(c=>grade(c)===g).length,avg=all.length?Math.round(all.reduce((a,c)=>a+fitOf(c),0)/all.length):0;
   const kp=dk([['待審核',cn('pending'),'人'],['已通過',cn('pass'),'人'],['不通過',cn('fail'),'人'],['平均匹配度',avg,'分']]);
-  const act=c=>`<a class="btn s" href="#card-${c.id}">${c.review.state==='pending'?'去審核':'查看'}</a>`;
+  const act=c=>`<a class="btn s" href="#card-${c.id}">${rvSt(c.review)==='pending'?'去審核':'查看'}</a>`;
   const stt={pending:'待審核',pass:'已通過',fail:'不通過',followup:'補問中'};
-  const rows=L.map(c=>{const s=c.summary,r=c.review;return [`<a href="#card-${c.id}"><b>${esc(c.name)}</b></a><div class="small mute">${c.jobType}</div>${locPick(c)}`,`<span class="gb g${grade(c)}" style="width:28px;height:28px;font-size:14px">${grade(c)}</span>`,fitOf(c)+fitNote(c),esc(s.rec||'待確認'),(stt[r.state]||'')+askTag(c),r.state==='pending'?`<span class="nw">${light(c)}</span>`:'—',esc(UN(c.owner)),act(c)]});
+  const rows=L.map(c=>{const s=c.summary,r=c.review;return [`<a href="#card-${c.id}"><b>${esc(c.name)}</b></a><div class="small mute">${c.jobType}</div>${locPick(c)}`,`<span class="gb g${grade(c)}" style="width:28px;height:28px;font-size:14px">${grade(c)}</span>`,fitOf(c)+fitNote(c),esc(s.rec||'待確認'),(stt[rvSt(r)]||'')+askTag(c),rvSt(r)==='pending'?`<span class="nw">${light(c)}</span>`:'—',esc(UN(c.owner)),act(c)]});
   return `<div class="dcard" style="margin-top:14px"><h3>評級分布　<span class="small mute">A ${gr('A')}｜B ${gr('B')}｜C ${gr('C')}</span></h3>`+dtbl(['候選人','評級','匹配度','初判','狀態','等待','負責 HR','操作'],rows,'這個分類目前沒有人。',false).replace(/<td class="r"/g,'<td')+`</div>`}
-function pendingPage(){const L0=S.cands.filter(c=>c.summary&&c.review?.state==='pending'),L=L0.filter(locHit).sort((a,b)=>a.review.sentAt-b.review.sentAt);
+function pendingPage(){const L0=S.cands.filter(c=>c.summary&&rvSt(c.review)==='pending'),L=L0.filter(locHit).sort((a,b)=>a.review.sentAt-b.review.sentAt);
   return shell('pending',`<div class="hdr"><h1>待審核</h1></div>${locBar(L0,L.length)}${L.length?`<div class="mq">${L.map(mgRow).join('')}</div>`:`<p class="mute">${L0.length?'這個地區沒有待審核的人選，可清除篩選。':'目前沒有待審核的人選。'}</p>`}`)}
 const TW_OUT=[[121.53,25.30],[121.74,25.15],[121.92,25.13],[122.0,25.0],[121.92,24.85],[121.87,24.58],[121.80,24.40],[121.62,24.0],[121.52,23.6],[121.38,23.1],[121.15,22.75],[120.9,22.35],[120.85,21.9],[120.72,22.0],[120.70,22.3],[120.6,22.45],[120.27,22.6],[120.10,23.0],[120.15,23.45],[120.15,23.75],[120.30,24.0],[120.5,24.25],[120.7,24.6],[120.9,24.85],[121.05,25.05],[121.35,25.1],[121.42,25.18]];
 const TW_CITY=[['基隆',121.74,25.13],['台北',121.54,25.06],['新北',121.40,24.93],['桃園',121.20,24.95],['新竹',120.97,24.80],['苗栗',120.82,24.56],['台中',120.75,24.20],['彰化',120.52,24.05],['南投',120.98,23.85],['雲林',120.40,23.72],['嘉義',120.50,23.46],['台南',120.25,23.0],['高雄',120.38,22.78],['屏東',120.58,22.48],['宜蘭',121.72,24.68],['花蓮',121.55,23.85],['台東',121.10,22.85]];

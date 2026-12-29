@@ -14,7 +14,7 @@ function trWarn(c){const w=[],same=S.cands.find(k=>(c.id104&&k.id104===c.id104)|
   if(a&&!a.done&&a.at>Date.now()&&S.cands.some(k=>k.callAppt&&!k.callAppt.done&&k.callAppt.hr===a.hr&&Math.abs(k.callAppt.at-a.at)<15*6e4))w.push(`${fmt(a.at)} 的電訪時段已經排給別人，復原後請改約`);return w}
 function trashPage(){const q=(view.tq||'').trim(),A=S.trash.slice().sort((a,b)=>b.del.at-a.del.at),L=A.filter(c=>!q||[c.name,c.phone,c.del.by,c.del.why].join(' ').includes(q)),mx=view.tmax||50;
   const row=c=>{const d=c.del;return `<article class="card trr"><div class="row"><b class="nm">${esc(c.name)}</b>${d.stage?`<span class="pill">${esc(d.stage)}</span>`:''}<span class="sp"></span><span class="small mute">${d.gone?'資料已清除，不能復原':`還可復原 ${trLeft(c)} 天`}</span></div>
-   <p class="small" style="margin:8px 0 0"><b>${esc(d.by)}</b> 於 ${fmt(d.at)} 刪除${d.why?`｜原因：${esc(d.why)}`:''}${d.gone?'':`<br><span class="mute">${[c.phone,c.owner?'負責 '+UN(c.owner):'',c.status].filter(Boolean).map(esc).join('｜')}</span>`}</p>
+   <p class="small" style="margin:8px 0 0"><b>${esc(d.by)}</b> 於 ${fmt(d.at)} 刪除${d.why?`｜原因：${esc(d.why)}`:''}${d.gone?'':`<br><span class="mute">${[c.phone,c.owner?'負責 '+UN(c.owner):'',stTxt(c)].filter(Boolean).map(esc).join('｜')}</span>`}</p>
    ${d.gone?'':`<div class="acts"><button class="p" data-a="trback" data-id="${c.id}">復原</button>${isMgr()?`<button data-a="trpurge" data-id="${c.id}">永久刪除</button>`:''}</div>`}</article>`};
   return shell('trash',`<div class="hdr"><h1>刪除紀錄</h1><span class="sp"></span><span class="small mute">${TR_DAYS} 天內可以復原</span></div>
   ${A.length?`<input id="f-tq" type="search" placeholder="搜尋姓名、電話、刪除的人，按 Enter" aria-label="搜尋刪除紀錄" value="${esc(q)}" style="margin-bottom:12px">`:''}

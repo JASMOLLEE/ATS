@@ -19,8 +19,8 @@ function callStatus(c){const a=c.callAppt,r=c.reject;
 function nextAct(c){const r=c.review,st=c.stage;
   if(st==='later')return '後續聯絡'+(c.later?.date?'（'+fmtD(c.later.date)+'）':'');
   if(st==='reject')return c.reject?.reason==='電訪後不推薦'||c.reject?.reason==='主管未通過'||c.reject?.reason==='店長未通過'?'結案':'婉拒';
-  if(r?.state==='pass'||['interview','offer','onboard'].includes(st))return '推薦安排門市面談';
-  if(r?.state==='pending'||r?.state==='followup')return '請特力屋評估是否邀約面談';return ''}
+  if(rvSt(r)==='pass'||['interview','offer','onboard'].includes(st))return '推薦安排門市面談';
+  if(rvSt(r)==='pending'||rvSt(r)==='followup')return '請特力屋評估是否邀約面談';return ''}
 /* 有沒有「真的排過面談」：有面談時間，或主管填過面談結果。
    對方在排面談前就婉拒，原階段雖然是 interview，但沒有面談過，不能算「面試後不錄取」 */
 const ivHeld=c=>!!(c.interview?.at||c.mg?.result);
@@ -32,7 +32,7 @@ function rowOf(c,n){const a=c.callAppt,s=c.summary,r=c.review,A=ansOf(c);
    ...ANS_KEYS.map(k=>A[k]||''),
    s?.rec||'',s?.comment||'',s?.todo||'',[c.note,r?.note?'給店長：'+r.note:''].filter(Boolean).join('\n'),
    c.mg?.nextAct||nextAct(c),c.interview?.store||'',xd(c.interview?.at),c.mg?.result||ivResult(c),c.reject?.hrCat||'',xdd(c.mg?.start||c.onboard?.start||c.offer?.start),c.stay90||'',c.via||'',xdd(c.firstReply),
-   xdd(a?.t),xdd(a?.doneAt||s?.at),xdd(r?.sentAt),c.owner?UN(c.owner):'',xdd(c.callback),(r?.state==='followup'?'店長補問：'+r.ask:'')||(hoOpen(c)?'交接：'+c.handoff.note:''),c.id104||'','','']}
+   xdd(a?.t),xdd(a?.doneAt||s?.at),xdd(r?.sentAt),c.owner?UN(c.owner):'',xdd(c.callback),(rvSt(r)==='followup'?'店長補問：'+r.ask:'')||(hoOpen(c)?'交接：'+c.handoff.note:''),c.id104||'','','']}
 const DT_COLS=[2,11,39,42,45,46,47,48,50],DTM_COLS=[11,39];
 function candSheet(wb,name,list,title){const ws=wb.addWorksheet(name,{views:[{state:'frozen',xSplit:4,ySplit:4}]});
   BK_W.forEach((w,i)=>ws.getColumn(i+1).width=w);
@@ -119,7 +119,7 @@ const grade=(c,R)=>{const s=c.summary;if(!s)return 'C';const r=rbR(R),f=fitOf(c,
    所以要比較「當時的分數 vs 後來的錄取結果」，必須在決定當下存一份不會再變的。 */
 const snapScore=c=>{const R=rbR(),s=scrOf(c,R);return {at:Date.now(),fit:fitOf(c,R),grade:grade(c,R),ph:phFit(c,R),rs:s?s.score:null,rec:c.summary?.rec||'',rw:R.rw,a:R.a,b:R.b,rub:S.rubric?.at||0}};
 /* 等主管審核多久：直接寫時間，超過 24 小時黃底、超過 48 小時紅底 */
-const waiting=c=>c.review?.state==='pending';
+const waiting=c=>rvSt(c.review)==='pending';
 const waitTxt=c=>{const h=Math.max(0,Math.floor((Date.now()-c.review.sentAt)/H)),d=Math.floor(h/24);return h<1?'剛送出':d?`等 ${d} 天${h%24?` ${h%24} 小時`:''}`:`等 ${h} 小時`};
 const light=c=>{if(!waiting(c))return '';const h=(Date.now()-c.review.sentAt)/H;return `<span class="pill wt ${h>48?'r':h>24?'a':''}" title="等主管審核的時間">${waitTxt(c)}</span>`};
 /* 等主管審核的排最前面，等越久越上面；其他人維持原本順序 */

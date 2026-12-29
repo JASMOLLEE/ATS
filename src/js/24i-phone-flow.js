@@ -39,7 +39,7 @@ const mnForm=c=>(c.stage==='invite'||c.stage==='phone')&&!c.review?`<section cla
 function callBox(c){const a=c.callAppt,n=(c.phone||'').replace(/[^\d+]/g,'');
   const cbk=`<span class="cbrow"><label class="small mute" for="f-cb">回撥</label><input type="datetime-local" id="f-cb" value="${c.callback?toLocalInput(c.callback):''}"><button class="s" data-a="setcb">設定</button>${c.callback?'<button class="s" data-a="clrcb">清除</button>':''}</span>`;/* 有設回撥才放外面 */
   const askLive=script(c).some(q=>q.id==='q11')&&!rvLocked(c);/* 第 11 題旁就有居住地區，不重複放 */
-  return `<section class="card cbx">${c.review?.state==='followup'?`<div class="banner r" style="margin:0 0 12px"><b>主管補問：</b>${esc(c.review.ask)}</div>`:''}
+  return `<section class="card cbx">${rvSt(c.review)==='followup'?`<div class="banner r" style="margin:0 0 12px"><b>主管補問：</b>${esc(c.review.ask)}</div>`:''}
   <div class="row"><h2><a href="#cand-${c.id}" title="開啟候選人頁面">${esc(c.name)}</a></h2><span class="sp"></span>${resBtn(c)}</div>
   <div class="row cbm">${n?`<a class="tel" href="tel:${n}">${esc(c.phone)}</a>`:'<input data-f="phone" inputmode="tel" aria-label="電話" placeholder="填電話">'}<button data-a="callres" data-v="未接">未接</button>${c.callback?cbk:''}</div>
   ${c.callback&&c.callback<=Date.now()?`<p class="small" style="margin:8px 0 0"><span class="pill r">回撥已到期</span> ${fmt(c.callback)}</p>`:''}

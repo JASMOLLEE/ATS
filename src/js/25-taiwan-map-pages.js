@@ -17,7 +17,7 @@ function dash(){const A=S.cands,now=Date.now(),R=view.dr||30,t0=dayStart(now),si
   const made=c=>c.contactAt||c.timeline?.[c.timeline.length-1]?.t||0,wk0=t0-((new Date(now).getDay()+6)%7)*D;
   const startOf=c=>c.mg?.start||c.onboard?.start||c.offer?.start||0,actualOf=c=>c.mg?.actual||c.onboard?.doneAt||0;
   const hired=c=>c.stage==='onboard'||c.onboard?.done||actualOf(c),ofrd=c=>['offer','onboard'].includes(c.stage)||c.onboard?.done;
-  const tel=cnt(c=>c.summary),rev=cnt(c=>c.review&&c.review.state!=='pending'&&c.review.state!=='followup'),pass=cnt(c=>c.review?.state==='pass'||['interview','offer','onboard'].includes(c.stage)),ivN=cnt(c=>c.interview?.at||['interview','offer','onboard'].includes(c.stage));
+  const tel=cnt(c=>c.summary),rev=cnt(c=>c.review&&rvSt(c.review)!=='pending'&&rvSt(c.review)!=='followup'),pass=cnt(c=>rvSt(c.review)==='pass'||['interview','offer','onboard'].includes(c.stage)),ivN=cnt(c=>c.interview?.at||['interview','offer','onboard'].includes(c.stage));
   let pane='';
   if(tab==='ov'){const days=[...Array(R)].map((_,i)=>since+i*D),s1=days.map(d=>cnt(c=>dayStart(made(c))===d)),s2=days.map(d=>cnt(c=>c.callAppt&&dayStart(c.callAppt.t||c.callAppt.at)===d)),lab=days.map(d=>`${new Date(d).getMonth()+1}/${new Date(d).getDate()}`);
     const nNew=cnt(c=>inR(made(c),since,t0+D)),nApp=cnt(c=>c.callAppt&&inR(c.callAppt.t||c.callAppt.at,since,t0+D)),nIv=cnt(c=>c.interview?.at&&inR(c.interview.at,since,t0+8*D));
@@ -25,7 +25,7 @@ function dash(){const A=S.cands,now=Date.now(),R=view.dr||30,t0=dayStart(now),si
      +`<div class="dcard"><h3>招募趨勢</h3><p class="small mute" style="margin:4px 0 0"><span style="color:#EC6C00">●</span> 新增邀約　<span style="color:#F5B642">●</span> 約到電訪</p>${lineSvg(s1,s2,lab)}</div>`}
   else if(tab==='act'){const st=tally(A.map(c=>c.status)).slice(0,8),rj=tally(A.filter(c=>c.stage==='reject').map(c=>c.reject?.hrCat||c.reject?.cat||c.reject?.reason||'未填')).slice(0,8);
     pane=dsec('主動招募進度','累計',dk([['累計建檔',A.length,'筆來源紀錄'],['完成電訪',tel,'筆完成紀錄'],['電訪後推薦',`${pass} / ${tel}`,tel?Math.round(pass/tel*100)+'%':''],['已預約電訪',cnt(c=>c.callAppt),'人']]))
-     +dsec('交接與到職','快照當下',dk([['待主管審核',cnt(c=>c.review?.state==='pending'),'人'],['已約門市面談',ivN,'人'],['錄取',cnt(ofrd),'人'],['到職',cnt(hired),'人']]))
+     +dsec('交接與到職','快照當下',dk([['待主管審核',cnt(c=>rvSt(c.review)==='pending'),'人'],['已約門市面談',ivN,'人'],['錄取',cnt(ofrd),'人'],['到職',cnt(hired),'人']]))
      +`<div class="d2"><div class="dcard"><h3>處理狀態</h3>${dtbl(['狀態','人數'],st.map(([l,n])=>[esc(l),n]))}</div><div class="dcard"><h3>未錄用／婉拒原因</h3>${dtbl(['原因','人數'],rj.map(([l,n])=>[esc(l),n]))}</div></div>`}
   else if(tab==='week')pane=weekPane();
   else if(tab==='vac'){

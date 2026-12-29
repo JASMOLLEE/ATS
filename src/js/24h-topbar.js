@@ -11,7 +11,7 @@ const tbLi=(href,l,at,sub)=>`<a href="${href}"><b>${l}</b><time>${at?fmt(at):''}
 function bellItems(){const now=Date.now(),td=dayStart(now),row=([,,l,c,d,hr,at])=>({href:hr||cHref(c),l:esc(c.name)+'｜'+l,at,sub:d&&d!==fmt(at)?esc(d):''});
   if(isHR()){const {T,trk}=hrTodo();return {todo:T.concat(trk).map(row),today:isMsg()?[]:S.cands.filter(c=>c.callAppt&&!c.callAppt.done&&c.callAppt.hr===me.id&&c.stage!=='reject'&&c.callAppt.at>now&&dayStart(c.callAppt.at)===td).sort((a,b)=>a.callAppt.at-b.callAppt.at).map(c=>({href:'#phone-'+c.id,l:esc(c.name)+'｜電訪',at:c.callAppt.at,sub:''}))}}
   const L=[];
-  S.cands.filter(c=>c.review?.state==='pending').sort((a,b)=>a.review.sentAt-b.review.sentAt).forEach(c=>L.push({href:fdLink(c),l:esc(c.name)+(askDone(c)?'｜補問完，待審核':'｜待審核'),at:c.review.sentAt,sub:esc(UN(c.owner))+' 送審'}));
+  S.cands.filter(c=>rvSt(c.review)==='pending').sort((a,b)=>a.review.sentAt-b.review.sentAt).forEach(c=>L.push({href:fdLink(c),l:esc(c.name)+(askDone(c)?'｜補問完，待審核':'｜待審核'),at:c.review.sentAt,sub:esc(UN(c.owner))+' 送審'}));
   bellList().forEach(c=>L.push({href:'#confirm',l:esc(c.name)+'｜通過滿 2 天，確認面談日期',at:passAt(c),sub:esc(locTxt(locOf(c)))}));
   resTodo().forEach(c=>L.push({href:'#result-todo',l:esc(c.name)+'｜面談完了，請填結果',at:resT(c),sub:esc(c.interview?.store||'')}));
   return {todo:L,today:S.cands.filter(c=>c.stage==='interview'&&c.interview?.at&&!resDue(c)&&dayStart(c.interview.at)===td).sort((a,b)=>a.interview.at-b.interview.at).map(c=>({href:'#result-soon',l:esc(c.name)+'｜面談',at:c.interview.at,sub:esc(c.interview.store||'')}))}}
