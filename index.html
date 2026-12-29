@@ -1240,9 +1240,8 @@ function home(){
 const KB_ST=STAGES.filter(([s])=>!['onboard','later','reject'].includes(s)),kbCol=c=>c.stage==='onboard'?'offer':c.stage;
 const kstOf=L=>KB_ST.some(([s])=>s===view.ks)?view.ks:(KB_ST.find(([s])=>L.some(c=>kbCol(c)===s))||KB_ST[0])[0];
 function filtered(){const q=view.q.trim();return S.cands.filter(c=>(!q||(c.name+c.phone+c.ta+c.bg+c.status+locTxt(locOf(c))).includes(q))&&(view.scope==='all'||(view.scope==='mine'?c.owner===me.id:!c.owner))&&locHit(c))}
-function kcard(c){return `<article class="kc" draggable="${isHR()||isMgr()}" data-kid="${c.id}"><span class="row"><a class="mgo" href="#cand-${c.id}" draggable="false"><b>${esc(c.name)}</b></a>${light(c)}${idlePill(c)}${dupPill(c)}</span>
- <span class="kst1">${esc(stTxt(c))}</span>
- <span class="small mute">${locOf(c).sure?esc(locTxt(locOf(c)))+'｜':''}${c.owner?esc(UN(c.owner)):'待認領'}</span>${kbPick(c)}</article>`}
+/* 看板卡片只放名字（2026-12-29 使用者指定）；狀態、地區、負責人看表格或點進去。手機多一個「移到」 */
+function kcard(c){return `<article class="kc" draggable="${isHR()||isMgr()}" data-kid="${c.id}"><a class="mgo" href="#cand-${c.id}" draggable="false"><b>${esc(c.name)}</b></a>${kbPick(c)}</article>`}
 function list(){dupScan();const all=filtered(),L=all.filter(c=>c.stage!=='reject'&&c.stage!=='later').sort(byWait),ST=KB_ST,nh=all.length-L.length;
   return shell('list',`<div class="hdr"><h1>候選人｜${JOB}</h1><span class="mute">${L.length} 位</span><span class="sp"></span>${isHR()?'<button class="p" data-a="newcand">＋ 新增候選人</button>':''}<a class="btn" href="#hist">歷史人選庫 ${nh}</a><button data-a="export">匯出清單 (CSV)</button></div>
   <div class="filters"><span class="seg"><button data-a="mode" data-v="kan" class="${view.mode==='kan'?'on':''}">看板</button><button data-a="mode" data-v="tbl" class="${view.mode==='tbl'?'on':''}">表格</button></span>
@@ -1368,19 +1367,14 @@ function doBook(c,t,sel,note,info){const err=bookErr(c,t,sel);if(err)return err;
   if(c.owner!==hr){c.handoff={from:c.owner||me.id,to:hr,note:note||'已約好電訪時間 '+fmt(t),t:Date.now(),ack:false};c.owner=hr}
   setStage(c,'phone');c.status='已約電訪';c.callback=null;delete c.missAt;log(c,`登記電訪預約 ${fmt(t)}，${sel?'手動指派':'依排班自動指派'} ${UN(hr)}${note?'：'+note:''}`);toast(`已登記，交給 ${UN(hr)} 於 ${fmt(t)} 撥打`);if(c.resumeText)setTimeout(()=>resAuto(c.id),0);else if(!c.resumeFile?.path)toast(`已登記 ${UN(hr)} 於 ${fmt(t)}。還沒有履歷，請在 104 打開他的履歷頁按書籤，會自動存檔`);return ''}
 /* fix：從行事曆格子點進來，時間就是那一格，寫在標題、不再問。ed：修改既有電訪，人固定，按「改期」才出現時間選單 */
-function openBook(t,cid,note,fix,ed){const cs=S.cands.filter(c=>c.stage==='invite'&&!c.callAppt).sort((a,b)=>(b.owner===me.id)-(a.owner===me.id));if(cid&&!cs.find(x=>x.id===cid)){const x=byId(cid);if(x)cs.unshift(x)}
-  modal(ed?'修改電訪：'+byId(cid).name:fix?`登記電訪 ${fmtD(t).slice(5)}（週${WK[wdOf(t)]}）${fmt(t).slice(6)}`:'登記電訪',`${ed?`<input type="hidden" name="cid" id="f-cid" value="${cid}">`:`<label>候選人<select name="cid" id="f-cid">${cs.map(c=>`<option value="${c.id}" ${c.id===cid?'selected':''}>${esc(c.name)}</option>`).join('')}<option value="new">＋ 新增候選人（手動建檔）</option></select></label>
-  <div id="newc" style="display:${cs.length?'none':'grid'};gap:8px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)"><label>姓名<input name="nn" id="f-nn" placeholder="例：王大明"></label><label>電話<input name="np" id="f-np" inputmode="tel" placeholder="0912-555-000"></label><label>職缺類型<select name="nt" id="f-nt"><option>全職</option><option>兼職</option></select></label><label>TA 族群<select name="nta" id="f-nta">${opts(TAS,'','（未分類）')}</select></label><div class="fl" style="grid-column:1/-1">居住地區（知道再填）${liveSel({},{id:'f-ng',cname:'gk',name:'gs'})}</div></div>`}
+function openBook(t,cid,note,fix,ed){view.bk={note,fix};const cs=S.cands.filter(c=>c.stage==='invite'&&!c.callAppt).sort((a,b)=>(b.owner===me.id)-(a.owner===me.id));if(cid&&!cs.find(x=>x.id===cid)){const x=byId(cid);if(x)cs.unshift(x)}
+  modal(ed?'修改電訪：'+byId(cid).name:fix?`登記電訪 ${fmtD(t).slice(5)}（週${WK[wdOf(t)]}）${fmt(t).slice(6)}`:'登記電訪',`${ed?`<input type="hidden" name="cid" id="f-cid" value="${cid}">`:`<label>候選人<select name="cid" id="f-cid">${cs.length?'':'<option value="">請選擇</option>'}${cs.map(c=>`<option value="${c.id}" ${c.id===cid?'selected':''}>${esc(c.name)}</option>`).join('')}<option value="new">＋ 新增候選人（上傳 104 履歷）</option></select></label>`}
   ${ed?`<div class="row" id="edt"><b>${slotL(t)}</b><button type="button" class="s" data-a="edtime">改期</button><input type="hidden" name="t" id="f-bt" value="${toLocalInput(t)}"></div>`:fix?`<input type="hidden" name="t" id="f-bt" value="${toLocalInput(t)}">`:`<label>電訪時間${slotPicker(t)}</label>`}
   <label>撥打人<select name="hr" id="f-bthr">${dutyOpts(t,ed?.hr||'',cid)}</select></label>
   <p class="small" id="bkduty2" style="margin:0">${dutyTip(t)}</p>
   <label>給電話班的備註<textarea name="note" id="f-btn" placeholder="例如：候選人下班後才方便接">${esc(note||'')}</textarea></label>${upBlock()}`,f=>{
    const t2=+new Date(f.t);let c;
-   if(f.cid==='new'||!f.cid){if(!f.nn.trim()){toast('請填候選人姓名');return false}
-     const err=bookErr(null,t2,f.hr);if(err){toast(err);return false}
-     c=mk({id:uid('c'),name:f.nn.trim(),phone:f.np.trim(),jobType:f.nt,ta:f.nta,source:'手動建檔',via:'104 訊息邀約',owner:me.id,county:f.gk||'',dist:f.gs||''});
-     c.timeline.unshift({t:Date.now(),by:me.name,text:'於電訪行事曆手動建檔'});S.cands.unshift(c)}
-   else c=byId(f.cid);
+   if(!f.cid||f.cid==='new'){toast('請先選候選人');return false}c=byId(f.cid);if(!c){toast('找不到這位候選人');return false}
    {const e0=bookErr(c,t2,f.hr);if(e0){toast(e0);return false}}
    if(!c.owner)c.owner=me.id;
    const r=doBook(c,t2,f.hr,(f.note||'').trim(),readInfo());if(r){toast(r);return false}},ed?'儲存':'登記並交給電話班');setTimeout(()=>{const e=document.getElementById('f-bt');if(e)e.dispatchEvent(new Event('change',{bubbles:true}))},0)}
@@ -2235,7 +2229,7 @@ async function audPlay(id){const c=byId(id),a=c?.call?.audio;if(!audLive(a))retu
 /* 超過保留期限的檔案：每天由網站的排程刪除；這裡在登入時再補刪一次，排程沒跑也不會留著 */
 async function audPurge(){try{const {data,error}=await sb.rpc('expired_audio');if(error||!Array.isArray(data)||!data.length)return;await audRemove(data)}catch(e){}}
 document.addEventListener('change',e=>{const t=e.target;if(t.dataset.aud){const f=t.files[0];t.value='';audUp(t.dataset.aud,f)}});
-/* ---------- 履歷檔案：由 104 書籤帶入的內容自動產生（沒有手動上傳），存在 Supabase 私有空間 resume-files（規則見 resume.sql） ---------- */
+/* ---------- 履歷檔案：由 104 書籤帶入的內容自動產生，或新增候選人時上傳的 104 PDF 原檔（20d），存在 Supabase 私有空間 resume-files（規則見 resume.sql） ---------- */
 const RES_B='resume-files',RES_T={pdf:'application/pdf',jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png'};
 const resHas=c=>!!c.resumeFile?.path,resCan=()=>isHR()||isMgr();
 const resErr=m=>/bucket not found|schema cache/i.test(m)?'資料庫還沒開履歷空間，請管理者在 Supabase 執行 resume.sql':/row-level security|not authorized|unauthorized/i.test(m)?'沒有權限，請確認已執行 resume.sql，或重新登入':/exceeded|too large|maximum/i.test(m)?'檔案超過大小上限':/mime/i.test(m)?'只能上傳 PDF、JPG、PNG':/not found/i.test(m)?'找不到檔案，可能已刪除':m;
@@ -2249,6 +2243,74 @@ const resAuto=id=>resQ=resQ.then(async()=>{const c=byId(id);if(!sb||!resAutoOk(c
 async function resBlob(c){const {data,error}=await sb.storage.from(RES_B).download(c.resumeFile.path);if(error)throw new Error(resErr(error.message||'讀取失敗'));return data}
 /* 先開分頁再取檔，手機瀏覽器才不會擋 */
 async function resOpen(c){const w=window.open('','_blank');try{const b=await resBlob(c),ext=c.resumeFile.path.split('.').pop(),u=URL.createObjectURL(new Blob([b],{type:RES_T[ext]||'application/pdf'}));if(w)w.location=u;else dlBlob(c.resumeFile.name,b);setTimeout(()=>URL.revokeObjectURL(u),6e4)}catch(e){w?.close();toast('打不開履歷：'+e.message)}}
+/* ---------- 新增候選人：一定要上傳 104 下載的履歷 PDF，在這台電腦上直接讀文字（不送外部），先填好再由人核對 ---------- */
+let pdfjsP;
+const pdfLib=()=>pdfjsP||=import(new URL('/vendor/pdf/pdf.min.mjs',location.href).href).then(m=>{m.GlobalWorkerOptions.workerSrc='/vendor/pdf/pdf.worker.min.mjs';return m}).catch(e=>{pdfjsP=null;throw new Error('讀取工具載入失敗，請重新整理再試')});
+/* PDF 常把「金、女」存成長得一樣的部首字，換回一般的字才搜尋得到 */
+const kxFix=s=>s.replace(/[\u2F00-\u2FDF\uF900-\uFAFF\uFF10-\uFF19\uFF20-\uFF5A]/g,x=>x.normalize('NFKC')).replace(/[\u0000\u200B-\u200D\uFEFF]/g,'');
+/* 同一高度的字接成一行，標題和內容才會在一起。回傳每行文字與字高（姓名通常是第一頁最大的字） */
+async function pdfLines(file){const L=await pdfLib(),task=L.getDocument({data:new Uint8Array(await file.arrayBuffer()),cMapUrl:'/vendor/pdf/cmaps/',cMapPacked:true,isEvalSupported:false,useSystemFonts:true});
+  try{const d=await task.promise,out=[];for(let p=1;p<=Math.min(d.numPages,30);p++){const rows=[],t=await (await d.getPage(p)).getTextContent();
+      for(const i of t.items){if(!i.str?.trim())continue;const [x,y,h]=[i.transform[4],i.transform[5],i.height||Math.abs(i.transform[3])||10],r=rows.find(r=>Math.abs(r.y-y)<Math.max(2,Math.min(r.h,h)*.4));if(r){r.it.push([x,i.str,i.width]);r.h=Math.max(r.h,h)}else rows.push({y,h,it:[[x,i.str,i.width]]})}
+      rows.sort((a,b)=>b.y-a.y).forEach(r=>{let s='',end=null;r.it.sort((a,b)=>a[0]-b[0]).forEach(([x,str,w])=>{if(end!==null&&x-end>r.h*.3)s+=' ';s+=str;end=x+w});s=kxFix(s).replace(/[ \u3000]+/g,' ').trim();if(s)out.push({s,h:r.h,p})})}
+    return out}
+  catch(e){throw new Error(e.name==='PasswordException'?'這份 PDF 有密碼，請從 104 重新下載':e.name==='InvalidPDFException'?'這不是能讀的 PDF，請從 104 重新下載':e.message)}finally{task.destroy()}}
+const RZ_NO=/履歷|資料|經歷|背景|條件|專長|自傳|附件|證照|能力|特力|管家|應徵|招募|職務|公司|大學|高中|最高|聯絡|姓名|性別|男性|女性|待業|在職|人力|銀行|列印|下載|代碼|更新/;
+/* 只取履歷上明寫的；讀不到就留空，不猜。姓名若是從最大的字或檔名取得，sure＝0，畫面會請人核對 */
+function rzParse(L,fname=''){const text=L.map(x=>x.s).join('\n'),own=text.split(/\n(?:推薦人|工作經歷|自傳)/)[0],o={text,name:'',sure:1,phone:'',email:'',id104:'',jt:'',bg:'',county:'',dist:''},nm='([\\u4e00-\\u9fff·]{2,6}|[A-Za-z][A-Za-z .\'-]{2,30})';
+  const m=text.match(new RegExp('(?:^|\\n)(?:中文)?姓名[ :：]+'+nm+'(?=$|[ \\n(（｜|])'))||own.match(new RegExp('(?:^|\\n)'+nm+' ?[｜|,，/(（ ]+ ?(?:男|女|\\d{2} ?歲)'));
+  if(m&&!RZ_NO.test(m[1]))o.name=m[1].trim();
+  else{o.sure=0;const ok=s=>/^[\u4e00-\u9fff·]{2,4}$/.test(s)&&!RZ_NO.test(s),P=L.filter(x=>x.p===1),mx=Math.max(0,...P.map(x=>x.h)),big=P.filter(x=>x.h>=mx*.95&&ok(x.s)),f=fname.replace(/\.pdf$/i,'').split(/[^\u4e00-\u9fff·]+|的?履歷表?/).filter(ok);o.name=big.length===1?big[0].s:f.length===1?f[0]:''}
+  /* 推薦人的電話、Email 不是本人的，先切掉 */
+  const mine=text.split(/\n推薦人/)[0],tel=s=>{const t=s.match(/(?:^|[^\d])(?:\+?886[- ]?\(?0?\)?|0)(9\d{2})[- ]?(\d{3})[- ]?(\d{3})(?!\d)/);return t?'0'+t[1]+'-'+t[2]+'-'+t[3]:''};
+  const at=mine.search(/聯絡電話|行動電話|手機/);o.phone=at>=0&&tel(mine.slice(at,at+80))||tel(mine);
+  o.email=(mine.match(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/)||[''])[0];
+  o.id104=(text.match(/(?:履歷|會員|104)?\s*(?:代碼|編號)[ :：]*(\d{6,})/)||[,''])[1];
+  const jt=text.match(/(?:^|\n)工作性質[ :：\n]*([^\n]+)/)?.[1]||'';o.jt=/全職/.test(jt)?'全職':/兼職|打工/.test(jt)?'兼職':'';
+  o.bg=(text.match(/(?:^|\n)最近工作[ :：\n]+([^\n]{2,60})/)||[,''])[1].trim();
+  const g=liveText(text);if(g){o.county=g.county;o.dist=g.dist||''}
+  o.is=(text.match(/工作經歷|教育背景|求職條件|個人資料|希望職稱|最高學歷|自傳/g)||[]).filter((x,i,a)=>a.indexOf(x)===i).length>=2;return o}
+
+const ncRow=()=>{const n=view.nc,r=n?.r;if(!n?.file)return '<p class="small mute" style="margin:0">選好檔案後，系統會先填姓名、電話等資料，你再核對。只需要這一份履歷。</p>';
+  if(n.busy)return '<p class="small" style="margin:0" role="status">正在讀履歷…</p>';if(n.err)return `<div class="banner" style="margin:0" role="alert">${esc(n.err)}</div>`;
+  const ok=[['姓名',r.name],['電話',r.phone],['Email',r.email],['居住地區',r.county],['104 識別碼',r.id104]],no=ok.filter(x=>!x[1]).map(x=>x[0]);
+  return `<div class="banner" style="margin:0" role="status">${r.text?`<b>已填：</b>${ok.filter(x=>x[1]).map(x=>x[0]).join('、')||'沒有讀到'}。${no.length?`<br><b>履歷上沒讀到：</b>${no.join('、')}，請自己補${no.includes('電話')?'（104 可能把聯絡方式隱藏）':''}。`:''}${r.name&&!r.sure?'<br><b>姓名請核對</b>，履歷沒有明寫「姓名」欄。':''}${r.is?'':'<br><b>這份看起來不像 104 履歷</b>，請確認有沒有選錯檔。'}`:'<b>這份是圖片，讀不到文字。</b>請改用 104 直接下載的 PDF；要用這份也可以，資料請自己填。'}</div>`};
+/* bk：從「登記電訪」進來的，建好後回到同一個時段繼續登記 */
+function openNew(bk){view.dupk='';view.nc={bk};
+  modal('新增候選人',`<label>104 下載的履歷（PDF，必填）<input type="file" id="f-ncf" accept="application/pdf,.pdf"></label><div id="ncs">${ncRow()}</div>
+   <div id="ncw" style="display:none;gap:12px"><label>姓名<input name="name" id="f-cn"></label>
+    <div class="grid2" style="gap:8px"><label>電話<input name="phone" id="f-cp" inputmode="tel"></label><label>Email（選填）<input name="email" inputmode="email"></label><label>職缺類型<select name="jt"><option>全職</option><option>兼職</option></select></label>
+    <label>來源<select name="src"><option>104 主動邀約</option><option>104 應徵</option><option>手動建檔</option></select></label>
+    <label>TA 族群<select name="ta">${opts(TAS,'','不選，AI 看履歷先填')}</select></label><label>104 人選識別碼（選填）<input name="id104"></label></div><div class="fl">居住地區（知道再填）<span id="ncl">${liveSel({},{id:'f-ng',cname:'gk',name:'gs'})}</span></div>
+    <label>背景細項<input name="bg" placeholder="例：專櫃、房仲、系統櫃銷售"></label>${bk?'<input type="hidden" name="kind" value="invite">':`<label>聯繫日期<input type="date" name="cd" value="${toLocalDate(Date.now())}"></label>
+    <label>登記為<select name="kind" id="f-kind"><option value="invite">邀約中（已傳訊息，等對方回覆）</option><option value="decl">訊息婉拒（首次回覆即婉拒）</option><option value="later">暫緩聯絡（對方之後才能聯絡，例如過年後）</option></select></label>
+    <div id="laterw" style="display:none;gap:8px"><label>預計再聯絡日<input type="date" name="rc"></label><label>備註<input name="rn" placeholder="例：過年後再聯絡"></label></div>
+    <div id="declw" style="display:none;gap:8px"><label>首次回覆日<input type="date" name="fr" value="${toLocalDate(Date.now())}"></label><label>婉拒原因分類<select name="cat">${opts(DECL_CAT,'','（請選擇）')}</select></label><label>婉拒原因說明<textarea name="dn"></textarea></label></div>`}</div>`,f=>{newSave(f);return false},'新增')}
+async function newFile(file){const n=view.nc,$=x=>dlgf.querySelector(x);if(!n)return;const draw=()=>{if(view.nc!==n||!$('#ncs'))return false;$('#ncs').innerHTML=ncRow();$('#ncw').style.display=n.r?'grid':'none';return true};
+  n.file=file||null;n.r=null;n.err='';n.busy=!!file;view.dupk='';if(!draw()||!file)return;
+  if(file.size>20*1024*1024)n.err='檔案超過 20 MB，請從 104 重新下載';
+  else if(!/\.pdf$/i.test(file.name)&&file.type!=='application/pdf')n.err='只收 PDF，請在 104 履歷頁下載 PDF';
+  else try{const r=rzParse(await pdfLines(file),file.name);if(n.file!==file)return;n.r=r}catch(e){if(n.file!==file)return;n.err=e.message||'讀不到這份 PDF'}
+  n.busy=false;if(!draw()||!n.r)return;const r=n.r,set=(k,v)=>{const i=$(`#ncw [name=${k}]`);if(i&&(v||k!=='jt'))i.value=v};
+  /* 換一份檔案時整組換掉，不留前一個人的電話 */
+  ['name','phone','email','id104','bg','jt'].forEach(k=>set(k,r[k]));$('#ncl').innerHTML=liveSel({county:r.county,dist:r.dist},{id:'f-ng',cname:'gk',name:'gs'});cbMute=true;cbInit();cbMute=false;$(r.name?'#f-cp':'#f-cn')?.focus()}
+async function newSave(f){const n=view.nc,r=n?.r;if(!n||n.saving)return;if(!n.file)return toast('請先上傳 104 下載的履歷 PDF');if(n.busy)return toast('還在讀履歷，請稍等');if(!r)return toast(n.err||'這份履歷不能用，請換一份');
+  const nm=(f.name||'').trim();if(!nm)return toast('請填姓名');if(f.kind==='later'&&!f.rc)return toast('請選預計再聯絡日');
+  /* 可能重複先提醒一次，內容沒改再按一次就照樣新增 */
+  const L=dupOf({...f,name:nm}),key=[nm,f.phone,f.id104].join('|');if(L.length&&view.dupk!==key){view.dupk=key;return toast(`系統已有${L.slice(0,3).map(x=>`「${x.c.name}」（${x.why}）`).join('、')}。確定不是同一個人，再按一次「新增」`)}
+  const btn=document.getElementById('dlgok'),id=uid('c'),path=`${id}/${uid('r')}.pdf`,file=n.file;n.saving=true;if(btn){btn.disabled=true;btn.textContent='上傳履歷中…'}
+  try{if(!sb)throw new Error('還沒連上資料庫');const {error}=await sb.storage.from(RES_B).upload(path,new File([file],'r.pdf',{type:'application/pdf'}),{contentType:'application/pdf',cacheControl:'0'});if(error)throw new Error(resErr(error.message||'上傳失敗'))}
+  catch(e){n.saving=false;if(btn){btn.disabled=false;btn.textContent='新增'}return toast('履歷沒有存成功，還沒建檔：'+e.message)}
+  /* 上傳途中按了取消或關掉視窗：不建檔，檔案也收回 */
+  if(view.nc!==n||!dlg.open||!dlgf.querySelector('#f-ncf')){n.saving=false;resRemove(path);return toast('已取消，沒有建檔')}
+  const now=Date.now(),k=mk({id,name:nm,phone:f.phone.trim(),email:(f.email||'').trim(),jobType:f.jt,source:f.src,ta:f.ta,bg:f.bg.trim(),id104:f.id104.trim(),contactAt:f.cd?parseDate(f.cd):now,owner:me.id,county:f.gk||'',dist:f.gs||'',resumeText:r.text.slice(0,3e4),resumePrint:r.text?1:0,resumeFile:{path,name:file.name,size:file.size,at:now,by:me.id}});
+  const tl=t=>k.timeline.unshift({t:now,by:me.name,text:t});
+  if(f.kind==='decl'){k.firstReply=f.fr?parseDate(f.fr):now;k.prevStage='invite';k.stage='reject';k.status='已結案';k.reject={reason:'訊息婉拒',note:f.dn||'',cat:f.cat||'',hrCat:''};tl('建檔（已上傳履歷）：首次回覆即婉拒'+(f.cat?'（'+f.cat+'）':''))}
+  else if(f.kind==='later'){k.recontact=parseDate(f.rc);k.recontactNote=f.rn||'';k.status='暫緩聯絡';tl('建檔（已上傳履歷）：暫緩聯絡，預計 '+f.rc+' 再聯絡'+(f.rn?'：'+f.rn:''))}
+  else tl('建檔（'+f.src+'，已上傳履歷）');
+  view.dupk='';S.cands.unshift(k);save();dlg.close();view.nc=null;render();if(k.resumeText)rcIn(id);toast('已新增 '+nm);
+  if(n.bk)openBook(n.bk.t,id,n.bk.note,n.bk.fix)}
+document.addEventListener('change',e=>{if(e.target.id==='f-ncf')newFile(e.target.files[0])});
 /* ---------- 操作紀錄／版本還原 ---------- */
 const rowsOf=(src)=>{const o={};for(const t in COLL){const C=COLL[t];o[t]=src==='synced'?[...synced[t].entries()].map(([id,s])=>({id:String(id),data:JSON.parse(s)})):C.get().map(x=>({id:String(C.id(x)),data:JSON.parse(snap(t,x))}))}return o};
 const snapMeta=o=>({cands:o.candidates.length,duty:o.duty.length,outreach:o.outreach.length});
@@ -3413,22 +3475,7 @@ ACT_PARTS.push(({e,b,a,c})=>({
    bkdl(){downloadBackup()},
    bkfull(){if(!bkCan())return toast('你的角色沒有完整備份的權限，請洽管理員');downloadFull()},
    bkrole(){if(!isAdm())return toast('只有管理員能修改');const r=b.dataset.r,cur=new Set(S.bkcfg?.roles||[]);cur.has(r)?cur.delete(r):cur.add(r);S.bkcfg={at:Date.now(),by:me.name,roles:[...cur]};save();render()},
-   newcand(){modal('新增候選人',`<label>姓名<input name="name" id="f-cn" required></label>
-    <div class="grid2" style="gap:8px"><label>電話<input name="phone" inputmode="tel"></label><label>職缺類型<select name="jt"><option>全職</option><option>兼職</option></select></label>
-    <label>來源<select name="src"><option>104 主動邀約</option><option>104 應徵</option><option>手動建檔</option></select></label>
-    <label>TA 族群<select name="ta">${opts(TAS,'','（未分類）')}</select></label><label>104 人選識別碼（選填）<input name="id104"></label></div><div class="fl">居住地區（知道再填）${liveSel({},{id:'f-ng',cname:'gk',name:'gs'})}</div>
-    <label>背景細項<input name="bg" placeholder="例：專櫃、房仲、系統櫃銷售"></label><label>聯繫日期<input type="date" name="cd" value="${toLocalDate(Date.now())}"></label>
-    <label>登記為<select name="kind" id="f-kind"><option value="invite">邀約中（已傳訊息，等對方回覆）</option><option value="decl">訊息婉拒（首次回覆即婉拒）</option><option value="later">暫緩聯絡（對方之後才能聯絡，例如過年後）</option></select></label>
-    <div id="laterw" style="display:none;gap:8px"><label>預計再聯絡日<input type="date" name="rc"></label><label>備註<input name="rn" placeholder="例：過年後再聯絡"></label></div>
-    <div id="declw" style="display:none;gap:8px"><label>首次回覆日<input type="date" name="fr" value="${toLocalDate(Date.now())}"></label><label>婉拒原因分類<select name="cat">${opts(DECL_CAT,'','（請選擇）')}</select></label><label>婉拒原因說明<textarea name="dn"></textarea></label></div>`,f=>{
-     if(!f.name.trim()){toast('請填姓名');return false}
-     /* 可能重複先提醒一次，內容沒改再按一次就照樣新增 */
-     {const L=dupOf(f),key=[f.name,f.phone,f.id104].join('|');if(L.length&&view.dupk!==key){view.dupk=key;toast(`系統已有${L.slice(0,3).map(x=>`「${x.c.name}」（${x.why}）`).join('、')}。確定不是同一個人，再按一次「新增」`);return false}view.dupk=''}
-     const k=mk({id:uid('c'),name:f.name.trim(),phone:f.phone.trim(),jobType:f.jt,source:f.src,via:f.via,ta:f.ta,bg:f.bg.trim(),id104:f.id104.trim(),contactAt:f.cd?parseDate(f.cd):Date.now(),owner:me.id,county:f.gk||'',dist:f.gs||''});
-     if(f.kind==='decl'){k.firstReply=f.fr?parseDate(f.fr):Date.now();k.prevStage='invite';k.stage='reject';k.status='已結案';k.reject={reason:'訊息婉拒',note:f.dn||'',cat:f.cat||'',hrCat:''};k.timeline.unshift({t:Date.now(),by:me.name,text:'建檔：首次回覆即婉拒'+(f.cat?'（'+f.cat+'）':'')})}
-     else if(f.kind==='later'){if(!f.rc){toast('請選預計再聯絡日');return false}k.recontact=parseDate(f.rc);k.recontactNote=f.rn||'';k.status='暫緩聯絡';k.timeline.unshift({t:Date.now(),by:me.name,text:'建檔：暫緩聯絡，預計 '+f.rc+' 再聯絡'+(f.rn?'：'+f.rn:'')})}
-     else k.timeline.unshift({t:Date.now(),by:me.name,text:'建檔（'+f.src+'）'});
-     S.cands.unshift(k);toast('已新增 '+k.name)},'新增')},
+   newcand(){openNew()},
    locclr(){view.lc='';view.ls='';save();render()},
    poolview(){view.scope='pool';save()},
    mode(){view.mode=b.dataset.v;save();render()},
@@ -3560,7 +3607,7 @@ document.addEventListener('change',e=>{const t=e.target;const c=cur();
   if(t.id==='f-scope'){view[t.id.slice(2)]=t.value;save();render();return}
   if(t.id==='f-status'&&c){log(c,`狀態：${c.status} → ${t.value}`);c.status=t.value;save();render();return}
   if(t.dataset.doc!==undefined&&c){const d=DOCS[+t.dataset.doc];c.onboard.docs[d]=t.checked;log(c,(t.checked?'勾選文件：':'取消文件：')+d);save();render();return}
-  if(t.id==='f-cid'){document.getElementById('newc').style.display=t.value==='new'?'grid':'none';return}
+  if(t.id==='f-cid'){if(t.value==='new'){const v=document.getElementById('f-bt')?.value;openNew({...view.bk,note:document.getElementById('f-btn')?.value||'',t:v?+new Date(v):Date.now()})}return}
   if(t.id==='f-phsel'){if(t.value)location.hash='#phone-'+t.value;return}
   if(t.dataset.hc){hcSet(t.dataset.c,t.dataset.hc,t.value);return}
   if(t.dataset.rg){const n=t.dataset.n,es=S.regions||(S.regions={}),g=es[n]||(es[n]={need:hcNeed()[n]||0,focus:false,note:''});if(t.dataset.rg==='need'){g.need=Math.max(0,+t.value||0);g.manual=true}else if(t.dataset.rg==='focus')g.focus=t.checked;else g.note=t.value.trim();save();rgRe();return}

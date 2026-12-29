@@ -1,4 +1,4 @@
-/* ---------- 履歷檔案：由 104 書籤帶入的內容自動產生（沒有手動上傳），存在 Supabase 私有空間 resume-files（規則見 resume.sql） ---------- */
+/* ---------- 履歷檔案：由 104 書籤帶入的內容自動產生，或新增候選人時上傳的 104 PDF 原檔（20d），存在 Supabase 私有空間 resume-files（規則見 resume.sql） ---------- */
 const RES_B='resume-files',RES_T={pdf:'application/pdf',jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png'};
 const resHas=c=>!!c.resumeFile?.path,resCan=()=>isHR()||isMgr();
 const resErr=m=>/bucket not found|schema cache/i.test(m)?'資料庫還沒開履歷空間，請管理者在 Supabase 執行 resume.sql':/row-level security|not authorized|unauthorized/i.test(m)?'沒有權限，請確認已執行 resume.sql，或重新登入':/exceeded|too large|maximum/i.test(m)?'檔案超過大小上限':/mime/i.test(m)?'只能上傳 PDF、JPG、PNG':/not found/i.test(m)?'找不到檔案，可能已刪除':m;

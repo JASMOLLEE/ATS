@@ -62,19 +62,14 @@ function doBook(c,t,sel,note,info){const err=bookErr(c,t,sel);if(err)return err;
   if(c.owner!==hr){c.handoff={from:c.owner||me.id,to:hr,note:note||'已約好電訪時間 '+fmt(t),t:Date.now(),ack:false};c.owner=hr}
   setStage(c,'phone');c.status='已約電訪';c.callback=null;delete c.missAt;log(c,`登記電訪預約 ${fmt(t)}，${sel?'手動指派':'依排班自動指派'} ${UN(hr)}${note?'：'+note:''}`);toast(`已登記，交給 ${UN(hr)} 於 ${fmt(t)} 撥打`);if(c.resumeText)setTimeout(()=>resAuto(c.id),0);else if(!c.resumeFile?.path)toast(`已登記 ${UN(hr)} 於 ${fmt(t)}。還沒有履歷，請在 104 打開他的履歷頁按書籤，會自動存檔`);return ''}
 /* fix：從行事曆格子點進來，時間就是那一格，寫在標題、不再問。ed：修改既有電訪，人固定，按「改期」才出現時間選單 */
-function openBook(t,cid,note,fix,ed){const cs=S.cands.filter(c=>c.stage==='invite'&&!c.callAppt).sort((a,b)=>(b.owner===me.id)-(a.owner===me.id));if(cid&&!cs.find(x=>x.id===cid)){const x=byId(cid);if(x)cs.unshift(x)}
-  modal(ed?'修改電訪：'+byId(cid).name:fix?`登記電訪 ${fmtD(t).slice(5)}（週${WK[wdOf(t)]}）${fmt(t).slice(6)}`:'登記電訪',`${ed?`<input type="hidden" name="cid" id="f-cid" value="${cid}">`:`<label>候選人<select name="cid" id="f-cid">${cs.map(c=>`<option value="${c.id}" ${c.id===cid?'selected':''}>${esc(c.name)}</option>`).join('')}<option value="new">＋ 新增候選人（手動建檔）</option></select></label>
-  <div id="newc" style="display:${cs.length?'none':'grid'};gap:8px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)"><label>姓名<input name="nn" id="f-nn" placeholder="例：王大明"></label><label>電話<input name="np" id="f-np" inputmode="tel" placeholder="0912-555-000"></label><label>職缺類型<select name="nt" id="f-nt"><option>全職</option><option>兼職</option></select></label><label>TA 族群<select name="nta" id="f-nta">${opts(TAS,'','（未分類）')}</select></label><div class="fl" style="grid-column:1/-1">居住地區（知道再填）${liveSel({},{id:'f-ng',cname:'gk',name:'gs'})}</div></div>`}
+function openBook(t,cid,note,fix,ed){view.bk={note,fix};const cs=S.cands.filter(c=>c.stage==='invite'&&!c.callAppt).sort((a,b)=>(b.owner===me.id)-(a.owner===me.id));if(cid&&!cs.find(x=>x.id===cid)){const x=byId(cid);if(x)cs.unshift(x)}
+  modal(ed?'修改電訪：'+byId(cid).name:fix?`登記電訪 ${fmtD(t).slice(5)}（週${WK[wdOf(t)]}）${fmt(t).slice(6)}`:'登記電訪',`${ed?`<input type="hidden" name="cid" id="f-cid" value="${cid}">`:`<label>候選人<select name="cid" id="f-cid">${cs.length?'':'<option value="">請選擇</option>'}${cs.map(c=>`<option value="${c.id}" ${c.id===cid?'selected':''}>${esc(c.name)}</option>`).join('')}<option value="new">＋ 新增候選人（上傳 104 履歷）</option></select></label>`}
   ${ed?`<div class="row" id="edt"><b>${slotL(t)}</b><button type="button" class="s" data-a="edtime">改期</button><input type="hidden" name="t" id="f-bt" value="${toLocalInput(t)}"></div>`:fix?`<input type="hidden" name="t" id="f-bt" value="${toLocalInput(t)}">`:`<label>電訪時間${slotPicker(t)}</label>`}
   <label>撥打人<select name="hr" id="f-bthr">${dutyOpts(t,ed?.hr||'',cid)}</select></label>
   <p class="small" id="bkduty2" style="margin:0">${dutyTip(t)}</p>
   <label>給電話班的備註<textarea name="note" id="f-btn" placeholder="例如：候選人下班後才方便接">${esc(note||'')}</textarea></label>${upBlock()}`,f=>{
    const t2=+new Date(f.t);let c;
-   if(f.cid==='new'||!f.cid){if(!f.nn.trim()){toast('請填候選人姓名');return false}
-     const err=bookErr(null,t2,f.hr);if(err){toast(err);return false}
-     c=mk({id:uid('c'),name:f.nn.trim(),phone:f.np.trim(),jobType:f.nt,ta:f.nta,source:'手動建檔',via:'104 訊息邀約',owner:me.id,county:f.gk||'',dist:f.gs||''});
-     c.timeline.unshift({t:Date.now(),by:me.name,text:'於電訪行事曆手動建檔'});S.cands.unshift(c)}
-   else c=byId(f.cid);
+   if(!f.cid||f.cid==='new'){toast('請先選候選人');return false}c=byId(f.cid);if(!c){toast('找不到這位候選人');return false}
    {const e0=bookErr(c,t2,f.hr);if(e0){toast(e0);return false}}
    if(!c.owner)c.owner=me.id;
    const r=doBook(c,t2,f.hr,(f.note||'').trim(),readInfo());if(r){toast(r);return false}},ed?'儲存':'登記並交給電話班');setTimeout(()=>{const e=document.getElementById('f-bt');if(e)e.dispatchEvent(new Event('change',{bubbles:true}))},0)}

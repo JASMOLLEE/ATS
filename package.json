@@ -10,11 +10,13 @@
     "check": "node build.js --dev && node dev/check-syntax.js",
     "test": "node tests/smoke.js",
     "test:flow": "node tests/flow.js",
-    "test:bookmark": "node tests/bookmark.js"
+    "test:bookmark": "node tests/bookmark.js",
+    "test:resume": "node tests/resume.js"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.120.0",
     "exceljs": "4.4.0",
+    "pdfjs-dist": "6.5.438",
     "ws": "8.23.4"
   },
   "devDependencies": {

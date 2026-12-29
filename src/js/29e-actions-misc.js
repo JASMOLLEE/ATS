@@ -36,22 +36,7 @@ ACT_PARTS.push(({e,b,a,c})=>({
    bkdl(){downloadBackup()},
    bkfull(){if(!bkCan())return toast('你的角色沒有完整備份的權限，請洽管理員');downloadFull()},
    bkrole(){if(!isAdm())return toast('只有管理員能修改');const r=b.dataset.r,cur=new Set(S.bkcfg?.roles||[]);cur.has(r)?cur.delete(r):cur.add(r);S.bkcfg={at:Date.now(),by:me.name,roles:[...cur]};save();render()},
-   newcand(){modal('新增候選人',`<label>姓名<input name="name" id="f-cn" required></label>
-    <div class="grid2" style="gap:8px"><label>電話<input name="phone" inputmode="tel"></label><label>職缺類型<select name="jt"><option>全職</option><option>兼職</option></select></label>
-    <label>來源<select name="src"><option>104 主動邀約</option><option>104 應徵</option><option>手動建檔</option></select></label>
-    <label>TA 族群<select name="ta">${opts(TAS,'','（未分類）')}</select></label><label>104 人選識別碼（選填）<input name="id104"></label></div><div class="fl">居住地區（知道再填）${liveSel({},{id:'f-ng',cname:'gk',name:'gs'})}</div>
-    <label>背景細項<input name="bg" placeholder="例：專櫃、房仲、系統櫃銷售"></label><label>聯繫日期<input type="date" name="cd" value="${toLocalDate(Date.now())}"></label>
-    <label>登記為<select name="kind" id="f-kind"><option value="invite">邀約中（已傳訊息，等對方回覆）</option><option value="decl">訊息婉拒（首次回覆即婉拒）</option><option value="later">暫緩聯絡（對方之後才能聯絡，例如過年後）</option></select></label>
-    <div id="laterw" style="display:none;gap:8px"><label>預計再聯絡日<input type="date" name="rc"></label><label>備註<input name="rn" placeholder="例：過年後再聯絡"></label></div>
-    <div id="declw" style="display:none;gap:8px"><label>首次回覆日<input type="date" name="fr" value="${toLocalDate(Date.now())}"></label><label>婉拒原因分類<select name="cat">${opts(DECL_CAT,'','（請選擇）')}</select></label><label>婉拒原因說明<textarea name="dn"></textarea></label></div>`,f=>{
-     if(!f.name.trim()){toast('請填姓名');return false}
-     /* 可能重複先提醒一次，內容沒改再按一次就照樣新增 */
-     {const L=dupOf(f),key=[f.name,f.phone,f.id104].join('|');if(L.length&&view.dupk!==key){view.dupk=key;toast(`系統已有${L.slice(0,3).map(x=>`「${x.c.name}」（${x.why}）`).join('、')}。確定不是同一個人，再按一次「新增」`);return false}view.dupk=''}
-     const k=mk({id:uid('c'),name:f.name.trim(),phone:f.phone.trim(),jobType:f.jt,source:f.src,via:f.via,ta:f.ta,bg:f.bg.trim(),id104:f.id104.trim(),contactAt:f.cd?parseDate(f.cd):Date.now(),owner:me.id,county:f.gk||'',dist:f.gs||''});
-     if(f.kind==='decl'){k.firstReply=f.fr?parseDate(f.fr):Date.now();k.prevStage='invite';k.stage='reject';k.status='已結案';k.reject={reason:'訊息婉拒',note:f.dn||'',cat:f.cat||'',hrCat:''};k.timeline.unshift({t:Date.now(),by:me.name,text:'建檔：首次回覆即婉拒'+(f.cat?'（'+f.cat+'）':'')})}
-     else if(f.kind==='later'){if(!f.rc){toast('請選預計再聯絡日');return false}k.recontact=parseDate(f.rc);k.recontactNote=f.rn||'';k.status='暫緩聯絡';k.timeline.unshift({t:Date.now(),by:me.name,text:'建檔：暫緩聯絡，預計 '+f.rc+' 再聯絡'+(f.rn?'：'+f.rn:'')})}
-     else k.timeline.unshift({t:Date.now(),by:me.name,text:'建檔（'+f.src+'）'});
-     S.cands.unshift(k);toast('已新增 '+k.name)},'新增')},
+   newcand(){openNew()},
    locclr(){view.lc='';view.ls='';save();render()},
    poolview(){view.scope='pool';save()},
    mode(){view.mode=b.dataset.v;save();render()},

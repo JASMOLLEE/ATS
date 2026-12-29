@@ -20,7 +20,7 @@ document.addEventListener('change',e=>{const t=e.target;const c=cur();
   if(t.id==='f-scope'){view[t.id.slice(2)]=t.value;save();render();return}
   if(t.id==='f-status'&&c){log(c,`狀態：${c.status} → ${t.value}`);c.status=t.value;save();render();return}
   if(t.dataset.doc!==undefined&&c){const d=DOCS[+t.dataset.doc];c.onboard.docs[d]=t.checked;log(c,(t.checked?'勾選文件：':'取消文件：')+d);save();render();return}
-  if(t.id==='f-cid'){document.getElementById('newc').style.display=t.value==='new'?'grid':'none';return}
+  if(t.id==='f-cid'){if(t.value==='new'){const v=document.getElementById('f-bt')?.value;openNew({...view.bk,note:document.getElementById('f-btn')?.value||'',t:v?+new Date(v):Date.now()})}return}
   if(t.id==='f-phsel'){if(t.value)location.hash='#phone-'+t.value;return}
   if(t.dataset.hc){hcSet(t.dataset.c,t.dataset.hc,t.value);return}
   if(t.dataset.rg){const n=t.dataset.n,es=S.regions||(S.regions={}),g=es[n]||(es[n]={need:hcNeed()[n]||0,focus:false,note:''});if(t.dataset.rg==='need'){g.need=Math.max(0,+t.value||0);g.manual=true}else if(t.dataset.rg==='focus')g.focus=t.checked;else g.note=t.value.trim();save();rgRe();return}

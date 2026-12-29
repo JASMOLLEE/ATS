@@ -56,6 +56,11 @@ const srv = http.createServer(async (req, res) => {
   if (req.method === 'OPTIONS') { res.writeHead(204, { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' }); return res.end() }
   try {
     if (p === '/' || p === '/index.html') { res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' }); return res.end(build({ dev: true, port: PORT })) }
+    if (/^\/vendor\/pdf\/(cmaps\/)?[\w.-]+$/.test(p)) {   // 讀履歷 PDF 的工具；正式站由 cloudflare/build.js 複製
+      const q = p.slice(12), f = require('path').join(__dirname, '../node_modules/pdfjs-dist', q.startsWith('cmaps/') ? q : 'legacy/build/' + q);
+      if (!require('fs').existsSync(f)) return send(res, 404, { error: '請先執行 npm install' });
+      res.writeHead(200, { 'content-type': q.endsWith('.mjs') ? 'text/javascript' : 'application/octet-stream' }); return res.end(require('fs').readFileSync(f));
+    }
     if (p === '/api/ai/status') return send(res, 200, { ok: true, configured: true, provider: '本機模擬', model: '不是真的 AI', stt: false });
     if (p === '/api/ai/classify' && req.method === 'POST') {   // 簡易規則假裝 AI，讓畫面可以測；真的 AI 請看 server/server.js
       const b = await body(req) || {};
