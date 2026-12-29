@@ -1797,6 +1797,25 @@ document.addEventListener('keydown',e=>{const p=document.getElementById('tplp');
 /* ===== 104 書籤小工具：在 104 頁面點一下，把人選帶到系統 ===== */
 const BM_SRC=function(){var DD=__DAYS__,MD=14,JJ=__JOBS__,isJ=function(s){return /特力屋管家/.test(s)&&/居家修繕顧問/.test(s)},inJ=function(s,l){return isJ(s)&&l.some(function(k){return s.indexOf(k)>=0})},q=function(r,s){return r.querySelector(s)},t=function(e){return e?e.textContent.trim().replace(/\s+/g,' '):''},O=location.origin,APP='__APP__';
   var hf=location.hash.match(/[#&]atsfill=([^&]*)/);if(hf){var tx0='';try{tx0=decodeURIComponent(hf[1])}catch(e){}var ta0=document.querySelector('textarea.inputbox-textarea')||document.querySelector('textarea');if(!ta0){alert('找不到 104 的訊息輸入框，請先點進這個人的對話再按一次');return}Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(ta0,tx0);ta0.dispatchEvent(new Event('input',{bubbles:true}));ta0.focus();try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}return}
+  /* 先跳出視窗說明這一頁能做什麼，按「開始」才動作；不是 104、或頁面不對時什麼都不讀（bv:16） */
+  function pn(ti,tx,B){var o=document.getElementById('atspanel');if(o)o.remove();var el=function(g,c,x){var e=document.createElement(g);e.style.cssText=c;if(x)e.textContent=x;return e},
+    d=el('div','all:initial;position:fixed;left:50%;top:18%;transform:translateX(-50%);width:400px;max-width:calc(100vw - 32px);box-sizing:border-box;z-index:2147483647;background:#fff;color:#222;border-radius:14px;border-top:6px solid #EC6C00;box-shadow:0 12px 48px rgba(0,0,0,.35);padding:20px 22px;font:15px/1.7 sans-serif;text-align:left'),
+    r=el('div','display:flex;gap:8px;flex-wrap:wrap;margin-top:16px');d.id='atspanel';d.setAttribute('role','dialog');d.setAttribute('aria-label','特力屋ATS');
+    d.appendChild(el('div','font-size:13px;color:#666','特力屋ATS'));d.appendChild(el('div','font-size:19px;font-weight:700;margin:2px 0 6px',ti));d.appendChild(el('div','white-space:pre-line',tx));
+    (B||[['知道了']]).forEach(function(b,i){var k=el('button','font:700 15px sans-serif;padding:10px 18px;border-radius:9px;cursor:pointer;'+(i?'background:#fff;color:#222;border:1px solid #ccc':'background:#C25700;color:#fff;border:1px solid #C25700'),b[0]);k.type='button';k.onclick=function(){d.remove();if(b[1])b[1]()};r.appendChild(k)});
+    d.appendChild(r);d.addEventListener('keydown',function(e){if(e.key==='Escape')d.remove()});document.body.appendChild(d);r.firstChild.focus()}
+  function alert(s){pn('沒有完成',s)}
+  var self_=arguments.callee,go1=window.__atsGo;window.__atsGo=0;
+  if(!go1){var to=[['開啟 104',function(){window.open('https://vip.104.com.tw/','_blank')}],['關閉']],run1=function(){window.__atsGo=1;self_()};
+    if(!/^(vip|pda)\.104\.com\.tw$/.test(location.hostname)){pn('這裡不是 104 企業後台','沒有讀取任何資料。\n請開啟 104，進到聊天頁或某個人的履歷頁，再按一次書籤。',to);return}
+    var b0_=document.body.innerText||'',ch=document.querySelectorAll('.chat-list-title').length,cd=document.querySelectorAll('[data-qa-id="resumeCard"], .resume-info.user-info').length,K=null;
+    if(ch||document.querySelector('.chat-dialog-text'))K=['帶入聊天回覆','會讀最近幾天「特力屋管家」職缺、對方有回覆的對話，連同履歷一起帶進系統。\n開始後先和系統比對，再告訴你要讀幾位。讀的時候請停在這一頁。'];
+    else if(b0_.indexOf('最高學歷')>=0&&b0_.indexOf('工作經歷')>=0&&cd<2)K=['帶入這份履歷','會把目前這一位的履歷存進系統，接著請你確認是哪位人選。'];
+    else if(cd)K=['帶入這一頁的人選','這一頁有 '+cd+' 位'+(cd>30?'，一次最多帶 30 位':'')+'。會先開確認頁，按下建立才會存進系統。'];
+    else if([].slice.call(document.querySelectorAll('tr td')).some(function(c){return /^(有意願|無意願|面試同意|面試不同意|面試婉拒|面試拒絕|面試未回覆|未回覆|不確定)/.test((c.innerText||'').trim())})||/[^\s，。:：]{2,8}\s*在\s*\d{1,2}:\d{2}\s*已(接受|拒絕|婉拒)/.test(b0_))K=['帶入這一頁的回覆','會讀這一頁上對方的回覆，開啟確認頁讓你核對。'];
+    else if(/[?&]idno=/i.test(location.href))K=['帶入這一位','會把目前這一位帶到系統，請你確認。'];
+    if(!K){pn('這一頁沒有可以帶入的人選','沒有讀取任何資料。\n可以用的頁面：聊天頁、搜尋結果頁、某個人的履歷頁。\n如果頁面還在載入，等畫面出現後按「重新檢查」。',[['重新檢查',function(){self_()}],['關閉']]);return}
+    pn(K[0],K[1],[['開始',run1],['取消']]);return}
   /* 同一個 104 頁面上次失敗的紀錄不沿用，每次按都重新試 */
   window.__atsNP=0;window.__atsPg=0;window.__atsMd=0;window.__atsBad={};
   function one(c){var a=q(c,'h2[data-qa-id="cardBasicData"] .userInfo-wrap a.name')||q(c,'.userInfo-wrap a.name')||q(c,'a[href*="SearchResumeMaster"]'),h=a?a.href:'',m=h.match(/[?&]idno=([0-9a-zA-Z_-]+)/i),id=m?m[1]:'',
@@ -1871,7 +1890,7 @@ const BM_SRC=function(){var DD=__DAYS__,MD=14,JJ=__JOBS__,isJ=function(s){return
       var out=[],noRep=[],fail=[],seen=[],HK=0,i=0,MX=Math.min(all.length,150),sg=function(){return rd()},tick=function(){
         if(i>=MX||out.length>=60){document.title=document.title.replace(/^\[.*?\]\s*/,'');
           if(!seen.length){say('讀不到對話內容：'+fail.join('、')+'。請再按一次書籤。');return}
-          var en=function(){return btoa(unescape(encodeURIComponent(JSON.stringify({v:1,bv:15,m:'chats',list:out,seen:seen,noRep:noRep,fail:fail,pi:PI,left:all.length-i})))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')},b4=en();
+          var en=function(){return btoa(unescape(encodeURIComponent(JSON.stringify({v:1,bv:16,m:'chats',list:out,seen:seen,noRep:noRep,fail:fail,pi:PI,left:all.length-i})))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')},b4=en();
           [6000,3000,1500,600,0].forEach(function(n){if(b4.length>1800000){out.forEach(function(o){o.resumeText=o.resumeText.slice(0,n)});b4=en()}});
           note('讀完了，正在開啟系統…');opn(APP+'#imp='+b4,'_blank','',function(){note()});return}
         var gr=function(cb){var ic=document.getElementById('vip-icon-resume');if(!ic){cb('','');return}var fd=false,done=function(u,t,p){if(fd)return;fd=true;cb(u||'',t||'',p?1:0)},lu='',load=function(u){var ab;try{ab=new URL(u,location.href).href}catch(x){done('','');return}lu=ab;live(ab,function(u,t,p){if(t){done(u,t,p);return}fetch(ab,{credentials:'include'}).then(function(r){return r.text()}).then(function(h){var d=new DOMParser().parseFromString(h,'text/html');d.querySelectorAll('script,style,noscript').forEach(function(n){n.remove()});d.querySelectorAll('div,p,li,tr,h1,h2,h3,h4,br').forEach(function(n){n.appendChild(d.createTextNode('\n'))});var ft=tx(d.body);done(ab,good(ft)?ft:'')}).catch(function(){done(ab,'')})})},an=ic.closest?ic.closest('a[href]'):null;setTimeout(function(){done(lu,'')},90000);if(an&&!/^javascript/i.test(an.getAttribute('href')||'')){load(an.href);return}var ow=window.open,cap='';window.open=function(u){cap=u?String(u):cap;return null};(ic.querySelector('i')||ic).click();var n=0,w=function(){n++;if(cap||n>12){window.open=ow;if(cap)load(cap);else done('','')}else setTimeout(w,250)};setTimeout(w,250)};
@@ -1896,7 +1915,7 @@ const BM_SRC=function(){var DD=__DAYS__,MD=14,JJ=__JOBS__,isJ=function(s){return
   if(k0>=0&&bt0.indexOf('最高學歷',k0+4)<0&&bt0.indexOf('工作經歷')>=0&&document.querySelectorAll('[data-qa-id="resumeCard"]').length<2){
     var cl=function(s){return s.replace(/[ \t]+/g,' ').replace(/\s*\n\s*/g,'\n').trim()},id0=(location.href.match(/[?&]idno=([0-9a-zA-Z_-]+)/i)||['',''])[1];
     var nw=window.open('about:blank','_blank');if(!nw){alert('瀏覽器擋住了彈出視窗，請允許後再按一次。');return}try{nw.document.body.textContent='讀取履歷的列印版…'}catch(x){}
-    var sent=0,snd=function(u,p,ok){if(sent)return;sent=1;var j0=JSON.stringify({v:1,bv:15,m:'resume',pr:ok?1:0,pi:PI,url:location.href,id104:id0,head:cl(bt0.slice(0,k0)).slice(-600),text:ok?p:cl(bt0.slice(Math.max(0,k0-40))).slice(0,20000)}),b0=btoa(unescape(encodeURIComponent(j0))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');nw.location=APP+'#imp='+b0};setTimeout(function(){snd('','',0)},50000);live(location.href,snd);return}
+    var sent=0,snd=function(u,p,ok){if(sent)return;sent=1;var j0=JSON.stringify({v:1,bv:16,m:'resume',pr:ok?1:0,pi:PI,url:location.href,id104:id0,head:cl(bt0.slice(0,k0)).slice(-600),text:ok?p:cl(bt0.slice(Math.max(0,k0-40))).slice(0,20000)}),b0=btoa(unescape(encodeURIComponent(j0))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');nw.location=APP+'#imp='+b0};setTimeout(function(){snd('','',0)},50000);live(location.href,snd);return}
   var rows=[].slice.call(document.querySelectorAll('tr')),M='',L2=[],NR=[],now=new Date(),dk=now.getFullYear()+'/'+('0'+(now.getMonth()+1)).slice(-2)+'/'+('0'+now.getDate()).slice(-2);
   rows.forEach(function(r){var tx=r.innerText||'',tm=tx.match(/(\d{4})\/(\d{2})\/(\d{2})\s+(\d{2}):(\d{2})/);
     if(0){}
@@ -1904,10 +1923,10 @@ const BM_SRC=function(){var DD=__DAYS__,MD=14,JJ=__JOBS__,isJ=function(s){return
       if(pi>=1){M='resp';var jb0=(cs[pi+2]||''),rt=tx.match(/(\d+)\s*(分鐘|小時|天|週|個月|年)前/),ua=r.querySelector('a[href*="/message/msgMaster/"]');var ago=rt?(rt[2]==='分鐘'||rt[2]==='小時'?0:rt[2]==='天'?+rt[1]:rt[2]==='週'?rt[1]*7+1:99):tm?Math.floor((Date.now()-new Date(+tm[1],tm[2]-1,+tm[3]))/864e5):0;if(ago<=MD&&isJ(jb0)){if(/未回覆/.test(cs[pi]))NR.push(cs[pi-1]);else L2.push({ago:ago,url:ua?O+ua.getAttribute('href'):'',name:cs[pi-1],progress:cs[pi],snippet:(cs[pi+1]||'').slice(0,200),full:tx.replace(/\s+/g,' ').slice(0,3000),job:(cs[pi+2]||'').slice(0,60),phone:((tx.match(/09\d{2}[-\s]?\d{3}[-\s]?\d{3}/)||[''])[0]).replace(/\D/g,'')})}}}});
   if(!M){var bt=document.body.innerText||'',am,re2=/([^\s，。:：]{2,8})\s*在\s*(\d{1,2}:\d{2})\s*已(接受|拒絕|婉拒)/g;while((am=re2.exec(bt)))L2.push({name:am[1],state:am[3]==='接受'?'接受':'拒絕',at:am[2]});if(L2.length)M='accept'}
   if(M){if(!L2.length){alert(M==='resp'?'這一頁沒有最近 '+MD+' 天內、對方有回覆的特力屋管家人選。'+(NR.length?'\n對方未回覆、已略過：'+NR.length+' 位。':'')+'\n若職缺欄看不到，請把頁面往右捲或縮小再按一次。':'找不到可帶入的訊息。');return}
-    var j2=JSON.stringify({v:1,bv:15,m:M,list:L2.slice(0,100),noRep:NR}),b2=btoa(unescape(encodeURIComponent(j2))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+    var j2=JSON.stringify({v:1,bv:16,m:M,list:L2.slice(0,100),noRep:NR}),b2=btoa(unescape(encodeURIComponent(j2))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
     if(!window.open(APP+'#imp='+b2,'_blank'))alert('瀏覽器擋住了彈出視窗，請允許後再按一次。');return}
     var L=[].slice.call(document.querySelectorAll('[data-qa-id="resumeCard"], .resume-info.user-info')).map(one).filter(function(x){return x.name||x.id104});
-  if(!L.length){var im=location.href.match(/[?&]idno=([0-9a-zA-Z_-]+)/i),id=im?im[1]:'',ne=q(document,'a.name, [data-qa-id="candidate-name"], .candidate-name, .user-name, h1'),ae=q(document,'li[data-qa-id="cardPreferArea"], [data-qa-id="preferred-area"]');
+  if(!L.length){var im=location.href.match(/[?&]idno=([0-9a-zA-Z_-]+)/i),id=im?im[1]:'',ne=q(document,'a.name, [data-qa-id="candidate-name"], .candidate-name, .user-name'),ae=q(document,'li[data-qa-id="cardPreferArea"], [data-qa-id="preferred-area"]');
     if(id||ne)L=[{name:t(ne),id104:id,resumeUrl:id?O+'/search/SearchResumeMaster?idno='+id:location.href.split('?')[0],recentExperience:'',preferredArea:t(ae).replace(/^希望工作地\s*[：:]\s*/,'')}]}
   if(!L.length){alert('這一頁找不到人選。請在 104 的搜尋結果頁或履歷頁使用。');return}
   var j=JSON.stringify({v:1,m:/msgMaster/.test(location.href)?'reply':'invite',list:L.slice(0,30)}),b=btoa(unescape(encodeURIComponent(j))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
@@ -1927,9 +1946,10 @@ const INV_TPL=`{姓名} 您好，
 
 請問這幾天哪個時段方便通話呢？期待您的回覆，謝謝！`;
 const invTpl=()=>{try{return localStorage.getItem('tlw-invtpl')||INV_TPL}catch(e){return INV_TPL}};
-const BM2_SRC=function(){var TPL=__TPL__,vis=function(e){return e.offsetParent!==null},
+const BM2_SRC=function(){if(!/^(vip|pda)\.104\.com\.tw$/.test(location.hostname)){alert('這裡不是 104 企業後台，沒有填入任何內容。');return}var TPL=__TPL__,vis=function(e){return e.offsetParent!==null},
   ta=[].slice.call(document.querySelectorAll('textarea')).filter(vis).sort(function(a,b){return b.offsetWidth*b.offsetHeight-a.offsetWidth*a.offsetHeight})[0];
   if(!ta){alert('找不到聯絡內容欄。請先按「邀約」→「詢問意願」，開啟視窗後再點這個書籤。');return}
+  if(ta.matches('.inputbox-textarea')){alert('這裡是聊天輸入框，沒有填入。請在「邀約」→「詢問意願」的視窗使用。');return}
   var root=ta.closest('[role="dialog"],.modal,.modal-dialog,[class*="dialog"],[class*="modal"]')||document.body,nm='',
     cs=[].slice.call(root.querySelectorAll('[class*="tag"],[class*="chip"],[class*="receiver"] span')).map(function(e){return e.textContent.replace(/[×✕xX]\s*$/,'').trim()}).filter(function(s){return s&&s.length<=12&&!/副本|職務/.test(s)});
   nm=cs[0]||'';if(!nm)nm=prompt('抓不到收件者姓名，請輸入：','')||'';
@@ -1993,7 +2013,7 @@ function resumePick(o){const hit=S.cands.filter(c=>(o.id104&&c.id104===o.id104)|
   <div style="white-space:pre-wrap;max-height:320px;overflow:auto;background:#faf7f2;border-radius:8px;padding:8px 12px" class="small">${esc(((o.head||'').slice(-120)+'\n…\n'+(o.text||'')))}</div><div class="acts" style="margin-top:12px"><button class="p" data-a="rzsave">存入履歷</button></div></section>`)}
 const impFind=x=>S.cands.find(c=>(x.id104&&c.id104===x.id104)||c.name===x.name);
 function importPage(tools){if(!tools){const o=impRaw();if(o&&o.m==='resume')return resumePick(o);impBackfill();const a=impqSync(),b=nrSweep();if(a||b)save()}const d=impData();
-  const setup=`<section class="card"><h2>一次設定：把「帶入特力屋ATS」加進書籤列</h2><ol style="margin:6px 0 0;padding-left:20px;line-height:1.9"><li>按 Ctrl+Shift+B（Mac 是 ⌘+Shift+B）顯示書籤列。</li><li>把下面橘色按鈕用滑鼠<b>拖到書籤列</b>。</li><li>到 104 的聊天頁、搜尋結果頁或單一履歷頁，<b>點一下書籤</b>，就會在這個系統開啟確認頁。聊天頁會一併抓履歷；抓不到的人，打開他的履歷頁再點一次。</li><li>書籤更新後，請刪掉舊書籤再拖一次。</li></ol>
+  const setup=`<section class="card"><h2>一次設定：把「帶入特力屋ATS」加進書籤列</h2><ol style="margin:6px 0 0;padding-left:20px;line-height:1.9"><li>按 Ctrl+Shift+B（Mac 是 ⌘+Shift+B）顯示書籤列。</li><li>把下面橘色按鈕用滑鼠<b>拖到書籤列</b>。</li><li>到 104 的聊天頁、搜尋結果頁或單一履歷頁，<b>點一下書籤</b>。會跳出視窗說明這一頁能帶入什麼，按「開始」才會動作；頁面不對時會告訴你，不會讀取資料。聊天頁抓不到履歷的人，打開他的履歷頁再點一次。</li><li>書籤更新後，請刪掉舊書籤再拖一次。</li></ol>
    <p style="margin:12px 0 4px"><a class="btn p" id="bm" href="${esc(bmHref())}" style="display:inline-block;padding:10px 18px;background:#EC6C00;color:#fff;border-radius:8px;text-decoration:none;font-weight:700" onclick="alert('請用拖曳的，把這個按鈕拖到書籤列。');return false">＋ 帶入特力屋ATS</a></p></section>`;
   const setup2=`<section class="card"><h2>詢問意願：一鍵填入聯絡內容</h2><ol style="margin:6px 0 0;padding-left:20px;line-height:1.9"><li>把下面按鈕拖到書籤列（同上，只做一次）。</li><li>在 104 對人選按「邀約」→「詢問意願」，視窗開啟後<b>點一下書籤</b>，聯絡內容會自動填好（姓名取自收件者）。</li><li>確認內容後，由你自己按 104 的「確認」送出。</li></ol>
    <p style="margin:12px 0 4px"><a class="btn p" href="${esc(bm2Href())}" style="display:inline-block;padding:10px 18px;background:#EC6C00;color:#fff;border-radius:8px;text-decoration:none;font-weight:700" onclick="alert('請用拖曳的，把這個按鈕拖到書籤列。');return false">＋ 填入邀約訊息</a></p>
