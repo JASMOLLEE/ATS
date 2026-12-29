@@ -16,6 +16,7 @@
   "dependencies": {
     "@supabase/supabase-js": "2.120.0",
     "exceljs": "4.4.0",
+    "pdfjs-dist": "6.5.438",
     "ws": "8.23.4"
   },
   "devDependencies": {
