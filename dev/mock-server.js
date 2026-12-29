@@ -63,7 +63,7 @@ const srv = http.createServer(async (req, res) => {
         const t = String(x.text || ''), last = (t.split('\n').filter(l => /^對方：/.test(l)).pop() || t);
         const no = /暫不考慮|不考慮|婉拒|祝您找人順利|謝謝您的邀約|不方便|沒辦法|不用了/.test(last) && !/改|時段|時間/.test(last);
         const ours = t.split(/\n(?=對方：)/).slice(-2, -1)[0] || '', yes = !no && /以下時段|\d{1,2}\/\d{1,2}[^\n]*\d{1,2}[:：]\d{2}/.test(ours.split('\n').filter(l => /^我方：/.test(l)).pop() || '') && /可以|好的|沒問題|方便/.test(last) && !/改|換|別的/.test(last);
-        return { i: x.i, cat: no ? 3 : yes ? 4 : 2, reason: '（本機模擬）', prefer: '', agreed: '', human: false, humanNote: '', reply: no ? '您好，謝謝您撥空回覆，祝您接下來求職順利，也希望未來有機會再與您交流！' : '' };
+        return { i: x.i, cat: no ? 3 : yes ? 4 : 2, reason: '（本機模擬）', prefer: '', agreed: '', human: false, humanNote: '', reply: no ? '您好，謝謝您撥空回覆，祝您工作順心，也希望未來有機會再與您交流！' : '' };
       }) });
     }
     if (/^\/api\/ai\/(screen|interview|rejects|weekly)$/.test(p) && req.method === 'POST') {   // 固定樣板，只為了測畫面

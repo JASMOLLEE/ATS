@@ -61,7 +61,7 @@ async function aiSummary({answers}){
 
 async function aiReply({message,slots,name}){
   const sys='你是特力屋「管家」招募的訊息班助理。訊息來自 104 上的應徵者，要先判斷對方的意思，再寫一則可以直接貼回 104 的罐頭回覆。intent 只能是：agree（願意電訪、尚未指定時間）、pick（指定了時間，且符合提供的時段）、other_time（想約的時間不在提供的時段）、later（暫時不能聯絡，之後才方便，例如過年後）、decline（不考慮或婉拒）、question（有問題要問）、unclear（無法判斷）。'
-   +'回覆規則：語氣親切簡短；agree 時列出提供的時段請對方選一個；pick 時確認該時段並說會準時來電；later 時表示會在對方說的時間再聯絡；decline 時簡短感謝；question 或 unclear 或 other_time 時 needHuman 設 true、reply 留空。只能使用提供的時段，不可自己編時間或承諾薪資、福利。pickedSlot 必須是提供時段的 label 其中之一，否則留空。later 時 recontactDate 填 YYYY-MM-DD（無法確定就留空並 needHuman 設 true）。'+RULES
+   +'回覆規則：語氣親切簡短；agree 時列出提供的時段請對方選一個；pick 時確認該時段並說會準時來電；later 時表示會在對方說的時間再聯絡；decline 時簡短感謝，結尾寫「祝您工作順心」，不要提學業；question 或 unclear 或 other_time 時 needHuman 設 true、reply 留空。只能使用提供的時段，不可自己編時間或承諾薪資、福利。pickedSlot 必須是提供時段的 label 其中之一，否則留空。later 時 recontactDate 填 YYYY-MM-DD（無法確定就留空並 needHuman 設 true）。'+RULES
    +'輸出格式：{"intent":"","reply":"","pickedSlot":"","recontactDate":"","needHuman":false,"reason":"一句話說明判斷依據"}';
   const labels=(slots||[]).map(s=>String(s.label));
   const out=(await llmJson(sys,JSON.stringify({今天:new Date().toISOString().slice(0,10),應徵者:String(name||'').slice(0,40),應徵者訊息:String(message).slice(0,4000),可約時段:labels}),1024));
@@ -76,7 +76,7 @@ async function aiClassify({items}){
   const sys='你是特力屋「管家」招募的訊息班助理。每筆資料是 104 上一位應徵者與我們的整段聯絡訊息（最新在前或在後皆可）。請判斷目前狀況 cat，只能是：'
    +'2＝待給時段：對方願意／可以電訪（可能附上方便的時段偏好），或是只有我方提出電訪邀請／時間、對方尚未回覆確認，或對方說我們給的時段不方便、想改時間，都還沒敲定；3＝對方不接受電訪或無意願（只是時段不合、想改時間不算）；4＝雙方已敲定具體日期與時間（對方選了我們提供的時段或明確確認）。cat 只能是 2、3、4，不要用 1。判斷以「對方最後一則」為準：若對方沒有同意電訪，而是客套收尾（如「謝謝您的邀約，祝您找人順利」「目前暫不考慮」）、說明薪資期待或條件不符、已有工作、不轉職，一律是 3，不要因為對話裡出現我方的時段就判 2。'
    +'prefer：cat 2 時用一句話摘要對方的時間偏好（例：平日晚上、週三下午），沒有就留空。agreed：cat 4 時填對方確認的時間原文，否則留空。'
-   +'reply：只有 cat 3 才寫，一則可直接貼回 104 的禮貌回覆（80 字內、親切、感謝、保留之後有機會再聯絡，不要承諾薪資福利），其他留空。reason：一句話說明判斷依據。human：對方若提出需要人工個別回答的問題（薪資、福利、地點、職務細節、其他特殊狀況），設 true，humanNote 用一句話寫出對方問了什麼；一般的約時間、婉拒不用設。'+RULES
+   +'reply：只有 cat 3 才寫，一則可直接貼回 104 的禮貌回覆（80 字內、親切、感謝、保留之後有機會再聯絡，不要承諾薪資福利；祝福語一律寫「祝您工作順心」，不要提學業），其他留空。reason：一句話說明判斷依據。human：對方若提出需要人工個別回答的問題（薪資、福利、地點、職務細節、其他特殊狀況），設 true，humanNote 用一句話寫出對方問了什麼；一般的約時間、婉拒不用設。'+RULES
    +'ta：依對話判斷應徵者最像哪個族群，只能填 1 門市服務／2 業務／3 居家產業／4 重返職場／5 修繕愛好者／6 應屆生／其他，看不出來填空字串。bg：一句話（30 字內）背景，例：前家電賣場銷售 3 年、目前待業；對話沒提就留空，不要編造。'
    +'輸出格式：{"items":[{"i":0,"cat":2,"ta":"","bg":"","reason":"","human":false,"humanNote":"","prefer":"","agreed":"","reply":""}]}，i 要對應輸入的 i。';
   const list=(items||[]).slice(0,40).map(x=>({i:x.i,姓名:String(x.name||'').slice(0,30),進度:String(x.progress||'').slice(0,20),聯絡訊息:String(x.text||'').slice(0,3500)}));

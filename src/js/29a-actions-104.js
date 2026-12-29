@@ -31,7 +31,7 @@ ACT_PARTS.push(({e,b,a,c})=>({
      const ag=cat===4?(window.__amMode&&amPick(e))||agTime(e,x,cl):0;if(ag&&!pool.includes(ag))pool.push(ag);
      window.__impIx=ix;window.__impNm=nm;window.__impMk=mk;window.__impSel=ag?[ag]:cat===2&&!cl.human?assignSlots(c0,1).slice():[];window.__impMode=cat===4?'one':cat===2&&!cl.human?'slots':'';hlp.amS=hlp.amS||{};if(cat===2)hlp.amS['imp'+ix]=window.__impSel.slice();else delete hlp.amS['imp'+ix];
      window.__impCid=e?.id;window.__impHr={...e?.offeredHr};
-     const md=window.__impMode,first=cat===3?cl.reply||tplFill(tplBy(6),nm):md?mk(window.__impSel):'';
+     const md=window.__impMode,first=cat===3?wishWork(cl.reply||tplFill(tplBy(6),nm)):md?mk(window.__impSel):'';
      const dc=e?.reject?.cat||declGuess(chatLastTheirs(txt)||x.snippet);
      const sb=cat===3?`<label><b class="small">原因分類</b><select id="f-dcat"><option value="">請選擇</option>${declCats().map(k=>`<option ${k===dc?'selected':''}>${esc(k)}</option>`).join('')}</select></label>`:`<div>${slotCal(pool,taken,window.__impSel)}</div><div id="whob" class="whob">${whoRows()}</div>`;
      const hum=cl.human?`<div class="banner"><b>這則需要你自己回覆</b>${cl.humanNote?'：'+esc(cl.humanNote):''}</div>`:'';
