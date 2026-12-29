@@ -782,7 +782,7 @@ const locBar=(all,shown)=>all.length?`<div class="row lfb">${locFilter(all)}${vi
 /* ---------- 資料：Supabase（四張表：candidates、duty、outreach、app_kv） ---------- */
 const cfg=(()=>{let c={};try{c=JSON.parse(localStorage.getItem(CKEY)||'{}')}catch(e){}return {url:SUPABASE_URL||c.url||'',key:SUPABASE_ANON_KEY||c.key||''}})();
 let sb=null;
-const emptyState=()=>({cands:[],trash:[],impq:[],duty:[],outreach:[],offers:[],msgs:[],bank:DEF_BANK.map(x=>({...x})),scripts:{'全職':DEF_BANK.map(b=>b.id),'兼職':DEF_BANK.map(b=>b.id)},statuses:DEF_STATUSES.slice(),templates:DEF_TPL.map(x=>({...x})),goal:{text:'',by:'',at:0},regions:{},storeHC:JSON.parse(JSON.stringify(DEF_STOREHC)),aiRej:{at:0},rubric:{at:0},bkcfg:{at:0,roles:['hr','mgr']},bklog:{at:0,list:[]},seen:{at:0,list:{}},impcfg:{at:0,days:2},mig:0});
+const emptyState=()=>({cands:[],trash:[],impq:[],duty:[],outreach:[],offers:[],msgs:[],bank:DEF_BANK.map(x=>({...x})),scripts:{'全職':DEF_BANK.map(b=>b.id),'兼職':DEF_BANK.map(b=>b.id)},statuses:DEF_STATUSES.slice(),templates:DEF_TPL.map(x=>({...x})),goal:{text:'',by:'',at:0},regions:{},storeHC:JSON.parse(JSON.stringify(DEF_STOREHC)),aiRej:{at:0},rubric:{at:0},bkcfg:{at:0,roles:['hr','mgr']},bklog:{at:0,list:[]},seen:{at:0,list:{}},impcfg:{at:0,days:7},mig:0});
 let S=emptyState();
 let loaded=false,syncState='',syncErr='';
 const KV=['bank','scripts','statuses','templates','goal','regions','storeHC','aiRej','rubric','bkcfg','bklog','seen','impcfg','mig'];
@@ -1926,7 +1926,7 @@ const BM2_SRC=function(){var TPL=__TPL__,vis=function(e){return e.offsetParent!=
   ta.dispatchEvent(new Event('input',{bubbles:true}));ta.dispatchEvent(new Event('change',{bubbles:true}));ta.focus()}.toString();
 const bm2Href=()=>'javascript:('+encodeURIComponent(BM2_SRC.replace('__TPL__',JSON.stringify(invTpl())).replace(/^function\s*\(\)\s*/,'function()').replace(/\n\s*/g,' ')).replace(/'/g,'%27')+')()';
 /* 104 帶入抓幾天內的訊息（含今天往前幾天），功能設定可改，全隊共用 */
-const impDays=()=>Math.min(14,Math.max(1,Math.round(+S?.impcfg?.days)||2));
+const impDays=()=>Math.min(14,Math.max(1,Math.round(+S?.impcfg?.days)||7));
 const bmHref=()=>'javascript:('+encodeURIComponent(BM_SRC.replace('__APP__',location.origin+location.pathname).replace('__DAYS__',impDays()).replace(/^function\s*\(\)\s*/,'function()').replace(/\n\s*/g,' ')).replace(/'/g,'%27')+')()';
 /* 對方明確表示無意願：104 進度就是無意願，或對話最後一則是對方婉拒 */
 const NO_PG=/^(無意願|面試(不同意|婉拒|拒絕))/;

@@ -140,7 +140,7 @@ const BM2_SRC=function(){var TPL=__TPL__,vis=function(e){return e.offsetParent!=
   ta.dispatchEvent(new Event('input',{bubbles:true}));ta.dispatchEvent(new Event('change',{bubbles:true}));ta.focus()}.toString();
 const bm2Href=()=>'javascript:('+encodeURIComponent(BM2_SRC.replace('__TPL__',JSON.stringify(invTpl())).replace(/^function\s*\(\)\s*/,'function()').replace(/\n\s*/g,' ')).replace(/'/g,'%27')+')()';
 /* 104 帶入抓幾天內的訊息（含今天往前幾天），功能設定可改，全隊共用 */
-const impDays=()=>Math.min(14,Math.max(1,Math.round(+S?.impcfg?.days)||2));
+const impDays=()=>Math.min(14,Math.max(1,Math.round(+S?.impcfg?.days)||7));
 const bmHref=()=>'javascript:('+encodeURIComponent(BM_SRC.replace('__APP__',location.origin+location.pathname).replace('__DAYS__',impDays()).replace(/^function\s*\(\)\s*/,'function()').replace(/\n\s*/g,' ')).replace(/'/g,'%27')+')()';
 /* 對方明確表示無意願：104 進度就是無意願，或對話最後一則是對方婉拒 */
 const NO_PG=/^(無意願|面試(不同意|婉拒|拒絕))/;
