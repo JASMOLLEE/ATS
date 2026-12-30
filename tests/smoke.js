@@ -27,6 +27,15 @@ const NOISE=/\/api\/ai\/|ERR_CONNECTION_REFUSED|Failed to load resource/;
       done(who+(phone?'（手機）':''),(hashes.length>=3||(/總監|管理員/.test(who)&&body>200))&&!p.errs.length&&!wide.length&&nav,'頁數 '+hashes.length+(p.errs.length?' '+JSON.stringify(p.errs.slice(0,3)):'')+(wide.length?' 橫向溢出 '+wide.join(' '):'')+(nav?'':' 沒有底部選單'));
       await p.close()};
     await Promise.all(['王小明','陳小芳','測試主管','測試總監','測試管理員'].flatMap(w=>[walk(w,false),walk(w,true)]));
+    // 電訪後感謝：打完的人列在電訪頁上面，按已傳送就消失並留下紀錄；訊息班看不到
+    {const p=await login('王小明',false);await p.evaluate(()=>{location.hash='phone'});await p.waitForTimeout(400);
+      const r=await p.evaluate(async()=>{const tk=JSON.parse(localStorage[Object.keys(localStorage).find(k=>/auth-token/.test(k))]).access_token,H={authorization:'Bearer '+tk,'content-type':'application/json'};
+        const id=document.querySelector('#f-phsel').value,x=(await(await fetch('/rest/v1/candidates?select=id,data',{headers:H})).json()).map(x=>x.data).find(x=>x.id===id);x.callAppt.done=true;x.callAppt.doneAt=Date.now();delete x.sentMsg;
+        await fetch('/rest/v1/candidates?on_conflict=id',{method:'POST',headers:{...H,prefer:'resolution=merge-duplicates'},body:JSON.stringify([{id,data:x}])});return x.name});
+      await p.reload();await p.waitForTimeout(1500);await p.evaluate(()=>{location.hash='phone'});await p.waitForTimeout(500);
+      const row=p.locator('.thx .tlr',{hasText:r}),on=await row.count()===1;await row.locator('.tpls summary').click();const txt=/謝謝您今天撥空/.test(await row.innerText());
+      await row.locator('[data-a=thxdone]').first().click();await p.waitForTimeout(400);const off=await p.locator('.thx .tlr',{hasText:r}).count()===0;
+      done('電訪後感謝',on&&txt&&off&&!p.errs.length,JSON.stringify([r,on,txt,off,p.errs]));await p.close()}
     // 錄音
     const n=16000,wav=Buffer.alloc(44+n*2);wav.write('RIFF',0);wav.writeUInt32LE(36+n*2,4);wav.write('WAVEfmt ',8);wav.writeUInt32LE(16,16);wav.writeUInt16LE(1,20);wav.writeUInt16LE(1,22);wav.writeUInt32LE(8000,24);wav.writeUInt32LE(16000,28);wav.writeUInt16LE(2,32);wav.writeUInt16LE(16,34);wav.write('data',36);wav.writeUInt32LE(n*2,40);
     const hr=await login('王小明',true);await hr.evaluate(()=>{location.hash='phone'});await hr.waitForSelector('input[data-aud]',{state:'attached'});

@@ -7,8 +7,12 @@ const NO_SLOT='（請先選時段）';
 function chatOpen(k,t){const u=/^https?:\/\//i.test(k.chatUrl||'')?k.chatUrl:'';navigator.clipboard.writeText(t).then(()=>toast(u?'已複製，在 104 對話貼上後自己按傳送':'已複製。系統沒有他的 104 對話連結，請到 104 找到他再貼上'),()=>toast('無法自動複製，請用「看內容」手動選取'));
   if(u&&!window.open(u+'#atsfill='+encodeURIComponent(t),'_blank'))toast('瀏覽器擋住了新分頁，請允許彈出視窗')}
 const tplSee=t=>`<details class="tpls"><summary class="small">看內容</summary><p>${esc(t)}</p></details>`;
-/* 電訪頁：沒接通就傳訊息問方便的時間；打完就結束，不傳感謝 */
-const TPL_K={miss:[4,'未接通']};
+/* 電訪頁：沒接通就傳訊息問方便的時間；打完的人列在最上面，傳完感謝訊息就消失 */
+const TPL_K={thanks:[3,'電訪後感謝'],miss:[4,'未接通']};
+/* 自己打完、24 小時內、還沒傳感謝的人。對方婉拒或已結案的不列；時間存 c.sentMsg.thanks */
+const thxTxt=c=>tplFill(tplBy(TPL_K.thanks[0]),c.name);
+const thxWait=()=>isHR()&&!isMsg()?S.cands.filter(c=>{const a=c.callAppt;return a?.done&&a.hr===me.id&&a.doneAt>Date.now()-D&&c.stage!=='reject'&&!c.sentMsg?.thanks}).sort((a,b)=>a.callAppt.doneAt-b.callAppt.doneAt):[];
+function thxCard(){const L=thxWait();return L.length?`<section class="card thx" style="margin-bottom:16px"><div class="row"><h2>待傳感謝訊息</h2><span class="pill a">${L.length}</span></div>${L.map(c=>`<div class="tlr"><div class="row"><a href="#cand-${c.id}"><b>${esc(c.name)}</b></a><span class="small mute">${fmt(c.callAppt.doneAt)} 打完</span><span class="sp"></span><button class="s p" data-a="thxsend" data-id="${c.id}">複製並開 104 對話</button><button class="s" data-a="thxdone" data-id="${c.id}">已傳送</button><button class="s" data-a="thxdone" data-v="skip" data-id="${c.id}">不用傳</button></div>${tplSee(thxTxt(c))}</div>`).join('')}</section>`:''}
 /* 電訪沒接、訊息送出後：回到訊息班「待確認」等對方回覆。主管補問中或已面試的人只記未接，不搬動 */
 function missSent(c){log(c,'撥打電話：未接，已在 104 傳訊息');c.callback=null;
   if(c.review||!['phone','invite'].includes(c.stage)){toast('已記錄未接');return}
