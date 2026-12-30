@@ -399,7 +399,7 @@ button.aud{border-color:var(--red);color:var(--redd);font-weight:700;white-space
 /* 左側：班別切換、選單、左下角帳號與設定 */
 @media(min-width:901px){.side{overflow:visible;gap:14px;padding-bottom:12px}.side nav{flex:1 1 auto;min-height:0;overflow-y:auto}.who1{display:none}}
 .side .seg.full{display:grid;grid-template-columns:1fr 1fr;flex:none}.side .seg.full button{padding:8px 4px}
-.sm{position:relative;flex:none;border-top:1px solid var(--line);padding-top:10px}.sm summary{display:flex;align-items:center;gap:10px;padding:8px;border-radius:12px;cursor:pointer;list-style:none;color:var(--mute)}.sm summary::-webkit-details-marker{display:none}.sm summary:hover,.sm summary.on,.sm[open] summary{background:var(--redbg)}
+.sm{position:relative;flex:none;border-top:1px solid var(--line);padding-top:10px}.sm summary{display:flex;align-items:center;gap:10px;padding:8px;border-radius:12px;cursor:pointer;list-style:none;color:var(--mute)}.sm summary::-webkit-details-marker{display:none}.sdf .sm summary{gap:6px;padding:8px 6px}.sdf .sma{width:28px;height:28px}.smn small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sm summary:hover,.sm summary.on,.sm[open] summary{background:var(--redbg)}
 .sma{width:32px;height:32px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--chip);color:#2B2622;font-weight:700}.smn{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.35}.smn b{color:#2B2622;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.smn small{font-size:12px}
 .smp{position:absolute;left:0;right:0;bottom:calc(100% - 4px);background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 32px rgba(43,38,34,.18);padding:6px;display:grid;z-index:40}.smp{max-height:calc(100vh - 96px);overflow:auto}.smp h3{margin:8px 12px 2px;font-size:13px;font-weight:400;color:var(--mute)}.smp hr{width:calc(100% - 24px);margin:6px 12px;border:0;border-top:1px solid var(--line)}.smp a,.smp button{display:block;width:100%;text-align:left;border:0;background:none;padding:11px 12px;border-radius:10px;font:inherit;color:inherit;text-decoration:none}.smp a:hover,.smp button:hover{background:var(--redbg)}
 /* 待審核列表：一人一列 */
@@ -419,7 +419,7 @@ button.aud{border-color:var(--red);color:var(--redd);font-weight:700;white-space
 .rgright .twsvg{cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none}.rgwrap.big .twsvg{touch-action:none}.twsvg.drag,.twsvg.drag *{cursor:grabbing!important}
 /* 行事曆的加號：滑鼠移過去才出現（觸控沒有 hover，照常顯示） */
 @media(hover:hover){.cal .slot:not(:hover,:focus-visible)::after{content:none}}
-@media(min-width:901px) and (max-width:1100px){.sdf .sm summary{padding:8px 4px;gap:8px}.sdf .sm summary>svg{display:none}}
+@media(min-width:901px) and (max-width:1100px){.sdf .sm summary{padding:8px 2px;gap:4px}.sdf .sma{width:26px;height:26px}.sdf .sm summary>svg{display:none}}
 /* 選單分組 */
 .ng{display:block}.ng>a+a{margin-top:1px}.ng+.ng{border-top:1px solid var(--line);margin-top:6px;padding-top:6px}
 .ng>summary{display:flex;align-items:center;gap:6px;padding:4px 12px;min-height:30px;font-size:13px;font-weight:700;color:#2B2622;cursor:pointer;list-style:none;border-radius:8px}.ng>summary::-webkit-details-marker{display:none}.ng>summary::after{content:'';margin-left:auto;width:7px;height:7px;border:solid var(--mute);border-width:0 1.8px 1.8px 0;transform:rotate(45deg) translate(-2px,-2px)}.ng:not([open])>summary::after{transform:rotate(-45deg)}.ng>summary:hover{background:var(--chip)}
