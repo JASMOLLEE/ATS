@@ -27,18 +27,26 @@ const NOISE=/\/api\/ai\/|ERR_CONNECTION_REFUSED|Failed to load resource/;
       done(who+(phone?'（手機）':''),(hashes.length>=3||(/總監|管理員/.test(who)&&body>200))&&!p.errs.length&&!wide.length&&nav,'頁數 '+hashes.length+(p.errs.length?' '+JSON.stringify(p.errs.slice(0,3)):'')+(wide.length?' 橫向溢出 '+wide.join(' '):'')+(nav?'':' 沒有底部選單'));
       await p.close()};
     await Promise.all(['王小明','陳小芳','測試主管','測試總監','測試管理員'].flatMap(w=>[walk(w,false),walk(w,true)]));
-    // 提早結束：沒填必填也能結束；沒寫原因會擋下；不適合的要傳婉拒訊息；可以復原；訊息班沒有這顆按鈕
+    // 提早結束：沒填必填也能結束；沒寫原因會擋下；不適合的送主管審核，主管不通過後不列入待傳婉拒訊息；可以復原
     {const p=await login('王小明',false);await p.evaluate(()=>{location.hash='phone'});await p.waitForSelector('[data-a=endearly]');
       const id=await p.getAttribute('[data-a=endearly]','data-id'),nm=(await p.innerText('.cbx h2')).trim();
       const get=()=>p.evaluate(async id=>{const tk=JSON.parse(localStorage[Object.keys(localStorage).find(k=>/auth-token/.test(k))]).access_token;return (await(await fetch('/rest/v1/candidates?select=id,data&id=eq.'+id,{headers:{authorization:'Bearer '+tk}})).json()).map(x=>x.data).find(x=>x.id===id)},id);
       const end=async(r,t)=>{await p.click('[data-a=endearly][data-id="'+id+'"]');await p.selectOption('#f-endr',r,{force:true});await p.fill('#f-note',t);await p.click('#dlgok');await p.waitForTimeout(300)};
       await p.evaluate(id=>{location.hash='phone-'+id},id);await p.waitForTimeout(300);
-      await end('電訪後不推薦','');const blocked=await p.locator('#dlg[open]').count()===1;await p.click('#dlgf button[value=cancel]');await p.waitForTimeout(200);
-      await end('電訪後不推薦','不能接受外勤');await p.waitForTimeout(1300);const x=await get();
-      done('提早結束：不適合',blocked&&x.stage==='reject'&&x.reject.reason==='電訪後不推薦'&&x.reject.tell===1&&x.callAppt.done&&!x.review,JSON.stringify([nm,blocked,x.stage,x.reject]));
+      await end('no','');const blocked=await p.locator('#dlg[open]').count()===1;await p.click('#dlgf button[value=cancel]');await p.waitForTimeout(200);
+      await end('no','不能接受外勤');await p.waitForTimeout(1300);const x=await get();
+      done('提早結束：不適合',blocked&&x.stage==='phone'&&!x.reject&&x.review?.state==='pending'&&x.review.early===1&&x.summary.rec==='不推薦'&&x.summary.comment==='不能接受外勤'&&x.callAppt.done,JSON.stringify([nm,blocked,x.stage,x.review,x.summary?.rec]));
       await p.locator('button',{hasText:'復原'}).first().click();await p.waitForTimeout(1500);const y=await get();
-      await p.evaluate(id=>{location.hash='phone-'+id},id);await p.waitForTimeout(400);await end('候選人婉拒','已經找到工作');await p.waitForTimeout(1300);const z=await get();
-      done('提早結束：復原與對方沒意願',y.stage==='phone'&&!y.reject&&z.stage==='reject'&&z.reject.reason==='候選人婉拒'&&!z.reject.tell&&!p.errs.length,JSON.stringify([y.stage,z.reject,p.errs]));await p.close()}
+      await p.evaluate(id=>{location.hash='phone-'+id},id);await p.waitForTimeout(400);await end('decl','已經找到工作');await p.waitForTimeout(1300);const z=await get();
+      done('提早結束：復原與對方沒意願',y.stage==='phone'&&!y.review&&z.stage==='reject'&&z.reject.reason==='候選人婉拒'&&!z.reject.tell&&!p.errs.length,JSON.stringify([y.stage,z.reject,p.errs]));
+      // 主管看得到「提早結束」與原因；按不通過後，實習生不用傳婉拒訊息
+      await p.evaluate(()=>{location.hash='home'});await p.waitForTimeout(200);await p.evaluate(()=>{location.hash='phone'});await p.waitForSelector('[data-a=endearly]');
+      const id2=await p.getAttribute('[data-a=endearly]','data-id');await p.click('[data-a=endearly]');await p.fill('#f-note','只想做內勤');await p.click('#dlgok');await p.waitForTimeout(1500);
+      const m=await login('測試主管',false);await m.evaluate(()=>{location.hash='pending'});await m.waitForTimeout(400);const tag=/提早結束/.test(await m.innerText('main'));
+      await m.evaluate(i=>{location.hash='card-'+i},id2);await m.waitForTimeout(500);const why=/只想做內勤/.test(await m.innerText('main'));
+      await m.click('[data-a=m-fail]');await m.click('#dlgok');await m.waitForTimeout(1500);
+      const w=await m.evaluate(async i=>{const tk=JSON.parse(localStorage[Object.keys(localStorage).find(k=>/auth-token/.test(k))]).access_token;return (await(await fetch('/rest/v1/candidates?select=id,data',{headers:{authorization:'Bearer '+tk}})).json()).map(x=>x.data).find(x=>x.id===i)},id2);
+      done('提早結束：主管審核',tag&&why&&w.stage==='reject'&&w.reject.reason==='主管未通過'&&!w.reject.tell&&!m.errs.length,JSON.stringify([tag,why,w.stage,w.reject,m.errs]));await m.close();await p.close()}
     // 錄音
     const n=16000,wav=Buffer.alloc(44+n*2);wav.write('RIFF',0);wav.writeUInt32LE(36+n*2,4);wav.write('WAVEfmt ',8);wav.writeUInt32LE(16,16);wav.writeUInt16LE(1,20);wav.writeUInt16LE(1,22);wav.writeUInt32LE(8000,24);wav.writeUInt32LE(16000,28);wav.writeUInt16LE(2,32);wav.writeUInt16LE(16,34);wav.write('data',36);wav.writeUInt32LE(n*2,40);
     const hr=await login('王小明',true);await hr.evaluate(()=>{location.hash='phone'});await hr.waitForSelector('input[data-aud]',{state:'attached'});
