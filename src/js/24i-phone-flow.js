@@ -36,12 +36,19 @@ document.addEventListener('toggle',e=>{const d=e.target.dataset||{};if(d.scr0)vi
 /* 主管備註：主管在候選人頁寫，電話班在電訪頁最上面看到。存 c.mgrNote = {text,by,at} */
 const mnShow=c=>c.mgrNote?.text?`<p class="cbn mnote"><b>主管備註</b>　<span class="small mute">${esc(c.mgrNote.by)}｜${fmt(c.mgrNote.at)}</span>\n${esc(c.mgrNote.text)}</p>`:'';
 const mnForm=c=>(c.stage==='invite'||c.stage==='phone')&&!c.review?`<section class="card"><h2>給電話班的備註</h2><p class="small mute" style="margin:4px 0 8px">會顯示在電訪頁最上面，填完自動儲存。${c.mgrNote?.at?`${esc(c.mgrNote.by)}｜${fmt(c.mgrNote.at)} 更新`:''}</p><textarea data-mn="${c.id}" rows="3" aria-label="給電話班的備註" placeholder="例如：請多問外勤經驗">${esc(c.mgrNote?.text||'')}</textarea></section>`:'';
+/* 提早結束：聊一下就知道不適合，或對方沒意願，不用填完必填題。只問結果和一句原因，移到歷史人選庫；已經填的回答照樣留著 */
+const END_R=[['電訪後不推薦','不適合這份工作'],['候選人婉拒','對方沒有意願']];
+const endCan=c=>isHR()&&!isMsg()&&c.stage==='phone'&&!c.review&&!ro(c);
+function endEarly(c,f){const r=END_R.some(x=>x[0]===f.reason)?f.reason:'',note=(f.note||'').trim(),err=!r?'請選結果':!note?'請寫一句原因':'';if(err)return err;
+  const decl=r==='候選人婉拒',a=c.callAppt;if(a){a.conn=a.conn||Date.now();if(!a.done){a.done=true;a.doneAt=Date.now()}}
+  c.prevStage=c.stage;c.reject={reason:r,note,cat:decl?f.cat||'':'',hrCat:''};if(!decl)rejTell(c);
+  c.rejAt=Date.now();c.hist=null;c.callback=null;setStage(c,'reject');c.status='已結案';log(c,`電訪提早結束：${r}${c.reject.cat?'（'+c.reject.cat+'）':''}｜${note}`);return ''}
 function callBox(c){const a=c.callAppt,n=(c.phone||'').replace(/[^\d+]/g,'');
   const cbk=`<span class="cbrow"><label class="small mute" for="f-cb">回撥</label><input type="datetime-local" id="f-cb" value="${c.callback?toLocalInput(c.callback):''}"><button class="s" data-a="setcb">設定</button>${c.callback?'<button class="s" data-a="clrcb">清除</button>':''}</span>`;/* 有設回撥才放外面 */
   const askLive=script(c).some(q=>q.id==='q11')&&!rvLocked(c);/* 第 11 題旁就有居住地區，不重複放 */
   return `<section class="card cbx">${rvSt(c.review)==='followup'?`<div class="banner r" style="margin:0 0 12px"><b>主管補問：</b>${esc(c.review.ask)}</div>`:''}
   <div class="row"><h2><a href="#cand-${c.id}" title="開啟候選人頁面">${esc(c.name)}</a></h2><span class="sp"></span>${resBtn(c)}</div>
-  <div class="row cbm">${n?`<a class="tel" href="tel:${n}">${esc(c.phone)}</a>`:'<input data-f="phone" inputmode="tel" aria-label="電話" placeholder="填電話">'}<button data-a="callres" data-v="未接">未接</button>${c.callback?cbk:''}</div>
+  <div class="row cbm">${n?`<a class="tel" href="tel:${n}">${esc(c.phone)}</a>`:'<input data-f="phone" inputmode="tel" aria-label="電話" placeholder="填電話">'}<button data-a="callres" data-v="未接">未接</button>${endCan(c)?`<button data-a="endearly" data-id="${c.id}">提早結束</button>`:''}${c.callback?cbk:''}</div>
   ${c.callback&&c.callback<=Date.now()?`<p class="small" style="margin:8px 0 0"><span class="pill r">回撥已到期</span> ${fmt(c.callback)}</p>`:''}
   ${mnShow(c)}${[['電訪前提醒',c.pre],['訊息班備註',a?.note]].filter(x=>x[1]).map(([l,t])=>`<p class="cbn"><b>${l}</b>\n${esc(t)}</p>`).join('')}
   ${askLive?'':`<div class="locrow"><b class="small">居住地區</b>${liveSel(locOf(c),{cid:c.id})}${liveNote(c,1)}</div>`}
